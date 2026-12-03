@@ -8,6 +8,7 @@ import {
   addHours,
   applyAiDeltas,
   applyMarketQuotes,
+  applyWorldGdp,
   dayKey,
   applyDuelConsequences,
   applyElapsedTime,
@@ -107,6 +108,9 @@ const VISITOR_PREFIX = 'Visiteur : ';
 const WEEK_PREFIX = 'Bilan de la semaine : ';
 /** Titre des événements des grandes sociétés (V6.7, `COMPANY_EVENT_PREFIX` du moteur). */
 const COMPANY_PREFIX = 'Sociétés : ';
+/** Titre des événements du PIB et de l’Acte IV (V6.8, `GDP_EVENT_PREFIX` du moteur). */
+const GDP_PREFIX = 'PIB : ';
+const SOVEREIGN_PREFIX = 'Acte IV';
 const fail = (error: string): OpResult => ({ ok: false, error });
 
 const ACTION_INPUT_KEYS = [
@@ -627,10 +631,14 @@ export class GameSession {
   // -------------------------------------------------------------------------
   // Monde réel, Gazette, migrants, tentations (daily-world-sync)
   // -------------------------------------------------------------------------
-  /** Monde réel de la nuit ; `quotes` = cours des ETF du fonds souverain (V6.2), absent = derniers cours gardés. */
-  applyWorld(weather: WeatherSnapshot | null, headlines: string[], quotes: unknown = null): void {
+  /**
+   * Monde réel de la nuit ; `quotes` = cours des ETF du fonds souverain (V6.2), `worldGdp` = PIB des vrais pays
+   * (V6.8, Banque mondiale) ; absents = derniers chiffres gardés.
+   */
+  applyWorld(weather: WeatherSnapshot | null, headlines: string[], quotes: unknown = null, worldGdp: unknown = null): void {
     const v = this.snapshot.village;
     if (quotes) applyMarketQuotes(this.snapshot, quotes, dayKey(this.now));
+    if (worldGdp) applyWorldGdp(this.snapshot, worldGdp, dayKey(this.now));
     if (weather) {
       v.real_weather_summary = weather.summary;
       v.real_temp_c = weather.temp_max_c;
@@ -685,6 +693,8 @@ export class GameSession {
         { title: 'Visiteurs de passage', items: events.filter((e) => e.title.startsWith(VISITOR_PREFIX)).slice(-2).map((e) => `${e.title.slice(VISITOR_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // Grandes sociétés (V6.7) : propositions, arrivées, menaces et départs, impôt voté
         { title: 'Grandes sociétés', items: events.filter((e) => e.title.startsWith(COMPANY_PREFIX)).slice(-3).map((e) => `${e.title.slice(COMPANY_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
+        // PIB du hameau (V6.8) : pays dépassés, paliers de l’Acte IV
+        { title: 'Le hameau dans le monde', items: events.filter((e) => e.title.startsWith(GDP_PREFIX) || e.title.startsWith(SOVEREIGN_PREFIX)).slice(-3).map((e) => `${e.title.startsWith(GDP_PREFIX) ? e.title.slice(GDP_PREFIX.length) : e.title} — ${e.body}`) },
         { title: 'Météo réelle', items: [v.real_weather_summary] },
         { title: 'Actualité réelle', items: this.news.slice(0, 5) },
         { title: 'Scandales', items: scandals },

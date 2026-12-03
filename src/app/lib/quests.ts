@@ -5,7 +5,7 @@
  * `actGoalsView`.
  * Pur (aucun DOM) : testé dans tests/app/quests.test.ts.
  */
-import { ACTIONS } from '../engine.ts';
+import { ACTIONS, sovereignAct } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
 import { actGoalsView } from './actGoals.ts';
 import { collectiveView } from './collective.ts';
@@ -43,7 +43,7 @@ export interface QuestsView {
 export const SCOPE_LABEL: Record<QuestScope, string> = { jour: 'Aujourd\'hui', semaine: 'Cette semaine', acte: 'Cet Acte' };
 
 /** Mécaniques débloquées par Acte (V6.4) : texte court → actions du moteur à `minAct` (vérifié par test). */
-export const ACT_UNLOCKS: Record<2 | 3, readonly { label: string; codes: readonly string[] }[]> = {
+export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: readonly string[] }[]> = {
   2: [
     { label: 'Fromage et ratafia', codes: ['make_cheese', 'make_ratafia'] },
     { label: 'Bâtisses au niveau 2 et 3', codes: ['upgrade_building'] },
@@ -64,19 +64,25 @@ export const ACT_UNLOCKS: Record<2 | 3, readonly { label: string; codes: readonl
     { label: 'Domaine : palais, champ jusqu’au niveau 10, 12 parcelles', codes: [] },
     { label: 'Revenus de micro-État : pièces de collection, musée, nom de domaine « .gx », banque privée, casino ; niveau 50', codes: [] },
   ],
+  // Acte IV « Puissance souveraine » (V6.8) : atteint par le PIB (life.sovereign), pas par l'autonomie
+  4: [
+    { label: 'S’y hisser : à l’Acte III, un PIB par habitant devant Saint-Marin (Économie → PIB & rang mondial)', codes: [] },
+    { label: 'Entreprises jusqu’au niveau 100, 16 parcelles par domaine', codes: [] },
+    { label: 'Primes de souveraineté : micro-État reconnu, paradis fiscal, puissance régionale', codes: [] },
+  ],
 };
 
-/** Ce que débloque l'Acte qui suit `act` (liste vide à l'Acte III). */
+/** Ce que débloque l'Acte qui suit `act` (liste vide à l'Acte IV). */
 export function nextActUnlocks(act: number): { act: number; items: string[] } {
   const next = act + 1;
-  if (next !== 2 && next !== 3) return { act: next, items: [] };
+  if (next !== 2 && next !== 3 && next !== 4) return { act: next, items: [] };
   return { act: next, items: ACT_UNLOCKS[next].map((u) => u.label) };
 }
 
 /** Toutes les actions citées existent et sont bien réservées à cet Acte (contrôle des tests). */
 export function unlockCodesConsistent(): string[] {
   const errors: string[] = [];
-  for (const act of [2, 3] as const) {
+  for (const act of [2, 3, 4] as const) {
     for (const u of ACT_UNLOCKS[act]) {
       for (const code of u.codes) {
         const def = ACTIONS.find((a) => a.code === code);
@@ -139,6 +145,6 @@ export function questsView(data: QuestsData, now: Date): QuestsView {
     quests,
     open,
     summary: open === 0 ? 'Toutes les quêtes sont bouclées' : `${open} quête${open > 1 ? 's' : ''} en cours`,
-    unlocks: nextActUnlocks(data.village.act_number),
+    unlocks: nextActUnlocks(sovereignAct(data.village)),
   };
 }

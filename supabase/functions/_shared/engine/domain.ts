@@ -14,7 +14,7 @@
 import { weekdayOfKey } from './calendar.ts';
 import * as C from './constants.ts';
 import { pushEvent, pushLedger } from './effects.ts';
-import { ensureLife, lifeOf } from './life.ts';
+import { ensureLife, lifeOf, sovereignAct } from './life.ts';
 import { clamp, money } from './math.ts';
 import { activePlayers } from './population.ts';
 import type { DomainNight, EngineEffects, GameSnapshot, PlantedCrop, Player, PlayerDomain, VillageState } from './types.ts';
@@ -191,7 +191,7 @@ export function cropState(pc: PlantedCrop, now: Date): CropState | null {
 // Règles (lèvent Error ; les actions les traduisent en refus)
 // ---------------------------------------------------------------------------
 function actOf(s: Pick<GameSnapshot, 'village'>): number {
-  return s.village.act_number ?? 1;
+  return sovereignAct(s.village);
 }
 
 export function plantBlocker(s: Pick<GameSnapshot, 'village'>, playerId: string, cropId: unknown): string | null {

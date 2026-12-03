@@ -22,7 +22,7 @@ import * as C from './constants.ts';
 import { domainOf, findCrop, granaryCapacity, granaryUsed, harvestField, planHarvest, plantCrops, produceDayFactor, sellProduce } from './domain.ts';
 import { pushEvent, pushLedger } from './effects.ts';
 import { dailyFoodConsumption } from './formulas.ts';
-import { ensureLife, lifeOf } from './life.ts';
+import { ensureLife, lifeOf, sovereignAct } from './life.ts';
 import { money } from './math.ts';
 import { activePlayers } from './population.ts';
 import type { EngineEffects, GameSnapshot, Player, PlayerBusinesses, StewardNight, VillageState } from './types.ts';
@@ -40,7 +40,7 @@ export function vaultDef(level: number): (typeof C.VAULT_LEVELS)[number] {
 }
 
 function actOf(s: Pick<GameSnapshot, 'village'>): number {
-  return s.village.act_number ?? 1;
+  return sovereignAct(s.village);
 }
 
 /** Entreprises d'un joueur, normalisées (rien si absent). */

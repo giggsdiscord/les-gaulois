@@ -263,6 +263,41 @@ export interface VillageLife {
   companies_last?: CompaniesNight | null;
   /** Part fractionnaire des remèdes livrés par la pharmacie (V6.7). */
   companies_acc?: number;
+  /** Chiffres réels des pays (V6.8) : code ISO → PIB relevé la nuit (Banque mondiale) ou simulé (démo). */
+  world_gdp?: Record<string, WorldGdpFigure>;
+  /** PIB du hameau, un point par nuit (V6.8), du plus ancien au plus récent. */
+  gdp_history?: GdpPoint[];
+  /** Pays dépassés en PIB par habitant / en PIB total (V6.8) : codes ISO. */
+  gdp_passed?: string[];
+  gdp_passed_total?: string[];
+  /** Acte IV « Puissance souveraine » (V6.8) : jour d’entrée et palier atteint. */
+  sovereign?: SovereignState | null;
+}
+
+/** Chiffres d’un pays (V6.8), en dollars courants. */
+export interface WorldGdpFigure {
+  gdp_usd: number;
+  pcap_usd: number | null;
+  /** Année du chiffre (la Banque mondiale publie avec un ou deux ans de retard). */
+  year: string;
+  /** Jour local du relevé. */
+  updated_day?: string;
+  /** Valeur simulée (démo). */
+  demo?: boolean;
+}
+
+/** Un point de la courbe du PIB (V6.8). */
+export interface GdpPoint {
+  day: string;
+  /** PIB annualisé (€) et par habitant (€). */
+  gdp: number;
+  pc: number;
+}
+
+/** Acte IV (V6.8). */
+export interface SovereignState {
+  since: string;
+  tier: number;
 }
 
 /** Une grande société installée (V6.7). */

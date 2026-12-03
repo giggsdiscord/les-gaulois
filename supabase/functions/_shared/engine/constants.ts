@@ -656,6 +656,9 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   install_started: '⚙️',
   house_built: '🏡',
   company_arrived: '🏢',
+  gdp_overtake: '🌍',
+  sovereign_act: '👑',
+  sovereign_tier: '👑',
   internet_installed: '📶',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
@@ -1238,9 +1241,9 @@ export const DOMAIN_CROPS: readonly DomainCropDef[] = [
   { id: 'mais', label: 'Maïs', icon: '🌽', unit: 'épis', hours: 48, yield: 30, unit_eur: 1.4, seed_eur: 8, rations: 0.6, minAct: 2 }, // [GDD §5.15]
   { id: 'vigne', label: 'Raisin', icon: '🍇', unit: 'kg', hours: 72, yield: 30, unit_eur: 3, seed_eur: 15, rations: 0.3, minAct: 2 }, // [GDD §5.15]
 ];
-/** Parcelles cultivables au départ, et maximum par Acte (I, II, III). */
+/** Parcelles cultivables au départ, et maximum par Acte (I, II, III, IV — V6.8). */
 export const DOMAIN_START_PLOTS = 2; // [GDD §5.15]
-export const DOMAIN_MAX_PLOTS: readonly number[] = [6, 9, 12]; // [GDD §5.15]
+export const DOMAIN_MAX_PLOTS: readonly number[] = [6, 9, 12, 16]; // [GDD §5.15]
 /** Agrandir : prix de la 3e parcelle, puis × DOMAIN_COST_GROWTH à chaque parcelle. */
 export const DOMAIN_EXPAND_BASE_EUR = 120; // [GDD §5.15]
 /** Améliorer le champ : prix du niveau 2, puis × DOMAIN_COST_GROWTH ; chaque niveau multiplie la récolte par DOMAIN_YIELD_GROWTH. */
@@ -1356,8 +1359,8 @@ export const BUSINESS_LEVEL_COST_GROWTH = 1.15; // [GDD §5.16]
 /** Paliers : à chacun de ces niveaux, la recette de l'entreprise double. */
 export const BUSINESS_MILESTONES: readonly number[] = [10, 25, 50]; // [GDD §5.16]
 export const BUSINESS_MILESTONE_FACTOR = 2; // [GDD §5.16]
-/** Niveau maximal d'une entreprise pendant les Actes I, II, III. */
-export const BUSINESS_MAX_LEVEL: readonly number[] = [10, 25, 50]; // [GDD §5.16]
+/** Niveau maximal d'une entreprise pendant les Actes I, II, III et IV (V6.8). */
+export const BUSINESS_MAX_LEVEL: readonly number[] = [10, 25, 50, 100]; // [GDD §5.16]
 /** Taxe communale prélevée à chaque relève du coffre (pourcentage versé à la caisse commune). */
 export const BUSINESS_TAX_PCT = 10; // [GDD §5.16]
 /** Coffre des entreprises : il se remplit tout seul jusqu'à un plafond (heures de recette), relevé par amélioration. */
@@ -1491,3 +1494,75 @@ export const COMPANY_POWER_EFFECTS = {
 } as const; // [GDD §5.17]
 /** Titre des événements des grandes sociétés (section « Grandes sociétés » de la Gazette). */
 export const COMPANY_EVENT_PREFIX = 'Sociétés : '; // [GDD §5.17]
+
+// ---------------------------------------------------------------------------
+// PIB du hameau & classement face aux vrais pays (V6.8) [GDD §5.18]
+// ---------------------------------------------------------------------------
+export interface WorldCountryDef {
+  /** Code ISO 3166-1 alpha-3 (celui de la Banque mondiale). */
+  iso3: string;
+  name: string;
+  flag: string;
+  /** false = pas dans la Banque mondiale (Vatican) : estimation fixe, jamais relevée. */
+  wb: boolean;
+  /** Valeurs de repli (Banque mondiale, dollars courants), remplacées par le relevé de la nuit. */
+  gdp_usd: number;
+  /** PIB par habitant (dollars) ; null = pas de chiffre par habitant (Vatican). */
+  pcap_usd: number | null;
+  year: string;
+}
+/** Pays comparés (relevé Banque mondiale de novembre 2026 en repli). Vatican = estimation. */
+export const WORLD_COUNTRIES: readonly WorldCountryDef[] = [
+  { iso3: 'VAT', name: 'Vatican', flag: '🇻🇦', wb: false, gdp_usd: 25_000_000, pcap_usd: null, year: 'est.' },
+  { iso3: 'TUV', name: 'Tuvalu', flag: '🇹🇻', wb: true, gdp_usd: 57_345_435, pcap_usd: 6041, year: '2025' },
+  { iso3: 'NRU', name: 'Nauru', flag: '🇳🇷', wb: true, gdp_usd: 176_040_044, pcap_usd: 14_640, year: '2025' },
+  { iso3: 'MHL', name: 'Îles Marshall', flag: '🇲🇭', wb: true, gdp_usd: 308_000_000, pcap_usd: 8489, year: '2025' },
+  { iso3: 'PLW', name: 'Palaos', flag: '🇵🇼', wb: true, gdp_usd: 345_000_000, pcap_usd: 19_532, year: '2025' },
+  { iso3: 'KIR', name: 'Kiribati', flag: '🇰🇮', wb: true, gdp_usd: 349_227_254, pcap_usd: 2559, year: '2025' },
+  { iso3: 'FSM', name: 'Micronésie', flag: '🇫🇲', wb: true, gdp_usd: 501_797_600, pcap_usd: 4414, year: '2025' },
+  { iso3: 'SMR', name: 'Saint-Marin', flag: '🇸🇲', wb: true, gdp_usd: 2_027_243_194, pcap_usd: 59_871, year: '2023' },
+  { iso3: 'AND', name: 'Andorre', flag: '🇦🇩', wb: true, gdp_usd: 4_500_982_732, pcap_usd: 54_292, year: '2025' },
+  { iso3: 'LIE', name: 'Liechtenstein', flag: '🇱🇮', wb: true, gdp_usd: 8_905_764_270, pcap_usd: 220_167, year: '2024' },
+  { iso3: 'MCO', name: 'Monaco', flag: '🇲🇨', wb: true, gdp_usd: 11_125_788_838, pcap_usd: 288_002, year: '2024' },
+  { iso3: 'MLT', name: 'Malte', flag: '🇲🇹', wb: true, gdp_usd: 27_771_821_561, pcap_usd: 47_907, year: '2025' },
+  { iso3: 'ISL', name: 'Islande', flag: '🇮🇸', wb: true, gdp_usd: 38_582_528_789, pcap_usd: 98_323, year: '2025' },
+  { iso3: 'LUX', name: 'Luxembourg', flag: '🇱🇺', wb: true, gdp_usd: 101_157_829_491, pcap_usd: 147_252, year: '2025' },
+  { iso3: 'CHE', name: 'Suisse', flag: '🇨🇭', wb: true, gdp_usd: 1_043_529_899_251, pcap_usd: 114_769, year: '2025' },
+  { iso3: 'ESP', name: 'Espagne', flag: '🇪🇸', wb: true, gdp_usd: 1_906_453_309_986, pcap_usd: 38_627, year: '2025' },
+  { iso3: 'FRA', name: 'France', flag: '🇫🇷', wb: true, gdp_usd: 3_366_315_927_447, pcap_usd: 48_986, year: '2025' },
+  { iso3: 'GBR', name: 'Royaume-Uni', flag: '🇬🇧', wb: true, gdp_usd: 4_002_587_541_846, pcap_usd: 57_602, year: '2025' },
+  { iso3: 'DEU', name: 'Allemagne', flag: '🇩🇪', wb: true, gdp_usd: 5_050_922_925_047, pcap_usd: 60_496, year: '2025' },
+  { iso3: 'CHN', name: 'Chine', flag: '🇨🇳', wb: true, gdp_usd: 19_498_039_388_043, pcap_usd: 13_862, year: '2025' },
+  { iso3: 'USA', name: 'États-Unis', flag: '🇺🇸', wb: true, gdp_usd: 30_769_700_000_000, pcap_usd: 90_027, year: '2025' },
+]; // [GDD §5.18]
+/** Conversion des chiffres de la Banque mondiale (dollars) en euros. */
+export const USD_TO_EUR = 0.88; // [GDD §5.18]
+/** Points gardés dans la courbe du PIB (un par nuit). */
+export const GDP_HISTORY_POINTS = 60; // [GDD §5.18]
+/** Un pays dépassé redevient « devant » seulement si le hameau retombe sous cette fraction de son chiffre (évite les titres en boucle). */
+export const GDP_PASSED_MARGIN = 0.9; // [GDD §5.18]
+/** Heures par an (recette horaire des entreprises des joueurs annualisée). */
+export const HOURS_PER_YEAR = 24 * 365; // [GDD §5.18]
+/** Titre des événements du PIB (section « Le hameau dans le monde » de la Gazette). */
+export const GDP_EVENT_PREFIX = 'PIB : '; // [GDD §5.18]
+/** Acte IV « Puissance souveraine » : paliers (Acte III requis), atteints une fois pour toutes. */
+export interface SovereignTierDef {
+  tier: number;
+  name: string;
+  icon: string;
+  /** PIB par habitant à dépasser (code ISO du pays). */
+  pass_pc: string;
+  /** Il faut une grande société de finance installée. */
+  finance: boolean;
+  /** Puissance minimale des grandes sociétés (somme des jauges). */
+  power: number;
+  /** Prime versée une fois à la caisse ; moral du hameau. */
+  bonus_eur: number;
+  morale: number;
+  summary: string;
+}
+export const SOVEREIGN_TIERS: readonly SovereignTierDef[] = [
+  { tier: 1, name: 'Micro-État reconnu', icon: '🏳️', pass_pc: 'SMR', finance: false, power: 0, bonus_eur: 20_000, morale: 5, summary: 'Plus riche par habitant que Saint-Marin : les chancelleries répondent enfin au courrier. Entreprises jusqu’au niveau 100, 16 parcelles par domaine.' },
+  { tier: 2, name: 'Paradis fiscal', icon: '🏦', pass_pc: 'LUX', finance: true, power: 0, bonus_eur: 50_000, morale: 5, summary: 'Devant le Luxembourg, avec une banque ou un assureur installé : les capitaux affluent.' },
+  { tier: 3, name: 'Puissance régionale', icon: '🦅', pass_pc: 'MCO', finance: false, power: 80, bonus_eur: 100_000, morale: 8, summary: 'Devant Monaco, avec 80 points de puissance : le hameau pèse dans les Pyrénées et au-delà.' },
+]; // [GDD §5.18]

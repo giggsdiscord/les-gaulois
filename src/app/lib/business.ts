@@ -20,6 +20,7 @@ import {
   openBusinessBlocker,
   ordersOf,
   planMarketSellAll,
+  sovereignAct,
   stewardBlocker,
   totalRate,
   upgradeBusinessBlocker,
@@ -91,7 +92,7 @@ export interface BusinessView {
 export function businessView(data: BusinessData, playerId: string, now: Date): BusinessView {
   const s = view(data);
   const biz = businessesOf(s.village, playerId);
-  const act = s.village.act_number ?? 1;
+  const act = sovereignAct(s.village);
   const max = businessMaxLevel(act);
   const owned: OwnedRow[] = C.BUSINESSES.filter((d) => biz.owned[d.id]).map((def) => {
     const level = biz.owned[def.id]!.level;

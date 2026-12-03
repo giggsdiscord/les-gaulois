@@ -1,6 +1,7 @@
 /**
  * Onglet Économie (V6.3) : tout ce qui rapporte au même endroit — caisse, marché d'Organyà,
- * installations automatiques, commandes et services, résidents au travail, fonds souverain.
+ * installations automatiques, commandes et services, résidents au travail, fonds souverain, PIB & rang
+ * mondial (V6.8).
  * Sections repliées par défaut. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
  * le menu du compte (#/compte/fournisseurs, #/compte/registre).
  */
@@ -10,6 +11,7 @@ import { ActionSheet } from '../components/ActionSheet.tsx';
 import { BusinessCard } from '../components/BusinessCard.tsx';
 import { DomainCard } from '../components/DomainCard.tsx';
 import { FundCard } from '../components/FundCard.tsx';
+import { GdpCard } from '../components/GdpCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
 import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
 import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from '../components/ui.tsx';
@@ -19,6 +21,7 @@ import { playerName } from '../lib/game.ts';
 import { domainView } from '../lib/domain.ts';
 import { businessView, sellAllPreview } from '../lib/business.ts';
 import { fundView } from '../lib/funds.ts';
+import { gdpSummary, gdpView } from '../lib/gdp.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
 import { residentWorkView } from '../lib/residentWork.ts';
@@ -86,6 +89,7 @@ export function EconomyScreen() {
   const board = useMemo(() => marketBoard(v, now), [v, now]);
   const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
   const biz = useMemo(() => businessView(data, data.me.id, now), [data, now]);
+  const gdp = useMemo(() => gdpView(data), [data]);
   const idle = work.tonight.unassigned;
   return (
     <div className="space-y-3">
@@ -96,6 +100,9 @@ export function EconomyScreen() {
         <Stat label="Vos économies" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
       </div>
       {v.collectivization_active && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
+      <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
+        <GdpCard />
+      </Fold>
       <Fold
         id="eco-domain"
         emoji={domain.house.def?.icon ?? '🌾'}

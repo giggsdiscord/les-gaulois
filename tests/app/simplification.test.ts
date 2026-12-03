@@ -69,7 +69,8 @@ describe('Quêtes', () => {
     expect(scopes).toContain('acte');
     expect(view.quests.find((q) => q.scope === 'acte')!.progress).toMatch(/\/ \d+ étapes/);
     expect(view.unlocks).toEqual({ act: 2, items: expect.arrayContaining(['Fromage et ratafia', 'Fonds souverain placé en Bourse']) });
-    expect(nextActUnlocks(3).items).toEqual([]);
+    expect(nextActUnlocks(3).act).toBe(4); // V6.8 : l'Acte III annonce l'Acte IV « Puissance souveraine »
+    expect(nextActUnlocks(4).items).toEqual([]);
     expect(view.summary).toMatch(/quête/);
   });
 

@@ -339,7 +339,7 @@ function temptationFallback(task: Extract<GmTask, { kind: 'temptation' }>, ctx: 
 // ---------------------------------------------------------------------------
 // La Gazette
 // ---------------------------------------------------------------------------
-const EVENT_PRIORITY = ['defeat', 'independence', 'act_changed', 'putsch', 'sentence', 'epidemic', 'birth', 'scandal', 'migrant_admitted', 'strike', 'sabotage', 'pipe_rupture', 'proposal_passed', 'marriage'];
+const EVENT_PRIORITY = ['defeat', 'independence', 'act_changed', 'sovereign', 'putsch', 'sentence', 'epidemic', 'birth', 'scandal', 'migrant_admitted', 'strike', 'sabotage', 'pipe_rupture', 'proposal_passed', 'marriage'];
 
 function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmContext): RawGmResponse {
   const ranked = [...task.events].sort((a, b) => {
@@ -354,6 +354,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
   const visitor = task.events.filter((e) => e.title.startsWith('Visiteur : ')).at(-1);
   const week = task.events.filter((e) => e.title.startsWith('Bilan de la semaine : ')).at(-1);
   const company = task.events.filter((e) => e.title.startsWith('Sociétés : ')).at(-1);
+  const world = task.events.filter((e) => e.title.startsWith('PIB : ') || e.title.startsWith('Acte IV')).at(-1);
   const main = ranked.find((e) => e !== story) ?? story;
   const headline = main ? main.title : `Journée calme au hameau : ${ctx.weather.split(',')[0] ?? 'météo de saison'}`;
   const lines = [
@@ -364,6 +365,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
     visitor && visitor !== main ? `De passage : ${visitor.body}` : null,
     week && week !== main ? `Bilan de la semaine : ${week.body}` : null,
     company && company !== main ? `Côté affaires : ${company.title.slice('Sociétés : '.length)}. ${company.body}` : null,
+    world && world !== main ? `Le hameau dans le monde : ${world.title.replace(/^PIB : /, '')} ${world.body}` : null,
     task.scandals.length > 0 ? `Côté confessionnal, Brunel n'a manifestement pas eu de visite : ${task.scandals.join(' ; ')}.` : null,
     `Météo : ${ctx.weather}.`,
     ctx.news[0] ? `Pendant ce temps, dans le monde réel : ${ctx.news[0]}.` : null,

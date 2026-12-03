@@ -16,6 +16,7 @@ import {
   nextAgoraSession,
   portfolioUnlocked,
   sanitizeTaps,
+  simulateDemoGdp,
   simulateDemoQuotes,
   weekdayOfKey,
   type Player,
@@ -278,6 +279,9 @@ export class DemoApi implements GameApi {
     // Fonds souverain (V6.2) : pas de réseau en démo → cours simulés (signalés « démo »), un pas par jour
     const quotes = simulateDemoQuotes(session.snapshot.village, dayKey(now));
     if (Object.keys(quotes).length > 0) session.applyWorld(null, [], quotes);
+    // PIB des vrais pays (V6.8) : chiffres de repli légèrement variés (signalés « démo »), posés une fois par jour
+    const today = dayKey(now);
+    if (session.snapshot.village.life?.world_gdp?.TUV?.updated_day !== today) session.applyWorld(null, [], null, simulateDemoGdp(today));
     const result = await operation(session);
     if (!((skipIfTrivial || !result.ok) && session.isTrivial())) this.commit(session, now);
     const playerId = this.token ? this.store.sessions[this.token] ?? null : null;

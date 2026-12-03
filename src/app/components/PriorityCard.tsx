@@ -62,7 +62,7 @@ export function ActProgress({ plan }: { plan: PriorityPlan }) {
   );
 }
 
-const ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III' };
+const ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
 
 /** Liste à cocher de l'Acte en bref (V5.1) : une pastille par étape, appui = détail. */
 export function ActGoalsStrip({ goals, onOpen }: { goals: ActGoalsView; onOpen: () => void }) {

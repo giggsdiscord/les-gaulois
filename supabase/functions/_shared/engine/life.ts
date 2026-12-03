@@ -193,3 +193,12 @@ export function resetSeasonLife(v: VillageState): void {
   // Interdiction des coupes par Ely : valable jusqu'au lundi (V4.9)
   if (life.forest_ban) life.forest_ban = null;
 }
+
+/**
+ * Acte effectif (V6.8) : 4 quand le hameau, à l'Acte III, a atteint l'Acte IV « Puissance souveraine »
+ * (`life.sovereign`, sans migration : la colonne `act_number` est limitée à 1–3 par une contrainte SQL).
+ */
+export function sovereignAct(v: Pick<VillageState, 'act_number' | 'life'>): number {
+  const act = v.act_number ?? 1;
+  return act >= 3 && lifeOf(v).sovereign?.since ? 4 : act;
+}

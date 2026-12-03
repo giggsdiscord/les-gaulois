@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.8 — 03/12/2026 — PIB du hameau & Acte IV « Puissance souveraine »
+- **PIB annualisé du hameau** (§5.18) : grandes sociétés + entreprises des joueurs + installations et commandes + loyers des maisons privées ; **PIB par habitant**, courbe sur 60 nuits, variation sur 7 jours.
+- **Classement face à 20 vrais pays** (Tuvalu, Nauru, Saint-Marin, Andorre, Liechtenstein, Monaco, Luxembourg… jusqu’aux États-Unis) avec les **chiffres réels de la Banque mondiale relevés chaque nuit** (API gratuite sans clé, repli sur la dernière valeur connue ; Vatican en estimation ; chiffres simulés en démo).
+- **Titres de la Gazette** quand le hameau dépasse un pays (« Les Gaulois dépassent Tuvalu ! »), section « Le hameau dans le monde ».
+- **Acte IV « Puissance souveraine »** à l’Acte III, par paliers : micro-État reconnu (devant Saint-Marin par habitant), paradis fiscal (devant le Luxembourg + une société de finance), puissance régionale (devant Monaco + 80 de puissance) ; primes de 20 000 à 100 000 € ; entreprises jusqu’au niveau 100, 16 parcelles par domaine.
+- Interface : Économie → « PIB & rang mondial » (prochain pays et écart, composantes, classement, paliers de l’Acte IV), « Acte IV » dans l’en-tête et les quêtes. Aucune migration (`village_state.life.world_gdp`, `gdp_history`, `sovereign`… ; `act_number` reste limité à 3 par sa contrainte SQL) ; nouveaux tests `gdp` (moteur, fonction de nuit, interface).
+
 ### V6.7 — 03/12/2026 — Grandes sociétés qui s’installent
 - **13 grandes sociétés** aux noms pastiches (§5.17) : tech (Capgémeaux, OVHameau Cloud, Mistrail IA), défense (Perroquet Drones, Dassaut Aviation), énergie (Enjie Solaire, Hydrogaule), finance (Axe Assurances, BNParibole), luxe (Hermèze Sellier, LVMHameau), pharmacie (Pierre-Fabrice, Sanofie), des Actes I à III.
 - **Attractivité sur 100** : impôt sur les sociétés, électricité, internet, lits libres, sécurité, stabilité politique, Acte ; **impôt sur les sociétés voté** par les joueurs (5 à 33 %, appliqué le lundi) ; **internet** à installer (antenne 4G, parabole, fibre).

@@ -157,3 +157,43 @@ export function parseYahooChart(json: unknown): IncomingQuote | null {
     history,
   };
 }
+
+// ---------------------------------------------------------------------------
+// PIB des vrais pays (V6.8) [GDD §5.18] — API publique de la Banque mondiale, gratuite et sans clé
+// (aucune donnée de joueur envoyée : seulement les codes des pays et de l'indicateur).
+// ---------------------------------------------------------------------------
+export const WORLD_BANK_HOST = 'https://api.worldbank.org';
+/** Indicateurs : PIB (dollars courants) et PIB par habitant. */
+export const WB_GDP = 'NY.GDP.MKTP.CD';
+export const WB_GDP_PER_CAPITA = 'NY.GDP.PCAP.CD';
+
+/** URL d'un indicateur pour plusieurs pays, dernière valeur non vide de chacun (`mrnev=1`). */
+export function worldBankUrl(indicator: string, iso3: readonly string[]): string {
+  return `${WORLD_BANK_HOST}/v2/country/${iso3.map(encodeURIComponent).join(';')}/indicator/${encodeURIComponent(indicator)}?format=json&mrnev=1&per_page=100`;
+}
+
+/** Analyse une réponse de la Banque mondiale : code ISO → { valeur, année } ; valeurs nulles ignorées. */
+export function parseWorldBank(json: unknown): Record<string, { value: number; year: string }> {
+  const out: Record<string, { value: number; year: string }> = {};
+  const rows = Array.isArray(json) ? json[1] : null;
+  if (!Array.isArray(rows)) return out;
+  for (const r of rows as Record<string, unknown>[]) {
+    const iso = typeof r?.countryiso3code === 'string' ? r.countryiso3code : null;
+    const value = r?.value;
+    const year = typeof r?.date === 'string' ? r.date : '';
+    if (!iso || typeof value !== 'number' || !Number.isFinite(value) || value <= 0) continue;
+    const prev = out[iso];
+    if (!prev || year > prev.year) out[iso] = { value, year };
+  }
+  return out;
+}
+
+/** Assemble les deux indicateurs en relevé pour le moteur (`applyWorldGdp`) : un pays sans PIB total est absent. */
+export function mergeWorldGdp(
+  gdp: Record<string, { value: number; year: string }>,
+  perCapita: Record<string, { value: number; year: string }>,
+): Record<string, { gdp_usd: number; pcap_usd: number | null; year: string }> {
+  const out: Record<string, { gdp_usd: number; pcap_usd: number | null; year: string }> = {};
+  for (const [iso, g] of Object.entries(gdp)) out[iso] = { gdp_usd: g.value, pcap_usd: perCapita[iso]?.value ?? null, year: g.year };
+  return out;
+}

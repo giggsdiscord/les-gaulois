@@ -1,12 +1,12 @@
 ---
-version: 6.7
+version: 6.8
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
 # LES GAULOIS — Simulation Coopérative de Village & Micro-État
 
-**Game Design Document (GDD) & Spécification Technique Complète — Version 6.6**
+**Game Design Document (GDD) & Spécification Technique Complète — Version 6.8**
 
 Jeu de stratégie, de gestion démographique, économique et politique asynchrone persistant, ancré dans le monde réel (Pyrénées de Lleida), piloté par un moteur déterministe TypeScript et un Maître du Jeu IA.
 
@@ -67,6 +67,7 @@ Le jeu prend pour point de départ l'acquisition collective d'un véritable hame
 | **Acte I — Le Chantier des Ruines** (0 % à 35 %) | Déblaiement des gravats, empierrement de la piste forestière, mise hors d'eau des toitures, captage d'eau potable et éclairage (bougies puis groupe électrogène et raccordement réseau). Premiers accueils ciblés de main-d'œuvre à l'Agora et lancement du cheptel pastoral. | Respect strict du PLU de 2013 pour éviter les amendes d'urbanisme de Lleida ; maîtrise des dépenses sur le fonds de roulement initial de 50 000 € ; prévention des premières dérives festives et du marché noir dans les ruines. |
 | **Acte II — L'Autarcie Pyrénéenne** (35 % à 85 %) | Construction du micro-barrage hydroélectrique et solaire, autosuffisance du potager / élevage / pêche / chasse, remboursement de l'emprunt foncier (295 000 €), négoce ou contrebande en Andorre, ouverture du gîte rural et équilibre démographique / idéologique. | Ouverture des portefeuilles ministériels (Sécurité et Douanes), inspections environnementales, lutte contre le trafic de stupéfiants et les cellules syndicales clandestines, régulation des frictions culturelles et contrôles douaniers andorrans. |
 | **Acte III — La Principauté des Gaulois** (85 % à 100 %) | Création d'une monnaie locale, ferme de minage de cryptomonnaie sur le surplus électrique, impression des passeports officiels, naturalisation des résidents loyaux, poste-frontière sur la piste forestière et prototypes de dissuasion R&D. | Rédaction et vote de la Constitution à l'Agora, proclamation d'indépendance, exercice plein de la justice souveraine, contrôle fiscal de Madrid, descentes des Mossos d'Esquadra et quête de reconnaissance internationale. |
+| **Acte IV — Puissance souveraine** (V6.8 : Acte III + PIB par habitant devant Saint-Marin) | Le hameau rivalise avec les vrais États : PIB annualisé et par habitant comparés chaque nuit aux chiffres de la Banque mondiale ; paliers micro-État reconnu, paradis fiscal, puissance régionale (§5.18). Entreprises jusqu’au niveau 100, 16 parcelles par domaine. | Titres de la Gazette à chaque pays dépassé, primes de souveraineté, exigences de finance et de puissance pour les paliers suivants. |
 
 > **Précision V3.8 — calcul de l'autonomie.** `autonomy_pct` = énergie (palier 1 → 0, 2 → 5, 3 → 10, 4 → 20, 5 → 25) + eau (15 si capacité ≥ besoin et réseau ≥ 60 %, sinon crédit partiel) + alimentation (20 × ratio²) + dette remboursée (20 × part remboursée) + logement (10 × part des lits PLU livrés) + souveraineté (Constitution 3, indépendance 4, dissuasion 3). Les Actes ne régressent jamais.
 
@@ -533,6 +534,28 @@ Demandé par l'utilisateur le 03/12/2026 : « des sociétés qui viennent s'inst
 **À l'écran.** Agora → **Sociétés** (pastille quand une proposition attend votre vote) : la proposition et ses boutons Oui / Non, l'attractivité détaillée avec un conseil, le vote de l'impôt, les sociétés installées (impôt par semaine, emplois pourvus, menace de départ), la puissance, internet et les sociétés à attirer. Le fil « Aujourd'hui » rappelle de voter.
 
 > **Précisions V6.7 — Grandes sociétés (deuxième série, demandée par l'utilisateur le 03/12/2026).** Moteur `src/engine/companies.ts`, constantes `FOREIGN_COMPANIES`, `COMPANY_SECTORS`, `CORP_TAX_*`, `ATTRACT_*`, `INTERNET_LEVELS`, `COMPANY_*`. État dans `village_state.life` : `companies` (id → `{ since, unhappy, tax_paid_eur }`), `company_offer` (`{ id, day, due_day, votes }`), `company_next_day`, `corp_tax_pct`, `corp_tax_votes`, `internet_level`, `companies_last`, `companies_acc`. Nuit : `processCompanies` après les visiteurs (graine `<village>:companies:<jour>`) ; lundi : `closeCorpTaxWeek`. Actions `install_internet`, `vote_corp_tax`, `vote_company_offer`. Événements titrés `Sociétés : …` ; `company_arrived` et `internet_installed` entrent dans la frise. `planCompanies(s).annualRevenue` servira au PIB (V6.8). Aucune migration. Le vote passe par `life` et non par la table des propositions de l'Agora, dont la contrainte `CHECK` sur `kind` ne s'élargit pas.
+
+### 5.18 PIB du hameau & classement face aux vrais pays — Acte IV « Puissance souveraine »
+
+**Le PIB du hameau.** Chaque nuit, le moteur calcule un **PIB annualisé** (€ par an) : chiffre d’affaires des **grandes sociétés** installées (§5.17) + recette horaire des **entreprises des joueurs** × 8 760 h (§5.16) + **installations et commandes** de la nuit écoulée × 365 (§5.12) + **loyers et taxe de séjour** des maisons privées sur une semaine moyenne (vendredi et samedi majorés) × 365 (§5.15). **PIB par habitant** = PIB ÷ population (fondateurs, résidents, enfants). La courbe garde 60 nuits.
+
+**Les vrais pays.** 20 pays sont comparés, des plus petits micro-États aux grandes puissances : Kiribati, Micronésie, Tuvalu, Îles Marshall, Nauru, Palaos, Saint-Marin, Andorre, Liechtenstein, Monaco, Malte, Islande, Luxembourg, Suisse, Espagne, France, Royaume-Uni, Allemagne, Chine, États-Unis — plus le **Vatican** (estimation fixe de son PIB total, absent de la Banque mondiale). Leurs chiffres (PIB et PIB par habitant en dollars courants, convertis à 0,88 € le dollar) sont relevés **chaque nuit** sur l’API publique et gratuite de la **Banque mondiale** (sans clé, dernière valeur publiée de chaque pays) ; en cas de panne, la dernière valeur connue reste ; à défaut, le relevé de novembre 2026 inscrit dans le moteur. En démo, ces chiffres sont légèrement variés (±3 %) et signalés « démo ».
+
+**Le classement.** Le rang se joue **par habitant** (c’est là que les micro-États brillent : Monaco, Liechtenstein, Luxembourg) ; le PIB total est donné en horizon (« le hameau fait 0,5 % du Vatican »). Quand le hameau passe devant un pays, la Gazette titre **« Les Gaulois dépassent Tuvalu ! »** (section « Le hameau dans le monde »), une seule fois : un pays ne redevient « devant » que si le hameau retombe sous 90 % de son chiffre.
+
+**Acte IV — Puissance souveraine.** À l’Acte III, le hameau grimpe des paliers acquis pour toujours, chacun avec une prime à la caisse et du moral :
+
+| Palier | Conditions (Acte III atteint) | Prime | Moral |
+|---|---|---|---|
+| 🏳️ Micro-État reconnu (entrée dans l’Acte IV) | PIB par habitant devant Saint-Marin | 20 000 € | +5 |
+| 🏦 Paradis fiscal | devant le Luxembourg + une banque ou un assureur installé | 50 000 € | +5 |
+| 🦅 Puissance régionale | devant Monaco + 80 points de puissance des grandes sociétés | 100 000 € | +8 |
+
+À l’Acte IV, les entreprises des joueurs montent jusqu’au **niveau 100** et chaque domaine jusqu’à **16 parcelles**. L’en-tête affiche « Acte IV » et les quêtes de l’Acte III annoncent ce qu’il débloque.
+
+**À l’écran.** Économie → **PIB & rang mondial** (pli en tête) : PIB annuel et par habitant, variation sur 7 jours et courbe, prochain pays à dépasser (barre de progression, écart par habitant et en PIB), d’où vient le PIB, classement autour du hameau (ou complet), horizon en PIB total, source des chiffres, puis les paliers de l’Acte IV avec leurs conditions cochées.
+
+> **Précisions V6.8 — PIB & Acte IV (deuxième série, demandée par l'utilisateur le 03/12/2026).** Moteur `src/engine/gdp.ts` (`gdpParts`, `gdpReport`, `countryRows`, `sanitizeWorldGdp` / `applyWorldGdp` / `simulateDemoGdp`, `sovereignChecks` / `sovereignTier`, `processGdp` après `processCompanies`), `sovereignAct` dans `life.ts` (acte effectif lu par les plafonds `businessMaxLevel` / `maxPlots`). Constantes `WORLD_COUNTRIES`, `USD_TO_EUR`, `GDP_*`, `HOURS_PER_YEAR`, `SOVEREIGN_TIERS` ; `BUSINESS_MAX_LEVEL` et `DOMAIN_MAX_PLOTS` reçoivent une 4ᵉ valeur. État dans `village_state.life` : `world_gdp` (code ISO → `{ gdp_usd, pcap_usd, year, updated_day, demo? }`), `gdp_history` (`{ day, gdp, pc }`), `gdp_passed` / `gdp_passed_total`, `sovereign` (`{ since, tier }`). **Pas de migration** : la colonne `act_number` porte une contrainte `CHECK (act_number BETWEEN 1 AND 3)` que l’on ne modifie pas ; l’Acte IV vit donc dans `life.sovereign` (le hameau reste à `act_number = 3`). Relevé de nuit : `core/world.ts` (`worldBankUrl`, `parseWorldBank`, `mergeWorldGdp`) + `runtime/world.ts` (`fetchWorldGdp`, indicateurs `NY.GDP.MKTP.CD` et `NY.GDP.PCAP.CD`, `mrnev=1`) → `GameSession.applyWorld(météo, titres, cours, pib)`. Événements `gdp_overtake` (titre `PIB : …`), `sovereign_act` / `sovereign_tier` (titre `Acte IV…`), tous trois dans la frise.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

@@ -12,6 +12,7 @@ import { GainBurst } from './components/Feedback.tsx';
 import { TourSheet, useFirstTour } from './components/Tour.tsx';
 import { SwordsIcon } from './components/icons.tsx';
 import { Avatar, Button, Card, ConfirmButton, ListRow, Sheet, Spinner, ToastStack, cx } from './components/ui.tsx';
+import { sovereignAct } from './engine.ts';
 import { isDetained } from './lib/game.ts';
 import { dateTime, eur } from './lib/format.ts';
 import { DUEL_MODE } from './lib/labels.ts';
@@ -30,7 +31,7 @@ import { LoginScreen } from './screens/LoginScreen.tsx';
 import { TodayScreen } from './screens/TodayScreen.tsx';
 import { useData, useGame, useNow } from './state/GameContext.tsx';
 
-const ROMAN = ['', 'I', 'II', 'III'];
+const ROMAN = ['', 'I', 'II', 'III', 'IV'];
 
 type Panel = 'menu' | 'notifications' | 'pin' | 'tour' | null;
 
@@ -45,7 +46,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-serif text-lg leading-tight">Les Gaulois</p>
           <p className="truncate text-[11px] text-parchment-200">
-            Acte {ROMAN[v.act_number] ?? v.act_number} · caisse {eur(v.treasury_eur)} · {Math.round(v.real_temp_c)}°C
+            Acte {ROMAN[sovereignAct(v)] ?? v.act_number} · caisse {eur(v.treasury_eur)} · {Math.round(v.real_temp_c)}°C
           </p>
         </div>
         <button

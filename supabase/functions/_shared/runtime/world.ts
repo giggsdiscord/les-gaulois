@@ -1,7 +1,7 @@
 /** Récupération (réseau) de la météo réelle et des gros titres — tolérante aux pannes. */
 import type { WeatherSnapshot } from '../core/types.ts';
 import { constants, type IncomingQuote } from '../engine/index.ts';
-import { QUOTE_HOSTS, interleaveHeadlines, openMeteoUrl, parseOpenMeteo, parseRssTitles, parseYahooChart, yahooChartUrl } from '../core/world.ts';
+import { QUOTE_HOSTS, WB_GDP, WB_GDP_PER_CAPITA, interleaveHeadlines, mergeWorldGdp, parseWorldBank, worldBankUrl, openMeteoUrl, parseOpenMeteo, parseRssTitles, parseYahooChart, yahooChartUrl } from '../core/world.ts';
 import type { FunctionEnv } from './env.ts';
 
 const USER_AGENT = 'LesGaulois-Game/1.0 (simulation de village)';
@@ -60,4 +60,21 @@ export async function fetchEtfQuotes(timeoutMs = 6000): Promise<Record<string, I
     }),
   );
   return out;
+}
+
+/** PIB réels des pays comparés (V6.8), Banque mondiale ; {} en cas de panne (le moteur garde les derniers chiffres). */
+export async function fetchWorldGdp(timeoutMs = 8000): Promise<Record<string, { gdp_usd: number; pcap_usd: number | null; year: string }>> {
+  const iso3 = constants.WORLD_COUNTRIES.filter((c) => c.wb).map((c) => c.iso3);
+  const get = async (indicator: string) => {
+    try {
+      const res = await fetch(worldBankUrl(indicator, iso3), { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' }, signal: AbortSignal.timeout(timeoutMs) });
+      if (!res.ok) return {};
+      return parseWorldBank(await res.json());
+    } catch (err) {
+      console.error(`Banque mondiale indisponible (${indicator})`, err);
+      return {};
+    }
+  };
+  const [gdp, perCapita] = await Promise.all([get(WB_GDP), get(WB_GDP_PER_CAPITA)]);
+  return mergeWorldGdp(gdp, perCapita);
 }
