@@ -946,6 +946,37 @@ export const MAINTAIN_POINTS = 20; // [GDD §5.7] points d'état d'une séance d
 export const MAINTAIN_STONE = 2; // [GDD §5.7]
 export const MAINTAIN_IRON = 1; // [GDD §5.7]
 export const RESIDENT_MAINTAIN_BELOW = 70; // [GDD §5.7] les résidents du chantier entretiennent sous ce seuil
+
+// --- Gestion automatique (V6.4) ---------------------------------------------
+/** Domaines que le hameau gère seul par défaut ; chacun peut être repris en main (« je gère moi-même »). */
+export type AutoDomain = 'residents' | 'heating' | 'upkeep';
+export interface AutoDomainDef {
+  id: AutoDomain;
+  icon: string;
+  label: string;
+  /** Ce que fait la gestion automatique, en clair. */
+  auto: string;
+  /** Ce qui se passe quand on gère soi-même. */
+  manual: string;
+}
+export const AUTO_DOMAINS: readonly AutoDomainDef[] = [
+  { id: 'residents', icon: '🧑‍🌾', label: 'Résidents', auto: 'Chaque nuit, les résidents sans poste vont là où le hameau en a besoin (bois s\'il fait froid, potager, chantier, pâturage, piste, réseau d\'eau, forge).', manual: 'Un résident sans poste reste les bras croisés tant qu\'on ne l\'affecte pas.' },
+  { id: 'heating', icon: '🔥', label: 'Chauffage', auto: 'S\'il manque du bois pour chauffer la nuit, la caisse achète le complément (livré, prix de la piste compris), sans descendre sous le plancher de caisse.', manual: 'Sans bois, la nuit est glaciale : moral et santé en baisse.' },
+  { id: 'upkeep', icon: '🧰', label: 'Entretien', auto: 'Chaque nuit, la bâtisse la plus usée (sous le seuil) reçoit un petit entretien avec la pierre et le fer des réserves.', manual: 'Les bâtisses s\'usent jusqu\'à ce qu\'un joueur les entretienne.' },
+]; // [GDD §5.14]
+/** Prix d'un stère acheté par la gestion automatique du chauffage, avant surcoût de la piste. */
+export const AUTO_WOOD_EUR = 22; // [GDD §5.14]
+/** La gestion automatique ne dépense jamais la caisse en dessous de ce plancher. */
+export const AUTO_TREASURY_FLOOR = 300; // [GDD §5.14]
+/** Réserve de bois visée par l'affectation automatique des résidents (nuits de chauffage). */
+export const AUTO_WOOD_NIGHTS = 7; // [GDD §5.14]
+/** Entretien automatique : bâtisses sous ce seuil, une par nuit, moitié moins efficace qu'à la main. */
+export const AUTO_UPKEEP_BELOW = 60; // [GDD §5.14]
+export const AUTO_UPKEEP_POINTS = 10; // [GDD §5.14]
+/** Au plus ce nombre de résidents envoyés au même poste « de soutien » (forêt, chantier). */
+export const AUTO_POST_CAP = 2; // [GDD §5.14]
+/** Piste et réseau d'eau : un résident y est envoyé sous ce seuil d'état. */
+export const AUTO_REPAIR_BELOW = 80; // [GDD §5.14]
 /** Niveau maximal d'une bâtisse améliorable (colonne `upgrade_level`, 1 à 5). */
 export const UPGRADE_MAX_LEVEL = 3; // [GDD §5.7]
 export const UPGRADE_MIN_CONDITION = 60; // [GDD §5.7] état minimal pour améliorer

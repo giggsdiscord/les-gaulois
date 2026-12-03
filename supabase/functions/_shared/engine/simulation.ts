@@ -43,7 +43,7 @@ import { checkActGoals } from './goals.ts';
 import { closeCollectiveWeek, startWeeklyProject } from './collective.ts';
 import { hasBuilding, processBuildings } from './buildings.ts';
 import { processElections } from './elections.ts';
-import { lifeOf, neighborGauge, processHeating, resetSeasonLife } from './life.ts';
+import { ensureLife, lifeOf, neighborGauge, processHeating, resetSeasonLife } from './life.ts';
 import { clamp, deepClone, gauge, money, stepToward, stock } from './math.ts';
 import { activePlayers, computeHousingCapacity, countPopulation, residents, structureByCode } from './population.ts';
 import { createRng, type Rng } from './rng.ts';
@@ -52,6 +52,7 @@ import { processNeighbors } from './neighbors.ts';
 import { processVisitors } from './visitors.ts';
 import { closeWeekReview, recordMilestones } from './chronicle.ts';
 import { closeIncomeWeek, processIncome } from './income.ts';
+import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
 import { pickPutschLeader, putschConditions, updateIdeologyAndFriction, updateSubstancesAndBlackMarket } from './society.ts';
 import type { CalendarSeason, EngineEffects, GameSnapshot } from './types.ts';
 
@@ -73,11 +74,16 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
 
   updateWaterAndSanitation(s, fx, rng, season, midnight);
   updateEnergy(s, fx);
+  // Gestion automatique (V6.4) : bilan remis à neuf, résidents sans poste mis au travail
+  if (lifeOf(v).auto_last && lifeOf(v).auto_last!.day !== endedKey) ensureLife(v).auto_last = null;
+  autoAssignResidents(s, endedKey);
   const workPlan = processResidentWork(s, fx, season, midnight);
   updateFood(s, fx, rng, season);
+  autoBuyHeatingWood(s, fx, endedKey);
   processHeating(s, fx);
   processBuildings(s, fx, season);
   processWear(s, fx, season);
+  autoUpkeep(s, endedKey);
   processSupply(s, fx, season);
   // Installations et commandes régulières (V6.1)
   processIncome(s, fx, season, endedKey);

@@ -104,6 +104,7 @@ describe('Production de nuit', () => {
     const target = s.structures.find((st) => st.code === 'borda_alta')!;
     target.status = 'in_progress';
     target.progress_pct = 40;
+    s.village.life = { ...(s.village.life ?? {}), auto: { upkeep: false } }; // entretien automatique coupé (V6.4)
     const out = applyElapsedTime(s, new Date('2026-11-24T08:00:00Z'));
     const after = out.snapshot.structures.find((st) => st.id === target.id)!;
     expect(after.progress_pct).toBe(40 + Math.round(C.RESIDENT_BUILD_POINTS * 1.5));

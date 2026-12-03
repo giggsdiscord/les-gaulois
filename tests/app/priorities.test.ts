@@ -169,7 +169,7 @@ describe('Réserves du hameau', () => {
 describe('Filières, péremption & stockage (V5.6)', () => {
   it('réserves : fromage, prunes et ratafia, capacité et gâchis de chaleur', async () => {
     const { data, now } = await load(1);
-    const hot = withVillage(data, { real_temp_c: 32, wood_stock: 290, life: { ...(data.village.life ?? {}), pantry: { cheese_kg: 6, plums_kg: 30 } } });
+    const hot = withVillage(data, { act_number: 2, real_temp_c: 32, wood_stock: 290, life: { ...(data.village.life ?? {}), pantry: { cheese_kg: 6, plums_kg: 30 } } });
     const lines = reserveReport(hot, now);
     const cheese = lines.find((l) => l.key === 'cheese')!;
     expect(cheese.display).toBe('6 kg');

@@ -122,9 +122,14 @@ export function FundCard() {
               </div>
               {keeper && r.quote && (
                 <div className="mt-2 flex gap-2">
-                  <Button size="sm" variant="moss" disabled={busy || view.cash < C.ETF_MIN_ORDER_EUR} onClick={() => open('buy', r)}>
-                    Acheter
-                  </Button>
+                  {/* Placements en Bourse : Acte II (V6.4) ; la vente reste toujours possible */}
+                  {data.village.act_number >= 2 ? (
+                    <Button size="sm" variant="moss" disabled={busy || view.cash < C.ETF_MIN_ORDER_EUR} onClick={() => open('buy', r)}>
+                      Acheter
+                    </Button>
+                  ) : (
+                    <span className="self-center text-xs text-ink-soft">🔒 Achat à l'Acte II</span>
+                  )}
                   {r.shares > 0 && (
                     <Button size="sm" variant="secondary" disabled={busy} onClick={() => open('sell', r)}>
                       Vendre

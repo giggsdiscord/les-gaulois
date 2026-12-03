@@ -17,8 +17,8 @@ export interface TabDef {
 }
 
 export const TABS: readonly TabDef[] = [
-  { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Votre énergie, les réserves et les 3 à 5 choses à faire maintenant, avec un bouton « Faire ».' },
-  { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Chantier de la semaine, voisins et visiteurs juste en dessous.' },
+  { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Votre énergie, les 4 réserves du hameau, les 3 à 5 choses à faire maintenant (bouton « Faire ») et vos quêtes du jour, de la semaine et de l’Acte.' },
+  { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Dessous : les événements (visiteurs, voisins) et la gestion automatique (résidents, chauffage, entretien).' },
   { id: 'economie', label: 'Économie', emoji: '💰', summary: 'Tout ce qui rapporte : caisse, marché, installations automatiques, commandes, résidents au travail et fonds souverain.' },
   { id: 'agora', label: 'Agora', emoji: '🏛️', summary: 'La politique : scrutins, élections, immigration, tribunal, Constitution et duels.' },
   { id: 'taverne', label: 'Taverne', emoji: '🍻', summary: 'Le chat du hameau, la salle de l’Agora et les chuchotements, avec la Gazette du jour et le bilan de la semaine épinglés.' },

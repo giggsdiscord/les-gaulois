@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.4 — 03/12/2026 — Simplification du jeu
+- **4 réserves visibles** sur l’accueil (§5.14) : 🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; un appui ouvre la fiche du groupe puis le détail de chaque réserve.
+- **Quêtes** jour / semaine / Acte : mission du jour, chantier collectif de la semaine et prochaine étape de l’Acte en une seule liste, avec ce que l’Acte suivant débloque.
+- **Événements** : visiteur imprévu et demande des voisins sous un seul titre (onglet Hameau).
+- **Mécaniques débloquées par Acte** : fromage, ratafia, niveaux des bâtisses et achat d’ETF à l’Acte II (vente toujours possible) ; actions verrouillées ni proposées ni conseillées.
+- **Gestion automatique par défaut** chaque nuit : résidents sans poste mis au travail, bois de chauffage acheté s’il manque (22 €/stère, jamais sous 300 € de caisse), entretien de la bâtisse la plus usée sous 60 % (+10 %) ; réglage « je gère moi-même » par domaine (action `set_auto_management`, 0 ⚡). Aucune migration (`village_state.life.auto` / `auto_last`) ; nouveaux tests `autopilot` (moteur) et `simplification` (interface).
+
 ### V6.3 — 03/12/2026 — Refonte des onglets et de l’UX
 - **5 onglets selon ce que l’on veut faire** (§6.3) : 🏠 Aujourd’hui (énergie, Acte et objectifs, réserves compactes, **un seul fil de 3 à 5 choses à faire** avec « Faire », « Journée bouclée ✅ »), 🗺️ Hameau (carte d’abord, **on agit en touchant un bâtiment** ; visiteur, chantier de la semaine, voisins, chiffres du hameau), 💰 Économie (caisse, **marché d’Organyà**, installations, commandes, **résidents au travail**, fonds souverain), 🏛️ Agora (politique seulement), 🍻 Taverne (chat en onglet principal, **Gazette et bilan de la semaine épinglés**).
 - Ma fiche, journal, fournisseurs et registres dans le **menu de l’avatar** ; « Toutes mes actions » (`#/agir`) depuis le Hameau ou l’énergie de l’en-tête.

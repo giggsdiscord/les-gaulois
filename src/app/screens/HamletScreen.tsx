@@ -1,25 +1,25 @@
 /**
  * Onglet Hameau (V6.3) : la carte d'abord (calques, pastilles, Explorer plein écran) ; **on agit en
  * touchant un bâtiment** (fiche avec sa prochaine étape et vos actions sur l'ouvrage) ou une parcelle
- * libre. Dessous : le visiteur du jour, le chantier collectif de la semaine, les voisins et le hameau
- * en chiffres — chacun à cet endroit seulement. « Toutes mes actions » ouvre le menu par catégorie.
+ * libre. Dessous (V6.4) : les événements (visiteur, voisins), la gestion automatique et le hameau
+ * en chiffres — chacun à cet endroit seulement ; le chantier collectif est dans les quêtes. « Toutes mes actions » ouvre le menu par catégorie.
  */
 import { useMemo, useState } from 'react';
 import type { ActionDef } from '../engine.ts';
 import type { Structure } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
-import { CollectiveCard } from '../components/CollectiveCard.tsx';
+import { AutopilotCard } from '../components/AutopilotCard.tsx';
 import { NeighborsCard } from '../components/NeighborsCard.tsx';
 import { VisitorCard } from '../components/VisitorCard.tsx';
 import { ParcelSheet } from '../components/ParcelSheet.tsx';
 import { StructureSheet } from '../components/StructureSheet.tsx';
 import { Badge, Button, Fold, Stat } from '../components/ui.tsx';
 import { VillageMap } from '../components/VillageMap.tsx';
-import { collectiveView } from '../lib/collective.ts';
+import { autopilotView } from '../lib/autopilot.ts';
+import { happeningsView } from '../lib/happenings.ts';
 import { population } from '../lib/game.ts';
 import { ENERGY_LABEL } from '../lib/labels.ts';
 import { structurePreset } from '../lib/mapView.ts';
-import { neighborsView } from '../lib/neighbors.ts';
 import { priorityPlan } from '../lib/priorities.ts';
 import { navigate } from '../lib/router.ts';
 import { useData, useNow } from '../state/GameContext.tsx';
@@ -33,15 +33,14 @@ export function HamletScreen() {
   const v = data.village;
   const pop = population(data);
   const plan = useMemo(() => priorityPlan(data, now), [data, now]);
-  const collective = useMemo(() => collectiveView(data, now), [data, now]);
-  const neighbors = useMemo(() => neighborsView(data, now), [data, now]);
+  const happenings = useMemo(() => happeningsView(data, now), [data, now]);
+  const autopilot = useMemo(() => autopilotView(data), [data]);
   const priorityIds = useMemo(
     () => new Set(plan.items.slice(0, 5).map((i) => i.preset?.target_structure_id).filter((x): x is string => typeof x === 'string')),
     [plan],
   );
   // La fiche suit les données fraîches (après une action, l'ouvrage a changé)
   const current = selected ? data.structures.find((s) => s.id === selected.id) ?? selected : null;
-  const mission = neighbors.mission;
 
   return (
     <div className="space-y-3">
@@ -50,26 +49,20 @@ export function HamletScreen() {
         ⚡ Toutes mes actions ({data.me.action_points} ⚡ d'énergie)
       </Button>
 
-      <VisitorCard full />
-
       <Fold
-        id="hameau-collective"
-        emoji={collective.def?.icon ?? '🧱'}
-        title="Chantier de la semaine"
-        summary={collective.def ? `${collective.def.label} · ${collective.pct} %` : collective.candidates.length > 0 ? 'Votez pour le prochain chantier' : collective.status}
-        badge={!collective.def && collective.candidates.length > 0 ? <Badge tone="gold">vote</Badge> : undefined}
+        id="hameau-events"
+        emoji="📯"
+        title="Événements"
+        summary={happenings.summary}
+        defaultOpen
+        badge={happenings.urgent ? <Badge tone="ember">urgent</Badge> : happenings.items.length > 0 ? <Badge tone="gold">{happenings.items.length}</Badge> : undefined}
       >
-        <CollectiveCard full />
+        <VisitorCard full />
+        <NeighborsCard full />
       </Fold>
 
-      <Fold
-        id="hameau-neighbors"
-        emoji="🏘️"
-        title="Les voisins"
-        summary={mission ? `${mission.def.icon} ${mission.def.title} · ${mission.done}/${mission.steps}` : neighbors.idle}
-        badge={mission ? <Badge tone="gold">demande</Badge> : undefined}
-      >
-        <NeighborsCard full />
+      <Fold id="hameau-auto" emoji="⚙️" title="Gestion automatique" summary={autopilot.summary}>
+        <AutopilotCard />
       </Fold>
 
       <Fold id="hameau-figures" emoji="📋" title="Le hameau en chiffres" summary={`${pop.total} habitants · ${ENERGY_LABEL[v.energy_tier]} · piste ${Math.round(v.track_condition_pct)} %`}>

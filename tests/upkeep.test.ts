@@ -99,7 +99,7 @@ describe('Entretien', () => {
 
 describe('Amélioration par niveaux', () => {
   it('Guillem passe la Casa Gran au niveau 2 : +2 lits, matériaux et caisse débités', () => {
-    const s = seedSnapshot();
+    const s = seedSnapshot({ act_number: 2 }); // améliorations : Acte II (V6.4)
     casa(s).condition_pct = 80;
     const step = nextUpgrade(casa(s))!;
     expect(step.level).toBe(2);

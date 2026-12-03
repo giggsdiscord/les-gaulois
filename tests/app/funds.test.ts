@@ -11,7 +11,7 @@ import { playerId, seedSnapshot } from '../fixtures.ts';
 const NOW = new Date('2026-11-25T10:00:00Z');
 
 function snap(fund = 2000) {
-  const s = seedSnapshot();
+  const s = seedSnapshot({ act_number: 2 }); // placements : Acte II (V6.4)
   s.village.sovereign_fund_eur = fund;
   applyMarketQuotes(s, { world: { price: 100, prev: 98, date: '2026-11-24', history: [95, 98, 100] } }, '2026-11-25');
   return s;
@@ -62,7 +62,7 @@ describe('Priorité « placer le fonds »', () => {
     api.setToken(await api.login(demoPlayerId(2), '0000'));
     await api.action({ action_code: 'transfer_sovereign_fund', amount_eur: 800 });
     const data = await api.loadAll();
-    const item = priorityPlan(data, api.now()).items.find((i) => i.key === 'etf:invest');
+    const item = priorityPlan({ ...data, village: { ...data.village, act_number: 2 } }, api.now()).items.find((i) => i.key === 'etf:invest');
     expect(item).toBeDefined();
     expect(item!.short.length).toBeLessThanOrEqual(70);
     vi.unstubAllGlobals();

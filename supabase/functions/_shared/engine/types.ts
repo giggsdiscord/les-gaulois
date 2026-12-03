@@ -237,6 +237,25 @@ export interface VillageLife {
   etf_value_history?: EtfValuePoint[];
   /** Plus-values (ou moins-values) réalisées depuis le début, frais déduits (V6.2). */
   etf_realized_eur?: number;
+  /** Gestion automatique (V6.4) : domaine → false quand les joueurs gèrent eux-mêmes (absent = automatique). */
+  auto?: Partial<Record<'residents' | 'heating' | 'upkeep', boolean>>;
+  /** Ce que la gestion automatique a fait la nuit dernière (V6.4). */
+  auto_last?: AutoNight | null;
+}
+
+/** Bilan de la gestion automatique d'une nuit (V6.4). */
+export interface AutoNight {
+  /** Jour local écoulé (AAAA-MM-JJ). */
+  day: string;
+  /** Résidents mis au travail : id, prénom, poste. */
+  assigned: { migrant_id: string; name: string; post: string }[];
+  /** Stères achetés pour chauffer, et leur prix. */
+  wood_bought: number;
+  wood_eur: number;
+  /** Bâtisse entretenue (null : aucune). */
+  upkeep: { structure_id: string; name: string; gain: number } | null;
+  /** Ce qui a manqué (« bois : caisse trop basse »…). */
+  missing: string[];
 }
 
 /** Cours d'un ETF (V6.2) : relevé par l'Edge Function de nuit, jamais par le moteur. */

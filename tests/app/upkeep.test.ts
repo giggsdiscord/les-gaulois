@@ -52,7 +52,7 @@ describe('Entretien & niveaux dans l\'interface', () => {
     const data = await demoData();
     const casa = data.structures.find((s) => s.code === 'casa_gran')!;
     expect(nextStepFor({ ...casa, status: 'operational', condition_pct: 40 }, data).actionCode).toBe('maintain_building');
-    expect(nextStepFor({ ...casa, status: 'operational', condition_pct: 80 }, data).actionCode).toBe('upgrade_building');
+    expect(nextStepFor({ ...casa, status: 'operational', condition_pct: 80 }, { ...data, village: { ...data.village, act_number: 2 } }).actionCode).toBe('upgrade_building');
   });
 
   it('priorité « Entretenir » et réserves de pierre et de fer', async () => {
@@ -60,7 +60,12 @@ describe('Entretien & niveaux dans l\'interface', () => {
     const casa = data.structures.find((s) => s.code === 'casa_gran')!;
     casa.status = 'operational';
     casa.condition_pct = 35;
-    const item = priorityPlan(data, NOW).items.find((i) => i.key === `maintain:${casa.id}`);
+    // Gestion automatique (V6.4) : entretenue cette nuit si pierre et fer suffisent → moins pressant
+    const auto = priorityPlan({ ...data, village: { ...data.village, stone_stock: 10, iron_stock: 5 } }, NOW).items.find((i) => i.key === `maintain:${casa.id}`);
+    expect(auto!.urgent).toBe(false);
+    expect(auto!.steps.join(' ')).toMatch(/Gestion automatique/);
+    const manual = { ...data, village: { ...data.village, life: { ...(data.village.life ?? {}), auto: { upkeep: false } } } };
+    const item = priorityPlan(manual, NOW).items.find((i) => i.key === `maintain:${casa.id}`);
     expect(item).toBeDefined();
     expect(item!.urgent).toBe(true);
     expect(item!.short.length).toBeLessThanOrEqual(70);

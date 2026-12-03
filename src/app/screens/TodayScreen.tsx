@@ -1,15 +1,17 @@
 /**
- * Onglet Aujourd'hui (V6.3, écran d'accueil) : votre énergie, l'Acte et ses objectifs, les réserves
- * du hameau, puis **un seul fil** de 3 à 5 choses à faire (réponses attendues, mission du jour,
+ * Onglet Aujourd'hui (V6.3, écran d'accueil) : votre énergie, l'Acte, les 4 réserves du hameau
+ * (V6.4), puis **un seul fil** de 3 à 5 choses à faire (réponses attendues, mission du jour,
  * visiteur, voisins, élection, chantier collectif, priorités du hameau) avec un bouton « Faire » ;
- * « Journée bouclée ✅ » quand plus rien n'attend votre action.
+ * « Journée bouclée ✅ » quand plus rien n'attend votre action. Dessous, les quêtes (V6.4) :
+ * jour / semaine / Acte.
  */
 import { useMemo, useState } from 'react';
 import { getAction, type ActionDef } from '../engine.ts';
 import type { ActionInput } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { TEMPTATION_REOPEN_EVENT } from '../components/Modals.tsx';
-import { ActGoalsSheet, ActGoalsStrip, ActProgress, ItemSheet, ProgressSheet } from '../components/PriorityCard.tsx';
+import { ActProgress, ItemSheet, ProgressSheet } from '../components/PriorityCard.tsx';
+import { QuestsCard } from '../components/QuestsCard.tsx';
 import { ReservesCard } from '../components/ReservesCard.tsx';
 import { Badge, Button, Card, cx } from '../components/ui.tsx';
 import { countdown } from '../lib/format.ts';
@@ -58,7 +60,6 @@ export function TodayScreen() {
   const [action, setAction] = useState<{ def: ActionDef; preset?: Partial<ActionInput> } | null>(null);
   const [why, setWhy] = useState<PriorityItem | null>(null);
   const [overview, setOverview] = useState(false);
-  const [goalsOpen, setGoalsOpen] = useState(false);
   const agora = nextAgora(now);
 
   const run = (item: FeedItem) => {
@@ -89,7 +90,6 @@ export function TodayScreen() {
         </div>
         <div className="mt-2">
           <ActProgress plan={plan} />
-          <ActGoalsStrip goals={plan.goals} onOpen={() => setGoalsOpen(true)} />
         </div>
         <div className="h-3" />
       </Card>
@@ -122,7 +122,8 @@ export function TodayScreen() {
         </button>
       </Card>
 
-      {goalsOpen && <ActGoalsSheet goals={plan.goals} onClose={() => setGoalsOpen(false)} />}
+      <QuestsCard />
+
       {overview && !why && <ProgressSheet plan={plan} onClose={() => setOverview(false)} onOpen={(item) => setWhy(item)} />}
       {why && !action && (
         <ItemSheet

@@ -1,12 +1,12 @@
 ---
-version: 6.3
+version: 6.4
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
 # LES GAULOIS — Simulation Coopérative de Village & Micro-État
 
-**Game Design Document (GDD) & Spécification Technique Complète — Version 6.3**
+**Game Design Document (GDD) & Spécification Technique Complète — Version 6.4**
 
 Jeu de stratégie, de gestion démographique, économique et politique asynchrone persistant, ancré dans le monde réel (Pyrénées de Lleida), piloté par un moteur déterministe TypeScript et un Maître du Jeu IA.
 
@@ -15,7 +15,7 @@ Jeu de stratégie, de gestion démographique, économique et politique asynchron
 | **Cadre réel :** hameau abandonné des Pyrénées de Lleida (Catalogne, Espagne), domaine de 30 ha situé à 18 km de la frontière d'Andorre. | **Achat & travaux :** 295 000 € (PLU 2013 validé). Rénovation globale estimée entre 600 000 € et 900 000 €. |
 | **Effectif & rythme :** 7 joueurs fondateurs (10 joueurs max) + population résidente dynamique (migrants accueillis, naturalisés, lignées et apprentis). 1 jour réel = 1 jour de jeu (3 PA/jour). | **Enjeux :** autonomie totale puis Micro-État souverain, pérennité démographique, équilibre idéologique (Droite vs Gauche), propriété privée vs collectivisation, contrebande, justice publique et dissuasion. Hébergement 0 € + API IA < 1 $/mois (Claude Haiku 5.5). |
 
-> **Nouveautés V6.3 :** **l'interface en 5 onglets selon ce que l'on veut faire** (§6.3) : 🏠 **Aujourd'hui** (votre énergie ⚡, les réserves, et un seul fil de 3 à 5 choses à faire avec un bouton « Faire », jusqu'à « Journée bouclée ✅ »), 🗺️ **Hameau** (la carte : on agit en touchant un bâtiment), 💰 **Économie** (tout ce qui rapporte : marché, installations, commandes, résidents au travail, fonds), 🏛️ **Agora** (la politique seulement) et 🍻 **Taverne** (le chat, avec la Gazette et le bilan de la semaine épinglés). Chaque carte à un seul endroit, sections repliées, pastilles seulement pour ce qui demande une action, « +3 🍅 » après chaque action, visite guidée à la première connexion, « énergie » au lieu de « PA ».
+> **Nouveautés V6.4 :** **un jeu plus simple à suivre** : **4 réserves** visibles (🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; le détail dans une fiche), les **quêtes** du jour, de la semaine et de l'Acte réunies en une liste (mission du jour, chantier collectif, objectifs d'Acte), les **événements** (visiteurs, voisins) sous un seul titre, des **mécaniques débloquées par Acte** (fromage et ratafia, niveaux des bâtisses et placements en Bourse à l'Acte II), et la **gestion automatique** des corvées (résidents sans poste, bois de chauffage, entretien), avec le réglage « je gère moi-même » (§5.14).
 
 > **Rappel V6.2 :** **le fonds souverain placé en Bourse** (§5.13) : le trésorier, gardien du fonds, peut placer les liquidités du fonds souverain sur six ETF — Monde (MSCI World), États-Unis (S&P 500), tech américaine (Nasdaq 100), France (CAC 40), pays émergents, Europe (Stoxx 600) — dont les **cours suivent les vrais marchés** : ils sont relevés chaque nuit par l’Edge Function `daily-world-sync`, comme la météo. Achat et vente (frais de courtage modestes), plus-values et moins-values réelles, courbes de 60 séances et valeur du fonds dans le Trésor. C’est un jeu : aucune vraie transaction, aucun conseil financier.
 
@@ -388,6 +388,25 @@ Le **fonds souverain** a deux parts : ses **liquidités** (`sovereign_fund_eur`,
 **Trésor → Finances.** Carte « Fonds souverain en Bourse » : total, liquidités, valeur des ETF, plus-value latente et réalisée, courbe de la valeur des ETF nuit après nuit, et pour chaque ETF : cours, variation du jour, parts, valeur, plus-value et petite courbe des 60 dernières séances. La tuile « Fonds souverain » affiche le total (liquidités + ETF). Conseil « À faire » pour le trésorier quand au moins 500 € dorment dans le fonds sans aucun placement.
 
 > **Précisions V6.2 — fonds souverain en Bourse (feuille de route « vie du village », demandé par l’utilisateur le 27/11/2026).** Frais de courtage : **0,2 % de l’ordre, 1 € minimum**, à l’achat comme à la vente ; ordre minimal **50 €** (vente : 50 € ou tout). Parts fractionnaires arrondies à 4 décimales (vers le bas). Prix de revient = montants investis frais compris ; une vente partielle en retire la part au prorata ; la plus-value réalisée (frais déduits) est cumulée. Historique : **60 points** par ETF et pour la valeur du portefeuille (un point par nuit et à chaque ordre). Registre : achat = −montant, vente = +produit, compte « fonds souverain », catégorie `etf` ; événement public `etf_trade`. **La valeur des ETF ne compte pas dans l’autonomie** (le moteur ne lit pas le fonds souverain pour la calculer) et le Maître du Jeu IA ne peut puiser que dans les liquidités. Démo : cours de départ proches des cours réels du 27/11/2026, volatilité quotidienne 0,8 % à 1,3 % selon l’ETF, légère dérive haussière. État : `village_state.life.market_quotes` (ETF → cours, veille, date de séance, historique, jour d’écriture, `demo`), `etf_positions`, `etf_value_history`, `etf_realized_eur` ; aucune migration. Le parcours de déploiement ne change pas (aucun secret, aucun cron nouveau).
+
+### 5.14 Simplification : quatre réserves, quêtes, événements, gestion automatique
+
+**Quatre réserves.** L'accueil ne montre plus que quatre tuiles : **🥖 Vivres** (rations, tomates, bétail, fromage, prunes, ratafia, remèdes), **🪵 Matériaux** (bois, pierre, fer, outils), **💡 Électricité** (palier, bilan en kWh, gasoil) et **💶 Argent** (caisse commune, fonds souverain, votre bourse, emprunt restant). Une tuile rougit si une de ses réserves manque ; sa ligne du bas donne la réserve la plus pressante. Un appui ouvre la fiche du groupe, puis le détail de chaque réserve (chaque jour, à quoi ça sert, comment s'en procurer). « Électricité » et non « Énergie » : à l'écran, ⚡ désigne l'énergie du joueur (ses points d'action).
+
+**Quêtes.** La mission du jour (§2, V5.2), le chantier collectif de la semaine (V5.0) et la prochaine étape de l'Acte (V5.1) forment une seule liste « Aujourd'hui / Cette semaine / Cet Acte » avec leur récompense ; un appui lance l'action, ouvre le chantier (contribution, vote du suivant) ou la liste à cocher de l'Acte. En bas, ce que l'Acte suivant débloque.
+
+**Événements.** Le visiteur imprévu (§5.10) et la demande des voisins (§5.9) sont réunis sous « Événements » dans l'onglet Hameau, ouvert par défaut ; les futurs événements extérieurs (tempêtes, sécheresses…) s'y ajouteront.
+
+**Mécaniques débloquées par Acte.** Pour ne pas tout montrer d'emblée, certaines actions n'apparaissent qu'à l'Acte où elles prennent sens (elles restent annoncées 🔒) : Acte II — fromage et ratafia, niveaux 2 et 3 des bâtisses, placements du fonds souverain en Bourse (la **vente** d'ETF reste toujours possible), élections, champ solaire et micro-barrage, garde et douanes ; Acte III — reconnaissance internationale, poste-frontière, banquets et concerts, minage et micro-réacteur. Une action verrouillée n'est ni proposée ni conseillée.
+
+**Gestion automatique.** Trois corvées de fond sont faites seules chaque nuit, par défaut ; chacune peut être reprise en main (« je gère moi-même ») par n'importe quel fondateur, sans énergie, depuis Hameau → Gestion automatique (réglage commun, annoncé à tous) :
+- **Résidents** : un résident sans poste (et sans employeur privé) est envoyé là où le hameau en a besoin — la forêt s'il fait froid et qu'il reste moins de 7 nuits de bois (un bûcheron, deux sous 2 nuits), le potager (un par 100 m²), le chantier (bâtisses à finir, réparer ou entretenir ; deux au plus), le pâturage (un par 10 bêtes), la piste ou le réseau d'eau sous 80 %, la forge ; à défaut, la forêt. Le spécialiste va au poste de sa spécialité.
+- **Chauffage** : s'il manque du bois pour la nuit (après le bois des bûcherons), la caisse achète le complément, **22 € le stère** livré (surcoût de la piste compris), sans jamais descendre sous **300 €** ; sinon la nuit est glaciale comme avant.
+- **Entretien** : la bâtisse en service la plus usée sous **60 %** reçoit **+10 %** (moitié d'une séance à la main) pour 2 pierres et 1 fer, une par nuit.
+
+Les conseils du fil « À faire » en tiennent compte (résident sans poste non signalé, bois et entretien moins pressants quand la nuit s'en charge). La fiche « Gestion automatique » dit ce que fera la nuit prochaine et ce qu'a fait la nuit dernière.
+
+> **Précisions V6.4 — simplification du jeu (deuxième série, demandée par l'utilisateur le 03/12/2026).** Ordre de la nuit : affectation des résidents avant leur travail, achat de bois juste avant le chauffage, entretien juste après l'usure. Bilan dans `village_state.life.auto_last` (`assigned`, `wood_bought`, `wood_eur`, `upkeep`, `missing`) ; réglage dans `life.auto` (domaine → `false` quand on gère soi-même, absent = automatique). Action `set_auto_management` (`params.domain` = `residents` | `heating` | `upkeep`, `params.on`), 0 PA, non délégable, événement public `auto_setting`. Achat de bois inscrit au grand livre (catégorie `supplies`, Gedimat). Actions passées à `minAct: 2` : `make_cheese`, `make_ratafia`, `upgrade_building`, `buy_etf`. Constantes `AUTO_*` (Annexe A). Aucune migration ; moteur `src/engine/autopilot.ts`, interface `src/app/lib/reserveGroups.ts`, `quests.ts`, `happenings.ts`, `autopilot.ts`.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

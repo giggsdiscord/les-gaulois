@@ -9,6 +9,8 @@
  * Pur (aucun DOM) : testé dans tests/app/priorities.test.ts.
  */
 import {
+  autoEnabled,
+  autoWoodPrice,
   calendarSeasonOfKey,
   computeAutonomy,
   computeWaterBalance,
@@ -137,6 +139,8 @@ export type ActorData = Pick<GameData, 'me' | 'players' | 'village'>;
 export function actorsOf(code: string, data: ActorData): { who: string; mine: boolean } {
   const def = getAction(code);
   if (!def) return { who: '—', mine: false };
+  // Mécanique pas encore débloquée (V6.4)
+  if (def.minAct && data.village.act_number < def.minAct) return { who: `débloqué à l'Acte ${['I', 'II', 'III'][def.minAct - 1]}`, mine: false };
   const mine = availableActions(data.me, data.village.act_number).some((a) => a.code === code);
   if (def.anyone) return { who: 'Tout le monde', mine };
   const names = data.players
@@ -300,16 +304,19 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
   const worn = wornStructures(data);
   if (worn.length > 0) {
     const st = worn[0]!;
+    // Gestion automatique (V6.4) : la plus usée sous le seuil est entretenue la nuit (si pierre et fer)
+    const autoFix = autoEnabled(v, 'upkeep') && st.condition_pct < C.AUTO_UPKEEP_BELOW && v.stone_stock >= C.MAINTAIN_STONE && v.iron_stock >= C.MAINTAIN_IRON;
     const critical = st.condition_pct < C.WEAR_DAMAGED_AT + 10;
     const def = P.action('maintain_building');
     P.add({
-      key: `maintain:${st.id}`, emoji: '🧰', title: `Entretenir « ${st.name} »`, urgent: critical, score: critical ? 80 : 50,
+      key: `maintain:${st.id}`, emoji: '🧰', title: `Entretenir « ${st.name} »`, urgent: critical && !autoFix, score: autoFix ? 35 : critical ? 80 : 50,
       short: `État ${st.condition_pct} % : sous ${C.WEAR_DAMAGED_AT} %, elle est endommagée.`,
       why: `Les bâtisses s'usent chaque nuit (bien plus l'hiver et les nuits de gel). Sous ${C.WEAR_DAMAGED_AT} % d'état, une bâtisse est endommagée : ${st.beds_capacity > 0 ? `ses ${st.beds_capacity} lits` : 'son effet'} disparaissent jusqu'à une réparation coûteuse.${worn.length > 1 ? ` Aussi à entretenir : ${worn.slice(1).map((x) => `${x.name} (${x.condition_pct} %)`).join(', ')}.` : ''}`,
       actionCode: 'maintain_building', preset: { target_structure_id: st.id },
       steps: [
         `1 ⚡, ${C.MAINTAIN_STONE} pierres et ${C.MAINTAIN_IRON} fer : +${C.MAINTAIN_POINTS} % d'état (plus pour Tiphaine).`,
         ...(v.stone_stock < C.MAINTAIN_STONE || v.iron_stock < C.MAINTAIN_IRON ? [`Réserve : ${Math.floor(v.stone_stock)} pierres, ${Math.floor(v.iron_stock)} fer — déblayer une ruine (pierre) ou recycler la ferraille (fer).`] : []),
+        ...(autoFix ? [`Gestion automatique : cette nuit, +${C.AUTO_UPKEEP_POINTS} % pour ${C.MAINTAIN_STONE} pierres et ${C.MAINTAIN_IRON} fer (moitié moins qu'à la main).`] : []),
         `Un résident au poste « chantier » entretient aussi les bâtisses sous ${C.RESIDENT_MAINTAIN_BELOW} %.`,
         ...P.locks(def, 0, st),
       ],
@@ -343,8 +350,10 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
   const burn = heat.wood - work.wood;
   if (heat.wood > 0 && burn > 0 && v.wood_stock < burn * 4) {
     const nights = Math.floor(v.wood_stock / burn);
+    // Gestion automatique (V6.4) : la caisse achète le bois qui manque, si elle le peut
+    const autoBuys = autoEnabled(v, 'heating') && v.treasury_eur - C.AUTO_TREASURY_FLOOR >= burn * autoWoodPrice(s.village) * 2;
     P.add({
-      key: 'heating', short: nights < 2 ? 'Plus assez de bois pour chauffer cette nuit.' : `Bois de chauffage pour ${nights} nuits seulement.`, emoji: '🪵', title: 'Faire des réserves de bois', urgent: nights < 2, score: nights < 2 ? 91 : 72,
+      key: 'heating', short: autoBuys ? `La caisse achètera le bois qui manque (≈ ${Math.round(burn * autoWoodPrice(s.village))} € par nuit) : couper du bois est gratuit.` : nights < 2 ? 'Plus assez de bois pour chauffer cette nuit.' : `Bois de chauffage pour ${nights} nuits seulement.`, emoji: '🪵', title: 'Faire des réserves de bois', urgent: !autoBuys && nights < 2, score: autoBuys ? 40 : nights < 2 ? 91 : 72,
       why: `Il fait ${Math.round(heat.tempMin)} °C au petit matin : ${heat.buildings} ${heat.buildings > 1 ? 'bâtisses habitées brûlent' : 'bâtisse habitée brûle'} ${heat.wood} stères par nuit${work.wood > 0 ? ` (les bûcherons résidents en rapportent ${Math.round(work.wood * 10) / 10})` : ''}, et il en reste ${v.wood_stock}. Une nuit sans feu coûte ${C.HEATING_COLD_MORALE} % de moral et 1 point de santé à chaque fondateur.`,
       actionCode: ban ? 'buy_supplies' : 'cut_wood',
       preset: ban ? { catalog_item_id: 'kiloutou_tronconneuse' } : undefined,
@@ -526,7 +535,8 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       });
     }
   }
-  if (work.unassigned > 0) {
+  // Gestion automatique (V6.4) : les résidents sans poste sont mis au travail la nuit
+  if (work.unassigned > 0 && !autoEnabled(v, 'residents')) {
     const n = work.unassigned;
     P.add({
       key: 'residents_idle', emoji: '🧑‍🌾', title: `Donner un poste à ${n} ${plural(n, 'résident', 'résidents')}`, urgent: false, score: 64,

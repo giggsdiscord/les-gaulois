@@ -94,6 +94,7 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
   it('entretien puis amélioration (V5.5) : état, niveau et lits écrits', async () => {
     const m = await play('maintain_building', TIPHAINE, new Date(Date.now() + 180_000), undefined, 'casa_gran');
     expect(m.result.ok, m.result.error ?? '').toBe(true);
+    await db.query('UPDATE village_state SET act_number = 2 WHERE TRUE'); // améliorations : Acte II (V6.4)
     const u = await play('upgrade_building', GUILLEM, new Date(Date.now() + 240_000), undefined, 'casa_gran');
     expect(u.result.ok, u.result.error ?? '').toBe(true);
     const [row] = await rows<{ condition_pct: number; upgrade_level: number; beds_capacity: number }>(

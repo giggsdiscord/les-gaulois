@@ -17,6 +17,7 @@ import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } f
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
+import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
 import { recordWeekAction } from './chronicle.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
 import { buildingTypeOf, findBuildingType, findParcel, hasBuilding, planBlocker, planBuilding } from './buildings.ts';
@@ -375,7 +376,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // ======================= Filières (V5.6) =======================
   {
-    code: 'make_cheese', label: 'Faire du fromage', description: 'Le lait du troupeau (au moins 2 bêtes, 4 rations de lait) devient environ 3 kg de fromage qui se garde et se vend bien au marché ; davantage avec la fromagerie.', anyone: true, apCost: 1, pole: 'mayor_agri', target: 'none',
+    code: 'make_cheese', minAct: 2, label: 'Faire du fromage', description: 'Le lait du troupeau (au moins 2 bêtes, 4 rations de lait) devient environ 3 kg de fromage qui se garde et se vend bien au marché ; davantage avec la fromagerie.', anyone: true, apCost: 1, pole: 'mayor_agri', target: 'none',
     run: (ctx) => {
       ensure(ctx.v.livestock_count >= C.CHEESE_MIN_LIVESTOCK, `Il faut au moins ${C.CHEESE_MIN_LIVESTOCK} bêtes à l'enclos (${ctx.v.livestock_count} aujourd'hui).`);
       ensure(ctx.v.food_rations >= C.CHEESE_MAKE_RATIONS, `Pas assez de lait : il faut ${C.CHEESE_MAKE_RATIONS} rations.`);
@@ -387,7 +388,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'make_ratafia', label: 'Distiller du ratafia', description: '10 kg de prunes du verger + 15 € (eau-de-vie, sucre, droits d’accise déclarés) → 6 bouteilles de ratafia légal, à vendre au marché.', anyone: true, apCost: 1, pole: 'mayor_agri', target: 'none',
+    code: 'make_ratafia', minAct: 2, label: 'Distiller du ratafia', description: '10 kg de prunes du verger + 15 € (eau-de-vie, sucre, droits d’accise déclarés) → 6 bouteilles de ratafia légal, à vendre au marché.', anyone: true, apCost: 1, pole: 'mayor_agri', target: 'none',
     run: (ctx) => {
       const plums = pantryAmount(ctx.v, 'plums_kg');
       ensure(plums >= C.RATAFIA_PLUMS_KG, `Pas assez de prunes (${plums} kg pour ${C.RATAFIA_PLUMS_KG}) : le verger en donne l'été et l'automne.`);
@@ -418,6 +419,11 @@ export const ACTIONS: readonly ActionDef[] = [
       const skill = residentSkill(m, post);
       return `${m.full_name} travaillera ${post.place} chaque nuit${skill > 1 ? ` — c'est sa spécialité (rendement ×${String(skill).replace('.', ',')})` : ''}.`;
     },
+  },
+  {
+    code: 'set_auto_management', label: 'Régler la gestion automatique', description: 'Résidents sans poste, bois de chauffage, entretien des bâtisses : laisser le hameau s’en charger chaque nuit (par défaut) ou « je gère moi-même ».', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => autoSettingBlocker(s.village, req.params),
+    run: (ctx) => asAction(() => setAutoManagement(ctx.s, ctx.fx, ctx.actor, ctx.req.params)),
   },
   {
     code: 'cheer_resident', label: 'Encourager un résident', description: `Un mot gentil, un verre partagé : l’humeur du résident remonte (+${C.CHEER_MOOD}), une fois par jour. Un résident joyeux travaille mieux, un résident maussade moins bien.`, anyone: true, apCost: C.CHEER_AP, delegable: false, target: 'migrant',
@@ -656,7 +662,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'upgrade_building', label: 'Améliorer une bâtisse (niveau)', description: 'Logement, gîte ou nouveau bâtiment : +2 lits ou +50 % de production, meilleure isolation, usure plus lente ; accord PLU requis.', anyone: true, apCost: 1, physical: true, requiresPlu: true, ecoSensitive: true, pole: 'civil_eng', target: 'structure',
+    code: 'upgrade_building', minAct: 2, label: 'Améliorer une bâtisse (niveau)', description: 'Logement, gîte ou nouveau bâtiment : +2 lits ou +50 % de production, meilleure isolation, usure plus lente ; accord PLU requis.', anyone: true, apCost: 1, physical: true, requiresPlu: true, ecoSensitive: true, pole: 'civil_eng', target: 'structure',
     cost: (s, req) => {
       const st = s.structures.find((x) => x.id === req.target_structure_id);
       return (st && nextUpgrade(st)?.price_eur) ?? 0;
@@ -898,7 +904,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'buy_etf', label: 'Placer le fonds sur un ETF', description: `Achète des parts d’un ETF (Monde, S&P 500, Nasdaq 100, CAC 40, émergents, Europe) avec les liquidités du fonds souverain, au dernier cours relevé la nuit. Frais : ${C.ETF_FEE_PCT} % (min. ${C.ETF_FEE_MIN_EUR} €). Les cours suivent les vrais marchés : la valeur peut baisser.`, roles: ['treasurer_physio'], apCost: 0, delegable: false, target: 'none',
+    code: 'buy_etf', minAct: 2, label: 'Placer le fonds sur un ETF', description: `Achète des parts d’un ETF (Monde, S&P 500, Nasdaq 100, CAC 40, émergents, Europe) avec les liquidités du fonds souverain, au dernier cours relevé la nuit. Frais : ${C.ETF_FEE_PCT} % (min. ${C.ETF_FEE_MIN_EUR} €). Les cours suivent les vrais marchés : la valeur peut baisser.`, roles: ['treasurer_physio'], apCost: 0, delegable: false, target: 'none',
     precheck: (s, req) => buyBlocker(s, req.params?.etf, req.amount_eur),
     run: (ctx) => {
       const r = asAction(() => buyEtf(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.etf, ctx.req.amount_eur, dayKeyOf(ctx.now)));

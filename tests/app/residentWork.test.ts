@@ -55,7 +55,10 @@ describe('Travail des résidents (interface)', () => {
     expect(view.workforce.map((m) => m.full_name)).toEqual(['Nour Benali', 'Aina Puig']);
     expect(view.lines['res-mason']!.note).toBe('Sans poste');
     expect(view.tonight.unassigned).toBe(1);
-    const plan = priorityPlan(data, now);
+    // Gestion automatique (V6.4) : le résident sans poste sera affecté cette nuit, pas de priorité
+    expect(priorityPlan(data, now).items.some((i) => i.key === 'residents_idle')).toBe(false);
+    const manual = { ...data, village: { ...data.village, life: { ...(data.village.life ?? {}), auto: { residents: false } } } };
+    const plan = priorityPlan(manual, now);
     const item = plan.items.find((i) => i.key === 'residents_idle');
     expect(item?.route).toEqual({ name: 'economie' });
     // Les rations des résidents au potager apparaissent dans les Réserves

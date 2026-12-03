@@ -7,6 +7,7 @@ import { getAction, type ActionDef } from '../engine.ts';
 import type { ActionInput } from '../api/types.ts';
 import { ACT_LABEL } from '../lib/labels.ts';
 import type { ActGoalsView } from '../lib/actGoals.ts';
+import { nextActUnlocks } from '../lib/quests.ts';
 import { type Pillar, type PriorityItem, type PriorityPlan } from '../lib/priorities.ts';
 import { navigate } from '../lib/router.ts';
 import { Badge, Button, Sheet, cx } from './ui.tsx';
@@ -131,6 +132,16 @@ export function ActGoalsSheet({ goals, onClose }: { goals: ActGoalsView; onClose
           🏆 Liste terminée : {goals.bonus}
           {goals.bonusPaid ? ' — versée !' : '.'}
         </p>
+        {nextActUnlocks(goals.act).items.length > 0 && (
+          <div className="rounded-xl bg-parchment-100 px-3 py-2">
+            <p className="font-semibold">🔒 Débloqué à l'Acte {ROMAN[goals.act + 1]}</p>
+            <ul className="mt-1 list-disc pl-5 text-ink-soft">
+              {nextActUnlocks(goals.act).items.map((u) => (
+                <li key={u}>{u}</li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </Sheet>
   );

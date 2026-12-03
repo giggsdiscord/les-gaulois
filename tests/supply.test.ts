@@ -106,24 +106,24 @@ describe('Filières', () => {
   });
 
   it('faire du fromage : lait consommé, fromage en réserve ; refusé sans troupeau', () => {
-    const s = seedSnapshot({ livestock_count: 2 });
+    const s = seedSnapshot({ livestock_count: 2, act_number: 2 }); // filières : Acte II (V6.4)
     const r = performAction(s, { action_code: 'make_cheese', actor_id: ELY }, NOW);
     expect(r.ok, r.error ?? '').toBe(true);
     expect(pantryAmount(r.snapshot.village, 'cheese_kg')).toBeGreaterThanOrEqual(C.CHEESE_MAKE_KG);
     expect(r.snapshot.village.food_rations).toBe(s.village.food_rations - C.CHEESE_MAKE_RATIONS);
-    const ko = performAction(seedSnapshot({ livestock_count: 0 }), { action_code: 'make_cheese', actor_id: ELY }, NOW);
+    const ko = performAction(seedSnapshot({ livestock_count: 0, act_number: 2 }), { action_code: 'make_cheese', actor_id: ELY }, NOW);
     expect(ko.ok).toBe(false);
   });
 
   it('distiller du ratafia : prunes et 15 € → bouteilles ; refusé sans prunes', () => {
-    const s = seedSnapshot();
+    const s = seedSnapshot({ act_number: 2 });
     s.village.life = { pantry: { plums_kg: 12 } };
     const r = performAction(s, { action_code: 'make_ratafia', actor_id: ELY }, NOW);
     expect(r.ok, r.error ?? '').toBe(true);
     expect(pantryAmount(r.snapshot.village, 'plums_kg')).toBe(2);
     expect(pantryAmount(r.snapshot.village, 'ratafia_bottles')).toBeGreaterThanOrEqual(C.RATAFIA_BOTTLES);
     expect(r.snapshot.village.treasury_eur).toBe(s.village.treasury_eur - C.RATAFIA_COST_EUR);
-    const ko = performAction(seedSnapshot(), { action_code: 'make_ratafia', actor_id: ELY }, NOW);
+    const ko = performAction(seedSnapshot({ act_number: 2 }), { action_code: 'make_ratafia', actor_id: ELY }, NOW);
     expect(ko.ok).toBe(false);
     expect(ko.error).toMatch(/prunes/);
   });

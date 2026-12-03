@@ -24,7 +24,7 @@ const act = (s: GameSnapshot, code: string, params: Record<string, unknown>, amo
   performAction(s, { action_code: code, actor_id: actor, params, amount_eur: amount ?? null }, WEDNESDAY);
 
 function withQuotes(fund = 2000): GameSnapshot {
-  const s = seedSnapshot();
+  const s = seedSnapshot({ act_number: 2 }); // placements : Acte II (V6.4)
   s.village.sovereign_fund_eur = fund;
   applyMarketQuotes(s, { world: { price: 100, prev: 98, date: '2026-11-24', history: [95, 98, 100] }, cac40: { price: 80, date: '2026-11-24' } }, '2026-11-24');
   return s;

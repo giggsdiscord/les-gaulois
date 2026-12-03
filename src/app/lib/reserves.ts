@@ -72,6 +72,11 @@ const SEASON: Record<CalendarSeason, string> = { winter: 'hiver', spring: 'print
 
 export type ReserveData = Pick<GameData, 'me' | 'village' | 'players' | 'migrants' | 'children' | 'structures' | 'constitution'>;
 
+/** Bilan électrique du moteur sur l'état public (V6.4 : réserve « Électricité »). */
+export function energyOf(data: ReserveData) {
+  return computeEnergyBalance(snapshotOf(data));
+}
+
 function snapshotOf(data: ReserveData): GameSnapshot {
   return {
     village: data.village,

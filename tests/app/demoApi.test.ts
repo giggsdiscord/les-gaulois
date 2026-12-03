@@ -51,9 +51,14 @@ describe('DemoApi', () => {
   });
 
   it('fonds souverain (V6.2) : cours simulés « démo », achat et vente d’ETF par le trésorier', async () => {
-    const api = new DemoApi();
+    let api = new DemoApi();
     await as(api, GUILLEM);
     await api.action({ action_code: 'transfer_sovereign_fund', amount_eur: 1000 });
+    // Placements en Bourse : Acte II (V6.4)
+    const stored = JSON.parse(localStorage.getItem('les-gaulois-demo-v4')!);
+    stored.state.snapshot.village.act_number = 2;
+    localStorage.setItem('les-gaulois-demo-v4', JSON.stringify(stored));
+    await as(api = new DemoApi(), GUILLEM);
     let v = (await api.loadAll()).village;
     expect(v.life?.market_quotes?.world?.demo).toBe(true);
     expect(v.life?.market_quotes?.world?.history.length).toBe(60);

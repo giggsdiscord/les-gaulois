@@ -82,7 +82,7 @@ describe('Bois de chauffage', () => {
     expect(night.snapshot.village.wood_stock).toBe(14);
     expect(lifeOf(night.snapshot.village).cold_streak).toBe(0);
 
-    const cold = seedSnapshot({ real_temp_min_c: -2, wood_stock: 1, last_tick_at: '2026-11-25T20:00:00Z' });
+    const cold = seedSnapshot({ real_temp_min_c: -2, wood_stock: 1, last_tick_at: '2026-11-25T20:00:00Z', life: { auto: { heating: false } } }); // chauffage géré à la main (V6.4)
     const frozen = applyElapsedTime(cold, new Date('2026-11-26T08:00:00Z'));
     expect(frozen.snapshot.village.wood_stock).toBe(0);
     expect(lifeOf(frozen.snapshot.village).cold_streak).toBe(1);
