@@ -126,3 +126,31 @@ body {
 .safe-top {
   padding-top: env(safe-area-inset-top);
 }
+
+/* Retours visuels après une action (V6.3) : les pastilles « +12 🍅 » montent puis s'effacent */
+@keyframes gain-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+.gain-pop {
+  animation: gain-pop 2.6s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gain-pop {
+    animation: none;
+  }
+}

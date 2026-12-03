@@ -44,13 +44,13 @@ export function VisitorCard({ full = false }: { full?: boolean }) {
             {m.choices.map((c) => (
               <li key={c.def.id}>
                 <Button className="w-full" variant="moss" disabled={busy || myAp < 1 || !!m.blocked || !!c.blocked || data.village.is_defeated} onClick={() => void answer(c.def.id)}>
-                  {c.def.icon} {c.def.label} (1 PA{c.cost ? ` + ${c.cost}` : ''})
+                  {c.def.icon} {c.def.label} (1 ⚡{c.cost ? ` + ${c.cost}` : ''})
                 </Button>
                 <p className="mt-0.5 text-xs text-ink-soft">{c.blocked ?? c.effects}</p>
               </li>
             ))}
           </ul>
-          {(m.blocked || myAp < 1) && <p className="text-xs text-ember-600">{m.blocked ?? 'Plus de PA aujourd’hui.'}</p>}
+          {(m.blocked || myAp < 1) && <p className="text-xs text-ember-600">{m.blocked ?? 'Plus d’énergie aujourd’hui.'}</p>}
         </div>
       ) : (
         <p className="text-sm text-ink-soft">Personne au portail pour l’instant : un visiteur peut se présenter certaines nuits.</p>

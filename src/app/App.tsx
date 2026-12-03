@@ -1,36 +1,38 @@
-/** Coquille de l'application (téléphone) : connexion, en-tête, menu du compte, bandeaux, navigation basse et écrans. */
-import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
+/**
+ * Coquille de l'application (téléphone) : connexion, en-tête, menu du compte, bandeaux, barre des
+ * 5 onglets (V6.3 : Aujourd'hui · Hameau · Économie · Agora · Taverne), écrans, retours visuels
+ * après une action et visite guidée à la première connexion.
+ */
+import { useEffect, useMemo, useState } from 'react';
 import { useInstallAction } from './components/InstallApp.tsx';
 import { NotificationsSheet } from './components/NotificationsSheet.tsx';
 import { UnreadProvider, useUnread } from './state/UnreadContext.tsx';
 import { ChangePinModal, TemptationModal } from './components/Modals.tsx';
-import { AgoraIcon, CoinsIcon, MapIcon, NewsIcon, SwordsIcon, ToolsIcon } from './components/icons.tsx';
+import { GainBurst } from './components/Feedback.tsx';
+import { TourSheet, useFirstTour } from './components/Tour.tsx';
+import { SwordsIcon } from './components/icons.tsx';
 import { Avatar, Button, Card, ConfirmButton, ListRow, Sheet, Spinner, ToastStack, cx } from './components/ui.tsx';
 import { isDetained } from './lib/game.ts';
 import { dateTime, eur } from './lib/format.ts';
 import { DUEL_MODE } from './lib/labels.ts';
+import { TABS, tabOf, type TabId } from './lib/navigation.ts';
 import { approvalsToDecide, unvotedProposals } from './lib/todo.ts';
 import { navigate, useRoute } from './lib/router.ts';
+import { AccountScreen } from './screens/AccountScreen.tsx';
 import { AdminScreen } from './screens/AdminScreen.tsx';
 import { AgoraScreen } from './screens/AgoraScreen.tsx';
 import { DuelScreen } from './screens/DuelScreen.tsx';
-import { GazetteScreen } from './screens/GazetteScreen.tsx';
-import { JobScreen } from './screens/JobScreen.tsx';
+import { EconomyScreen } from './screens/EconomyScreen.tsx';
+import { GazetteScreen, TavernScreen } from './screens/GazetteScreen.tsx';
+import { HamletScreen } from './screens/HamletScreen.tsx';
+import { ActScreen } from './screens/JobScreen.tsx';
 import { LoginScreen } from './screens/LoginScreen.tsx';
-import { MapScreen } from './screens/MapScreen.tsx';
-import { TreasuryScreen } from './screens/TreasuryScreen.tsx';
+import { TodayScreen } from './screens/TodayScreen.tsx';
 import { useData, useGame, useNow } from './state/GameContext.tsx';
-
-interface NavItem {
-  id: string;
-  label: string;
-  icon: ComponentType<SVGProps<SVGSVGElement>>;
-  badge?: number;
-}
 
 const ROMAN = ['', 'I', 'II', 'III'];
 
-type Panel = 'menu' | 'notifications' | 'pin' | null;
+type Panel = 'menu' | 'notifications' | 'pin' | 'tour' | null;
 
 function Header({ onMenu }: { onMenu: () => void }) {
   const data = useData();
@@ -47,11 +49,11 @@ function Header({ onMenu }: { onMenu: () => void }) {
           </p>
         </div>
         <button
-          onClick={() => navigate('metier')}
+          onClick={() => navigate('agir')}
           className="min-h-9 rounded-full bg-black/25 px-3 text-xs font-bold tabular-nums active:bg-black/40"
-          aria-label={`${me.action_points} points d'action : ouvrir mon métier`}
+          aria-label={`${me.action_points} d'énergie (points d'action) : voir toutes mes actions`}
         >
-          ⚡ {me.action_points} PA
+          ⚡ {me.action_points}
         </button>
         <button onClick={onMenu} className="-mr-1 flex items-center gap-1 rounded-full p-1 active:bg-black/25" aria-label="Menu du compte">
           <Avatar emoji={me.avatar_emoji} color={me.avatar_color} size="sm" />
@@ -65,7 +67,7 @@ function Header({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-/** Menu du compte (avatar de l'en-tête) : fiche, notifications, installation, PIN, administration, déconnexion. */
+/** Menu du compte (avatar de l'en-tête) : fiche, journal, fournisseurs, registres, notifications, installation, PIN, visite, administration, déconnexion. */
 function AccountMenu({ onClose, onPanel, onInstall, canInstall }: { onClose: () => void; onPanel: (p: Panel) => void; onInstall: () => void; canInstall: boolean }) {
   const data = useData();
   const { api, signOut } = useGame();
@@ -85,12 +87,17 @@ function AccountMenu({ onClose, onPanel, onInstall, canInstall }: { onClose: () 
           </p>
           <p className="text-sm text-ink-soft">{me.role_title}</p>
           <p className="text-sm font-semibold tabular-nums">
-            ⚡ {me.action_points} PA · {eur(me.private_wealth_eur)} privés
+            ⚡ {me.action_points} d'énergie · {eur(me.private_wealth_eur)} privés
           </p>
         </div>
       </div>
       <Card flush className="divide-y divide-parchment-200">
-        <ListRow icon="🧾" title="Ma fiche" subtitle="Santé, patrimoine, apprentis, délégation" onClick={() => go('metier', 'fiche')} />
+        <ListRow icon="🧾" title="Ma fiche" subtitle="Santé, patrimoine, apprentis, délégation" onClick={() => go('compte', 'fiche')} />
+        <ListRow icon="📓" title="Mon journal" subtitle="Mes actions et mes comptes privés" onClick={() => go('compte', 'journal')} />
+        <ListRow icon="🚚" title="Fournisseurs" subtitle="Catalogue et commandes du hameau" onClick={() => go('compte', 'fournisseurs')} />
+        <ListRow icon="📚" title="Registres" subtitle="Comptes de la caisse commune" onClick={() => go('compte', 'registre')} />
+      </Card>
+      <Card flush className="mt-3 divide-y divide-parchment-200">
         <ListRow icon="🔔" title="Notifications" subtitle="Être prévenu sur ce téléphone" onClick={() => onPanel('notifications')} />
         {canInstall && (
           <ListRow
@@ -103,6 +110,7 @@ function AccountMenu({ onClose, onPanel, onInstall, canInstall }: { onClose: () 
             }}
           />
         )}
+        <ListRow icon="🧭" title="Revoir la visite guidée" subtitle="Les 5 onglets en 1 minute" onClick={() => onPanel('tour')} />
         <ListRow icon="🔑" title="Changer mon code PIN" onClick={() => onPanel('pin')} />
         {me.is_admin && <ListRow icon="🛠️" title="Administration" subtitle="Sauvegardes, joueurs, Maître du Jeu" onClick={() => go('admin')} />}
       </Card>
@@ -150,26 +158,27 @@ function Banners() {
   );
 }
 
-function BottomNav({ items, active }: { items: NavItem[]; active: string | null }) {
+function BottomNav({ badges, active }: { badges: Partial<Record<TabId, number>>; active: TabId | null }) {
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-wood-700/30 bg-parchment-50/95 backdrop-blur">
-      <div className="mx-auto grid max-w-3xl" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-        {items.map((item) => {
+      <div className="mx-auto grid max-w-3xl grid-cols-5">
+        {TABS.map((item) => {
           const on = item.id === active;
-          const Icon = item.icon;
+          const badge = badges[item.id] ?? 0;
           return (
             <button
               key={item.id}
+              data-tab={item.id}
               onClick={() => (on ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate(item.id))}
-              aria-label={item.badge ? `${item.label} (${item.badge})` : item.label}
+              aria-label={badge ? `${item.label} (${badge})` : item.label}
               className={cx('relative flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-semibold', on ? 'text-wood-700' : 'text-ink-soft')}
               aria-current={on ? 'page' : undefined}
             >
-              <span className={cx('flex h-8 w-14 items-center justify-center rounded-full transition-colors', on && 'bg-wood-600/12')}>
-                <Icon className="h-6 w-6" />
+              <span className={cx('flex h-8 w-14 items-center justify-center rounded-full text-xl transition-colors', on ? 'bg-wood-600/12' : 'grayscale-[40%]')} aria-hidden="true">
+                {item.emoji}
               </span>
-              <span className="truncate">{item.label}</span>
-              {item.badge ? <span className="absolute right-[calc(50%-1.6rem)] top-1 min-w-4 rounded-full bg-ember-600 px-1 text-[10px] leading-4 text-white">{item.badge}</span> : null}
+              <span className="max-w-full truncate px-0.5">{item.label}</span>
+              {badge ? <span className="absolute right-[calc(50%-1.6rem)] top-1 min-w-4 rounded-full bg-ember-600 px-1 text-[10px] leading-4 text-white">{badge}</span> : null}
             </button>
           );
         })}
@@ -184,20 +193,20 @@ function Shell() {
   const now = useNow(60_000);
   const me = data.me;
   const [panel, setPanel] = useState<Panel>(null);
+  const [firstTour, setFirstTour] = useFirstTour(me.id);
   const install = useInstallAction();
   const { counts } = useUnread();
-  const myApprovals = approvalsToDecide(data, now).length;
-  const myDuels = data.duels.filter((d) => d.status === 'active' && (d.player_a_id === me.id || d.player_b_id === me.id)).length;
-  const unreadNews = counts ? counts.village_square + counts.agora_hall + counts.whisper + counts.gazette : 0;
-  const openVotes = unvotedProposals(data, now).length;
-  const items: NavItem[] = [
-    { id: 'carte', label: 'Hameau', icon: MapIcon },
-    { id: 'metier', label: 'Métier', icon: ToolsIcon, badge: myApprovals },
-    { id: 'agora', label: 'Agora', icon: AgoraIcon, badge: openVotes + myDuels },
-    { id: 'tresor', label: 'Trésor', icon: CoinsIcon },
-    { id: 'gazette', label: 'Gazette', icon: NewsIcon, badge: unreadNews },
-  ];
-  const active = route.name === 'duel' ? 'agora' : items.some((i) => i.id === route.name) ? route.name : route.name === 'admin' ? null : 'carte';
+  // Pastilles (V6.3) : seulement ce qui demande votre action
+  const badges = useMemo<Partial<Record<TabId, number>>>(() => {
+    const pendingTemptation = data.temptations.some((t) => t.choice === 'pending' && new Date(t.expires_at) > now) ? 1 : 0;
+    const myDuels = data.duels.filter((d) => d.status === 'active' && (d.player_a_id === me.id || d.player_b_id === me.id)).length;
+    return {
+      aujourdhui: approvalsToDecide(data, now).length + pendingTemptation,
+      agora: unvotedProposals(data, now).length + myDuels,
+      taverne: counts?.whisper ?? 0,
+    };
+  }, [data, now, me.id, counts?.whisper]);
+  const active = tabOf(route.name);
   // Changement d'écran ou de sous-onglet : retour en haut
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -205,17 +214,26 @@ function Shell() {
 
   let screen;
   switch (route.name) {
-    case 'metier':
-      screen = <JobScreen />;
+    case 'hameau':
+      screen = <HamletScreen />;
+      break;
+    case 'agir':
+      screen = <ActScreen />;
+      break;
+    case 'economie':
+      screen = <EconomyScreen />;
       break;
     case 'agora':
       screen = <AgoraScreen />;
       break;
-    case 'tresor':
-      screen = <TreasuryScreen />;
+    case 'taverne':
+      screen = <TavernScreen />;
       break;
     case 'gazette':
       screen = <GazetteScreen />;
+      break;
+    case 'compte':
+      screen = <AccountScreen />;
       break;
     case 'admin':
       screen = <AdminScreen />;
@@ -224,20 +242,31 @@ function Shell() {
       screen = <DuelScreen duelId={route.param} />;
       break;
     default:
-      screen = <MapScreen />;
+      screen = <TodayScreen />;
   }
 
+  const showTour = panel === 'tour' || (firstTour && !me.must_change_pin);
   return (
     <div className="min-h-dvh bg-parchment-50 text-ink">
       <Header onMenu={() => setPanel('menu')} />
       <Banners />
       <main className="mx-auto max-w-3xl px-4 pb-28 pt-4">{screen}</main>
-      <BottomNav items={items} active={active} />
+      <BottomNav badges={badges} active={active} />
+      <GainBurst />
       {panel === 'menu' && <AccountMenu onClose={() => setPanel(null)} onPanel={setPanel} onInstall={install.start} canInstall={install.mode === 'prompt' || install.mode === 'ios'} />}
       {panel === 'notifications' && <NotificationsSheet onClose={() => setPanel(null)} />}
       {panel === 'pin' && <ChangePinModal onClose={() => setPanel(null)} />}
+      {showTour && (
+        <TourSheet
+          playerId={me.id}
+          onClose={() => {
+            setFirstTour(false);
+            setPanel(null);
+          }}
+        />
+      )}
       {install.sheet}
-      {me.must_change_pin ? <ChangePinModal forced /> : <TemptationModal />}
+      {me.must_change_pin ? <ChangePinModal forced /> : !showTour && <TemptationModal />}
     </div>
   );
 }

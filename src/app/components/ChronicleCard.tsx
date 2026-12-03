@@ -18,7 +18,7 @@ function Rank({ l }: { l: WeekLine }) {
       <span className="min-w-0 flex-1">
         <span className="font-semibold">{l.me ? `${l.name} (vous)` : l.name}</span>
         <span className="block truncate text-xs text-ink-soft">
-          {l.actions} action{l.actions > 1 ? 's' : ''} · {l.ap} PA{l.missions ? ` · ${l.missions} mission${l.missions > 1 ? 's' : ''}` : ''}{l.helps ? ` · ${l.helps} coup${l.helps > 1 ? 's' : ''} de main` : ''}
+          {l.actions} action{l.actions > 1 ? 's' : ''} · {l.ap} ⚡{l.missions ? ` · ${l.missions} mission${l.missions > 1 ? 's' : ''}` : ''}{l.helps ? ` · ${l.helps} coup${l.helps > 1 ? 's' : ''} de main` : ''}
           {l.favorite ? ` · surtout : ${l.favorite}` : ''}
         </span>
       </span>
@@ -56,7 +56,7 @@ export function WeekReviewCard() {
             Semaine {last.week} : {last.hero ? `${last.heroIsMe ? 'vous êtes' : `${last.hero},`} habitant de la semaine` : 'semaine calme'}
           </p>
           <p className="text-xs text-ink-soft">
-            Du {dateLong(last.from)} au {dateLong(last.to)} · {last.totalActions} actions, {last.totalAp} PA
+            Du {dateLong(last.from)} au {dateLong(last.to)} · {last.totalActions} actions, {last.totalAp} ⚡
           </p>
           {last.podium.length > 0 && <ul className="mt-1">{last.podium.map((l) => <Rank key={l.id} l={l} />)}</ul>}
           {last.records.map((r) => (
@@ -67,7 +67,7 @@ export function WeekReviewCard() {
       <Sheet open={help} onClose={() => setHelp(false)} title="Score de la semaine">
         <div className="space-y-3 text-sm">
           <p>Chaque action réussie compte : {view.scoring}.</p>
-          <p>Lundi à minuit, le premier devient l’habitant de la semaine ({view.heroReward}). Égalité : le plus de PA dépensés l’emporte.</p>
+          <p>Lundi à minuit, le premier devient l’habitant de la semaine ({view.heroReward}). Égalité : le plus d’énergie dépensée l’emporte.</p>
           {view.records.length > 0 && (
             <div>
               <p className="font-semibold">Records du hameau</p>

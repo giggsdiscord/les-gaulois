@@ -330,3 +330,50 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
     </div>
   );
 }
+
+/** Ouverture des sections repliables, mémorisée sur ce téléphone (V6.3). */
+const FOLD_KEY = 'les-gaulois-folds';
+function readFolds(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(FOLD_KEY) ?? '{}') as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Section repliable (V6.3 : cartes repliées par défaut) : un titre, une ligne de résumé et une
+ * pastille ; un appui déplie le contenu. L'état ouvert / fermé est retenu par identifiant.
+ */
+export function Fold({ id, emoji, title, summary, badge, defaultOpen = false, children }: { id: string; emoji?: ReactNode; title: ReactNode; summary?: ReactNode; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState<boolean>(() => readFolds()[id] ?? defaultOpen);
+  const toggle = () => {
+    const next = !open;
+    setOpen(next);
+    try {
+      localStorage.setItem(FOLD_KEY, JSON.stringify({ ...readFolds(), [id]: next }));
+    } catch {
+      /* stockage plein ou interdit : l'état reste en mémoire */
+    }
+  };
+  return (
+    <section data-fold={id} className="rounded-2xl border border-parchment-200 bg-white/80 shadow-[0_1px_0_rgba(59,42,28,0.06)]">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-parchment-100">
+        {emoji && (
+          <span className="w-7 shrink-0 text-center text-xl" aria-hidden="true">
+            {emoji}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block font-serif text-base leading-snug text-ink">{title}</span>
+          {summary && <span className="block truncate text-xs text-ink-soft">{summary}</span>}
+        </span>
+        {badge}
+        <span className={cx('shrink-0 text-lg text-wood-500 transition-transform', open && 'rotate-90')} aria-hidden="true">
+          ›
+        </span>
+      </button>
+      {open && <div className="space-y-3 border-t border-parchment-200 p-3">{children}</div>}
+    </section>
+  );
+}

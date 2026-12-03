@@ -191,7 +191,7 @@ class Planner {
       const mayor = this.nameOf('mayor_agri');
       steps.push(mayor === 'vous' ? 'Votre veto écologique bloque ce chantier : levez-le d\'abord.' : `Veto écologique de ${mayor} en cours sur ce chantier : il faut qu'elle le lève d'abord.`);
     }
-    if (def.apCost > 0) steps.push(`${def.apCost} PA par séance.`);
+    if (def.apCost > 0) steps.push(`${def.apCost} ⚡ par séance.`);
     return steps;
   }
 
@@ -224,7 +224,7 @@ function pillarsOf(a: AutonomyBreakdown, data: PriorityData, foodPct: number): P
     5: 'Palier maximal atteint.',
   };
   return [
-    { id: 'energy', emoji: '⚡', label: 'Énergie', value: a.energy, max: 25, tip: energyTip[v.energy_tier] ?? '' },
+    { id: 'energy', emoji: '💡', label: 'Électricité', value: a.energy, max: 25, tip: energyTip[v.energy_tier] ?? '' },
     { id: 'water', emoji: '💧', label: 'Eau', value: a.water, max: 15, tip: 'Plein quand le réseau couvre toute la demande (habitants, bétail, potager) et reste en bon état (≥ 60 %).' },
     { id: 'food', emoji: '🌾', label: 'Nourriture', value: a.food, max: 20, tip: `Potager et cheptel couvrent ${foodPct} % des besoins de l'année : agrandir le potager, élever des bêtes.` },
     { id: 'debt', emoji: '💶', label: 'Dette', value: a.debt, max: 20, tip: `Reste ${eur(v.land_debt_eur)} d'emprunt foncier : chaque échéance payée et chaque remboursement anticipé font monter ce pilier.` },
@@ -308,7 +308,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       why: `Les bâtisses s'usent chaque nuit (bien plus l'hiver et les nuits de gel). Sous ${C.WEAR_DAMAGED_AT} % d'état, une bâtisse est endommagée : ${st.beds_capacity > 0 ? `ses ${st.beds_capacity} lits` : 'son effet'} disparaissent jusqu'à une réparation coûteuse.${worn.length > 1 ? ` Aussi à entretenir : ${worn.slice(1).map((x) => `${x.name} (${x.condition_pct} %)`).join(', ')}.` : ''}`,
       actionCode: 'maintain_building', preset: { target_structure_id: st.id },
       steps: [
-        `1 PA, ${C.MAINTAIN_STONE} pierres et ${C.MAINTAIN_IRON} fer : +${C.MAINTAIN_POINTS} % d'état (plus pour Tiphaine).`,
+        `1 ⚡, ${C.MAINTAIN_STONE} pierres et ${C.MAINTAIN_IRON} fer : +${C.MAINTAIN_POINTS} % d'état (plus pour Tiphaine).`,
         ...(v.stone_stock < C.MAINTAIN_STONE || v.iron_stock < C.MAINTAIN_IRON ? [`Réserve : ${Math.floor(v.stone_stock)} pierres, ${Math.floor(v.iron_stock)} fer — déblayer une ruine (pierre) ou recycler la ferraille (fer).`] : []),
         `Un résident au poste « chantier » entretient aussi les bâtisses sous ${C.RESIDENT_MAINTAIN_BELOW} %.`,
         ...P.locks(def, 0, st),
@@ -352,7 +352,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         ban
           ? `${P.nameOf('mayor_agri')} a interdit les coupes jusqu'à lundi (« ${ban.reason} ») : il faut acheter du bois, ou lui demander de rouvrir la forêt.`
           : `Couper du bois : environ ${C.WOOD_CUT_BASE} stères par séance, gratuit — au-delà de ${C.WOOD_CUT_SUSTAINABLE} coupes par semaine, la forêt souffre.`,
-        `Mettre un résident en forêt (Agora → Immigration) : environ ${C.RESIDENT_FOREST_WOOD} stères chaque nuit.`,
+        `Mettre un résident en forêt (Économie → Résidents au travail) : environ ${C.RESIDENT_FOREST_WOOD} stères chaque nuit.`,
         'Ou louer une tronçonneuse chez Kiloutou (60 €, +10 bois).',
       ],
       gain: ban ? '+10 stères par location' : `+${C.WOOD_CUT_BASE} stères par séance`,
@@ -366,7 +366,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Votre action conseillée aujourd'hui : ${MISSION_REWARD_TEXT}.`,
       why: `Chaque jour, votre métier vous conseille une action. Faite avant minuit, elle rapporte ${MISSION_REWARD_TEXT} ; l'expérience fait monter votre niveau de métier (niveau 2 à ${C.SKILL_LEVEL_XP[1]} XP : +${Math.round(C.SKILL_LEVEL_BONUS[1] * 100)} % de rendement dans votre métier).`,
       actionCode: mission.code,
-      steps: [mission.description, ...(mission.apCost > 0 ? [`${mission.apCost} PA.`] : [])],
+      steps: [mission.description, ...(mission.apCost > 0 ? [`${mission.apCost} ⚡.`] : [])],
       gain: MISSION_REWARD_TEXT,
     });
     const item = P.items.find((x) => x.key === `mission:${mission.code}`);
@@ -383,7 +383,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       why: `Le projet commun de la semaine : ${col.def.summary} Fini avant dimanche, son effet est multiplié par ${String(C.COLLECTIVE_EARLY_FACTOR).replace('.', ',')} et le moral gagne ${C.COLLECTIVE_EARLY_MORALE} % ; inachevé lundi, le moral perd ${C.COLLECTIVE_FAIL_MORALE} %.`,
       actionCode: 'contribute_collective',
       steps: [
-        `1 PA = 1 point, ${col.myPoints > 1 ? '2 pour vous (c\'est votre métier)' : `2 pour le métier du projet (${P.nameOf(col.def.pole)})`}. Il manque ${col.remaining} ${plural(col.remaining, 'point', 'points')}.`,
+        `1 ⚡ = 1 point, ${col.myPoints > 1 ? '2 pour vous (c\'est votre métier)' : `2 pour le métier du projet (${P.nameOf(col.def.pole)})`}. Il manque ${col.remaining} ${plural(col.remaining, 'point', 'points')}.`,
         'Tout le monde peut y participer, même aux travaux forcés.',
         'Votez aussi pour le chantier de la semaine prochaine (accueil ou Agora).',
       ],
@@ -400,7 +400,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Répondre avant ${C.VISITOR_DUE_HOUR} h (${m.deadline}).`.slice(0, 70),
       why: `${m.def.arrival} Sans réponse ce soir : ${m.ignored.label.toLowerCase()}${m.ignored.effects ? ` (${m.ignored.effects})` : ''}.`,
       actionCode: 'answer_visitor',
-      steps: m.choices.map((c) => `${c.def.icon} ${c.def.label} : 1 PA${c.cost ? ` + ${c.cost}` : ''}${c.effects ? ` → ${c.effects}` : ''}.`),
+      steps: m.choices.map((c) => `${c.def.icon} ${c.def.label} : 1 ⚡${c.cost ? ` + ${c.cost}` : ''}${c.effects ? ` → ${c.effects}` : ''}.`),
       gain: m.choices.map((c) => c.effects).filter(Boolean).join(' ou ') || 'éviter un impair',
     });
   }
@@ -411,7 +411,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       key: `order:${o.def.id}`, emoji: o.def.icon, title: `Commande : ${o.def.client}`, urgent: true, score: 58,
       short: `Stock insuffisant pour la livraison de cette nuit.`.slice(0, 70),
       why: `La commande demande ${o.text}. Livraison manquée : relation −${C.ORDER_MISS_GAUGE} ; à ${C.ORDER_MAX_MISSED}, le client rompt (−${C.ORDER_BREAK_GAUGE} de plus).`,
-      actionCode: null, route: { name: 'tresor' },
+      actionCode: null, route: { name: 'economie' },
       steps: ['Remplir la réserve avant minuit (potager, coupe, fromagerie, achat…).', `Les ventes automatiques gardent toujours ${C.INCOME_RATIONS_FLOOR} rations pour le hameau.`],
       gain: `${Math.round(o.def.per_night * o.def.unit_eur)} € et la confiance du client`,
     });
@@ -422,7 +422,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Suspendue faute de charge payée : ${i.cost} € pour la relancer.`.slice(0, 70),
       why: `${i.def.summary} La charge du lundi n’a pas pu être payée : elle ne produit plus rien.`,
       actionCode: 'setup_install', preset: { params: { install: i.def.id } },
-      steps: [`1 PA + ${i.cost} € (une semaine de charge).`],
+      steps: [`1 ⚡ + ${i.cost} € (une semaine de charge).`],
       gain: i.def.summary,
     });
   }
@@ -441,9 +441,9 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       P.add({
         key: 'income:start', emoji: '💶', title: 'Mettre en place un revenu automatique', urgent: false, score: 26,
         short: `${first.def.icon} ${first.def.label} : ${first.cost} €, puis ça tourne seul.`.slice(0, 70),
-        why: `Une installation rapporte chaque nuit sans PA : ${first.def.summary}`,
+        why: `Une installation rapporte chaque nuit sans énergie : ${first.def.summary}`,
         actionCode: 'setup_install', preset: { params: { install: first.def.id } },
-        steps: [`1 PA + ${first.cost} € ; charge de ${first.def.weekly_eur} € chaque lundi.`, 'Autres installations, commandes et services : Trésor → Finances.'],
+        steps: [`1 ⚡ + ${first.cost} € ; charge de ${first.def.weekly_eur} € chaque lundi.`, 'Autres installations, commandes et services : onglet Économie.'],
         gain: 'des recettes chaque nuit',
       });
     }
@@ -456,7 +456,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `${Math.floor(fund.cash)} € dorment dans le fonds : un ETF suit les marchés.`.slice(0, 70),
       why: 'Les ETF du fonds suivent les vrais cours (Monde, S&P 500, CAC 40…) : la valeur peut monter ou baisser.',
       actionCode: 'buy_etf', preset: { params: { etf: 'world' } },
-      steps: [`Ordre minimal ${C.ETF_MIN_ORDER_EUR} €, frais ${C.ETF_FEE_PCT} %.`, 'Cours, courbes et ventes : Trésor → Finances.'],
+      steps: [`Ordre minimal ${C.ETF_MIN_ORDER_EUR} €, frais ${C.ETF_FEE_PCT} %.`, 'Cours, courbes et ventes : onglet Économie.'],
       gain: 'un fonds qui travaille',
     });
   }
@@ -470,7 +470,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `${m.from.short} : ${m.done}/${m.steps} coups de main, ${m.deadline}.`.slice(0, 70),
       why: `${m.def.ask} Remplie à temps : relation avec ${m.from.short} +${m.def.reward} et ${m.def.bonus}. Manquée : −${m.def.penalty}. Une bonne relation (≥ ${C.NEIGHBOR_GOOD}) donne : ${m.from.good}.`,
       actionCode: 'help_neighbors',
-      steps: [`1 PA par coup de main${m.cost ? ` + ${m.cost}` : ''} ; tout le monde peut aider.`, `Il en manque ${m.steps - m.done}.`],
+      steps: [`1 ⚡ par coup de main${m.cost ? ` + ${m.cost}` : ''} ; tout le monde peut aider.`, `Il en manque ${m.steps - m.done}.`],
       gain: `${m.from.short} +${m.def.reward}, ${m.def.bonus}`,
     });
   }
@@ -481,7 +481,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
     P.add({
       key: 'build:plan', emoji: '🏗️', title: 'Bâtir sur une parcelle libre', urgent: false, score: 34,
       short: `${builds.freeParcels} ${plural(builds.freeParcels, 'parcelle libre', 'parcelles libres')} : four, serre, poulailler… nourrissent le hameau.`,
-      why: 'Chaque nouveau bâtiment en service donne son effet toutes les nuits (rations, moral, santé, bois…). Le plan coûte 1 PA et son prix ; le chantier se fait ensuite par la rénovation.',
+      why: 'Chaque nouveau bâtiment en service donne son effet toutes les nuits (rations, moral, santé, bois…). Le plan coûte 1 ⚡ et son prix ; le chantier se fait ensuite par la rénovation.',
       actionCode: 'plan_building',
       steps: [
         `Les moins chers : ${cheap.map((b) => `${b.icon} ${b.label} (${b.price_eur} €)`).join(', ')}.`,
@@ -499,7 +499,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
     if (el.canVote && !el.myVote) {
       P.add({
         key: 'election:vote', emoji: '🗳️', title: `Voter : ${el.title}`, urgent: lastDay, score: lastDay ? 74 : 64,
-        short: `${el.candidates.length} candidat(s), ${el.voters}/${el.electors} votant(s) — vote secret, 0 PA.`,
+        short: `${el.candidates.length} candidat(s), ${el.voters}/${el.electors} votant(s) — vote secret, 0 ⚡.`,
         why: `Le portefeuille « ${el.title} » est mis en jeu tant que sa place à temps plein est vacante. ${mandate}`,
         actionCode: null, route: { name: 'agora' },
         steps: ['Lisez les programmes (Agora) et le débat (Taverne → Hall de l\'Agora).', 'Touchez un candidat pour voter ; on ne vote pas pour soi, on peut changer d\'avis jusqu\'au soir.', `Participation d'au moins ${Math.round(C.ELECTION_TURNOUT_MIN * 100)} % : moral +${C.ELECTION_TURNOUT_MORALE} %.`],
@@ -511,7 +511,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         short: el.candidates.length === 0 ? 'Aucun candidat pour l\'instant : sans candidat, le portefeuille reste vacant une semaine.' : `${el.candidates.length} candidat(s) déjà : ${el.status}`,
         why: `${mandate} L'élu·e gagne aussi ${C.ELECTION_WINNER_XP} XP.`,
         actionCode: null, route: { name: 'agora' },
-        steps: [`Rédigez un programme (${C.ELECTION_PROGRAM_MIN} à ${C.ELECTION_TEXT_MAX} caractères) : 1 PA.`, 'Puis défendez-le au débat de la Taverne (1 PA par jour).'],
+        steps: [`Rédigez un programme (${C.ELECTION_PROGRAM_MIN} à ${C.ELECTION_TEXT_MAX} caractères) : 1 ⚡.`, 'Puis défendez-le au débat de la Taverne (1 ⚡ par jour).'],
         gain: `le portefeuille pour ${C.ELECTION_MANDATE_WEEKS} semaines`,
       });
     }
@@ -520,8 +520,8 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         key: 'election:speak', emoji: '🎙️', title: 'Défendre votre programme au débat', urgent: false, score: 50,
         short: 'Une intervention par jour à la Taverne : à égalité de voix, le plus présent au débat l\'emporte.',
         why: `Vous êtes candidat·e à « ${el.title} ». La première intervention du jour au hameau anime la place (moral +${C.ELECTION_SPEECH_MORALE} %).`,
-        actionCode: null, route: { name: 'gazette', param: 'agora' },
-        steps: [`${C.ELECTION_SPEECH_MIN} à ${C.ELECTION_TEXT_MAX} caractères, 1 PA.`],
+        actionCode: null, route: { name: 'taverne', param: 'agora' },
+        steps: [`${C.ELECTION_SPEECH_MIN} à ${C.ELECTION_TEXT_MAX} caractères, 1 ⚡.`],
         gain: 'départage les égalités',
       });
     }
@@ -532,9 +532,9 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       key: 'residents_idle', emoji: '🧑‍🌾', title: `Donner un poste à ${n} ${plural(n, 'résident', 'résidents')}`, urgent: false, score: 64,
       short: `${n} ${plural(n, 'résident mange', 'résidents mangent')} sans rien produire.`,
       why: `Chaque résident mange ${C.RATIONS_ADULT_DAY} ration par jour. Au potager, en forêt, au chantier, à la forge, au pâturage, sur le réseau d'eau ou sur la piste, il produit chaque nuit — bien plus au poste de sa spécialité.`,
-      actionCode: null, route: { name: 'agora', param: 'immigration' },
+      actionCode: null, route: { name: 'economie' },
       steps: [
-        'Agora → Immigration → touchez un résident pour choisir son poste (gratuit, sans PA, tout le monde peut le faire).',
+        'Économie → Résidents au travail → touchez un résident pour choisir son poste (gratuit, sans énergie, tout le monde peut le faire).',
         'Poste conseillé : celui de sa spécialité (maçon → chantier, maraîcher → potager, berger → pâturage, soudeur → forge…).',
       ],
       gain: 'Rations, bois, chantiers ou outils chaque nuit',
@@ -583,7 +583,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Des prunes mûres : ${C.RATAFIA_PLUMS_KG} kg font ${C.RATAFIA_BOTTLES} bouteilles de ratafia.`,
       why: `Le verger donne des prunes l'été et l'automne, mais elles se gâtent vite. En ratafia légal (${C.RATAFIA_COST_EUR} € d'eau-de-vie et de droits), elles se gardent et se vendent au marché.`,
       actionCode: 'make_ratafia',
-      steps: [`1 PA, ${C.RATAFIA_PLUMS_KG} kg de prunes et ${C.RATAFIA_COST_EUR} € de la caisse.`, 'Ensuite : vendre les bouteilles au marché d’Organyà.'],
+      steps: [`1 ⚡, ${C.RATAFIA_PLUMS_KG} kg de prunes et ${C.RATAFIA_COST_EUR} € de la caisse.`, 'Ensuite : vendre les bouteilles au marché d’Organyà.'],
       gain: `${C.RATAFIA_BOTTLES} bouteilles à vendre`,
     });
   }
@@ -593,7 +593,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: 'Du fromage en réserve : il se vend bien à Organyà.',
       why: 'Le fromage du hameau est le produit le mieux payé du marché d’Organyà, surtout le samedi.',
       actionCode: 'market_sale', preset: { catalog_item_id: 'cheese' },
-      steps: ['1 PA par vente, par lots de 2 kg ; le marché sature au fil de la semaine.'],
+      steps: ['1 ⚡ par vente, par lots de 2 kg ; le marché sature au fil de la semaine.'],
       gain: 'Argent pour la caisse',
     });
   }
@@ -608,7 +608,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Humeur ${p.mood}/100 : son rendement baisse de ${Math.round((1 - C.MOOD_SULK_FACTOR) * 100)} %.`,
       why: `Sous ${C.MOOD_SULK_AT} d'humeur, un résident travaille moins bien${p.lastReason ? ` ; la nuit dernière, c'est surtout ${p.lastReason} qui a pesé` : ''}. Le travail, le repas, le feu et les amis font remonter l'humeur.${sulky.length > 1 ? ` Aussi maussades : ${sulky.slice(1).map(firstName).join(', ')}.` : ''}`,
       actionCode: 'cheer_resident', preset: { target_migrant_id: m.id },
-      steps: [`${C.CHEER_AP} PA : +${C.CHEER_MOOD} d'humeur, une fois par jour et par résident.`, 'Un poste à sa spécialité, des rations et du bois l’hiver le gardent de bonne humeur.'],
+      steps: [`${C.CHEER_AP} ⚡ : +${C.CHEER_MOOD} d'humeur, une fois par jour et par résident.`, 'Un poste à sa spécialité, des rations et du bois l’hiver le gardent de bonne humeur.'],
       gain: `+${C.CHEER_MOOD} d'humeur`,
     });
   }

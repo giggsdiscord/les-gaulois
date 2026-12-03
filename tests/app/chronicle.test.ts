@@ -39,7 +39,7 @@ describe('Bilan & frise (interface + démo)', () => {
     const view = chronicleView(await api.loadAll());
     expect(view.myRank).toBe(1);
     expect(view.live[0]).toMatchObject({ me: true, actions: 1, favorite: 'Couper du bois' });
-    expect(view.scoring).toContain('par PA');
+    expect(view.scoring).toContain('par ⚡');
   });
 
   it('après le lundi : bilan publié, habitant de la semaine, classement remis à zéro', async () => {

@@ -28,12 +28,12 @@ export function unvotedProposals(data: Pick<GameData, 'proposals' | 'me'>, now: 
   return data.proposals.filter((p) => p.status === 'open' && new Date(p.closes_at) > now && !p.votes_yes.includes(me) && !p.votes_no.includes(me));
 }
 
-/** Sous-onglet de l'Agora où se vote une proposition. */
-export function agoraTabOf(kind: string): string {
+/** Sous-onglet de l'Agora où se vote une proposition (undefined : « Scrutins », l'onglet par défaut). */
+export function agoraTabOf(kind: string): string | undefined {
   if (kind === 'tribunal') return 'tribunal';
   if (kind === 'migrant_admission') return 'immigration';
   if (kind === 'constitution_article') return 'constitution';
-  return 'initiatives';
+  return undefined;
 }
 
 const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
@@ -52,7 +52,7 @@ export function todoItems(
   }
   const approvals = approvalsToDecide(data, now).length;
   if (approvals > 0) {
-    items.push({ key: 'approvals', emoji: '✅', text: `${approvals} ${plural(approvals, 'demande attend', 'demandes attendent')} votre validation`, route: 'metier', tone: 'urgent' });
+    items.push({ key: 'approvals', emoji: '✅', text: `${approvals} ${plural(approvals, 'demande attend', 'demandes attendent')} votre validation`, route: 'agir', tone: 'urgent' });
   }
   if (!blocked) {
     const votes = unvotedProposals(data, now);
@@ -67,12 +67,12 @@ export function todoItems(
       });
     }
     if (me.action_points > 0) {
-      items.push({ key: 'ap', emoji: '⚡', text: `Il vous reste ${me.action_points} PA aujourd'hui`, route: 'metier', tone: 'normal' });
+      items.push({ key: 'ap', emoji: '⚡', text: `Il vous reste ${me.action_points} ⚡ d'énergie aujourd'hui`, route: 'agir', tone: 'normal' });
     }
   }
   if (counts) {
     if (counts.whisper > 0) {
-      items.push({ key: 'whisper', emoji: '🤫', text: `${counts.whisper} ${plural(counts.whisper, 'chuchotement non lu', 'chuchotements non lus')}`, route: 'gazette', param: 'chuchotements', tone: 'normal' });
+      items.push({ key: 'whisper', emoji: '🤫', text: `${counts.whisper} ${plural(counts.whisper, 'chuchotement non lu', 'chuchotements non lus')}`, route: 'taverne', param: 'chuchotements', tone: 'normal' });
     }
     if (counts.gazette > 0) items.push({ key: 'gazette', emoji: '📰', text: 'La Gazette du jour est parue', route: 'gazette', tone: 'normal' });
     const tavern = counts.village_square + counts.agora_hall;
@@ -81,8 +81,8 @@ export function todoItems(
         key: 'tavern',
         emoji: '🍺',
         text: `${tavern} ${plural(tavern, 'message non lu', 'messages non lus')} à la Taverne`,
-        route: 'gazette',
-        param: counts.village_square > 0 ? 'taverne' : 'agora',
+        route: 'taverne',
+        param: counts.village_square > 0 ? undefined : 'agora',
         tone: 'normal',
       });
     }

@@ -44,7 +44,7 @@ Le modèle se règle par le secret `GM_MODEL` des Edge Functions, sans toucher a
 |---|---|
 | `docs/GDD.md` | GDD complet (règles, formules, SQL de référence, System Prompt IA, précisions V3.8-V4.0). Annexes A-D générées automatiquement. |
 | `src/engine/` | Moteur : `simulation.ts` (`applyElapsedTime`), `actions.ts` (84 actions métiers), `formulas.ts`, `agora.ts`, `justice.ts`, `carlage.ts`, `targetTrial.ts` (épreuve de la cible), `migrants.ts`, `temptations.ts`, `aiDeltas.ts` (bornage IA), `hiddenIndicators.ts`, `constants.ts` (équilibrage). |
-| `src/app/` | Interface React 19 + Vite + Tailwind v4 : `api/` (`supabase.ts` production, `demo.ts` mode démo), `state/`, `screens/` (Connexion, Carte, Métier, Agora, Trésor, Gazette, Duel, Admin), `components/`, `lib/`. |
+| `src/app/` | Interface React 19 + Vite + Tailwind v4 : `api/` (`supabase.ts` production, `demo.ts` mode démo), `state/`, `screens/` (Connexion ; 5 onglets V6.3 : Aujourd'hui, Hameau, Économie, Agora, Taverne ; Gazette, Toutes mes actions, Compte, Duel, Admin), `components/`, `lib/`. |
 | `supabase/migrations/` | Schéma SQL (migrations additives) : schéma V3.8, `engine_commit` (V3.9), épreuve de la cible (V4.0). |
 | `supabase/seed.sql` | 7 fondateurs + 3 places, carte du hameau, grand livre d'ouverture. PIN initial : `0000`. |
 | `supabase/setup_complete.sql` | Migrations + seed en un seul fichier à coller dans l'éditeur SQL Supabase (généré). |

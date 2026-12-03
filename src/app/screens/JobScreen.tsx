@@ -1,8 +1,7 @@
 /**
- * Écran 2 — Mon Métier & Patrimoine privé. V4.4 (téléphone) : fiche compacte en tête, trois
- * sous-onglets (Agir · Ma fiche · Journal) ; « Agir » est un menu d'actions classées par type
- * (tuiles), avec recherche et actions récentes. Une catégorie ouverte = #/metier/<catégorie> :
- * le bouton retour du téléphone ramène au menu.
+ * Mon métier (V4.4 → V6.3) : « Toutes mes actions » (#/agir, menu par catégorie avec recherche et
+ * actions récentes ; une catégorie ouverte = #/agir/<catégorie>, le bouton retour ramène au menu),
+ * et les pages « Ma fiche » et « Journal » du menu du compte (#/compte/fiche, #/compte/journal).
  */
 import { useEffect, useMemo, useState } from 'react';
 import { skillLevel, type ActionDef } from '../engine.ts';
@@ -10,7 +9,7 @@ import { ActionRow, ActionSheet } from '../components/ActionSheet.tsx';
 import { HiddenIndicators } from '../components/HiddenIndicators.tsx';
 import { JobLevelCard } from '../components/JobLevelCard.tsx';
 import { ChangePinModal } from '../components/Modals.tsx';
-import { Avatar, Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, Tabs, cx } from '../components/ui.tsx';
+import { Avatar, Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, cx } from '../components/ui.tsx';
 import { ACTION_CATEGORIES, FREE_ACTION_CODE, groupByCategory } from '../lib/actionCategories.ts';
 import { actionBlockReason, actionLabel, matchesQuery, pushRecent, situationFor } from '../lib/actionHints.ts';
 import { availableActions, delegatorsOf, isDetained, playerName } from '../lib/game.ts';
@@ -20,7 +19,6 @@ import { navigate, useRoute } from '../lib/router.ts';
 import { approvalsToDecide } from '../lib/todo.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
-type JobTab = 'agir' | 'fiche' | 'journal';
 const RECENT_KEY = 'les-gaulois-recent-actions';
 
 function readRecent(playerId: string): string[] {
@@ -87,7 +85,7 @@ function ProfileHeader() {
           <span className="text-xs font-semibold tabular-nums text-ink-soft">{eur(me.private_wealth_eur)}</span>
         </div>
       </div>
-      <button className="mt-2 flex w-full flex-wrap gap-1.5 text-left" onClick={() => navigate('metier', 'fiche', { replace: true })} aria-label="Voir ma fiche complète">
+      <button className="mt-2 flex w-full flex-wrap gap-1.5 text-left" onClick={() => navigate('compte', 'fiche')} aria-label="Voir ma fiche complète">
         <Vital emoji="❤️" label="Santé" value={me.health_pct} />
         <Vital emoji="🧠" label="Santé mentale" value={me.mental_health_pct} />
         <Vital emoji="🙂" label="Moral" value={me.morale_pct} />
@@ -96,10 +94,10 @@ function ProfileHeader() {
       </button>
       {(me.injury_type || detained || me.status === 'forced_labor' || me.pending_ap_penalty > 0) && (
         <div className="mt-2 space-y-1 text-sm">
-          {me.injury_type && <p className="rounded-lg bg-ember-100 px-2 py-1 font-medium text-ember-600">🩹 {INJURY_LABEL[me.injury_type] ?? me.injury_type} — 1 PA par jour, Carlage interdit.</p>}
+          {me.injury_type && <p className="rounded-lg bg-ember-100 px-2 py-1 font-medium text-ember-600">🩹 {INJURY_LABEL[me.injury_type] ?? me.injury_type} — 1 ⚡ par jour, Carlage interdit.</p>}
           {detained && <p className="rounded-lg bg-ember-100 px-2 py-1 font-medium text-ember-600">🔒 Au cachot {relative(me.is_detained_until, now)}.</p>}
           {me.status === 'forced_labor' && <p className="rounded-lg bg-ember-100 px-2 py-1 font-medium text-ember-600">⛏️ Travaux forcés : tâches physiques seulement.</p>}
-          {me.pending_ap_penalty > 0 && <p className="text-ember-600">Lendemain de tentation : −{me.pending_ap_penalty} PA demain.</p>}
+          {me.pending_ap_penalty > 0 && <p className="text-ember-600">Lendemain de tentation : −{me.pending_ap_penalty} ⚡ demain.</p>}
         </div>
       )}
     </Card>
@@ -151,7 +149,7 @@ function DelegationPanel() {
   const active = me.delegated_to && me.delegation_until && new Date(me.delegation_until).getTime() > now.getTime();
   const others = data.players.filter((p) => p.id !== me.id && p.is_active_slot && p.status === 'active');
   return (
-    <Card title="Absence & délégation" subtitle="Confiez votre poste (14 jours max) : vos PA, sans veto ni patrimoine privé.">
+    <Card title="Absence & délégation" subtitle="Confiez votre poste (14 jours max) : votre énergie, sans veto ni patrimoine privé.">
       {active ? (
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm">
@@ -212,13 +210,13 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
   }, [categoryId]);
   const openCategory = (id: string) => {
     openedFromMenu = true;
-    navigate('metier', id);
+    navigate('agir', id);
   };
   const backToMenu = () => {
     if (openedFromMenu) {
       openedFromMenu = false;
       history.back();
-    } else navigate('metier', null, { replace: true });
+    } else navigate('agir', null, { replace: true });
   };
   const onSuccess = (code: string) => {
     const next = pushRecent(recent, code);
@@ -244,7 +242,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
               <option value={me.id}>Moi-même ({me.character_name})</option>
               {delegators.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.display_name} — {p.role_title} ({p.action_points} PA)
+                  {p.display_name} — {p.role_title} ({p.action_points} ⚡)
                 </option>
               ))}
             </Select>
@@ -259,7 +257,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
           </button>
           {category ? (
             <>
-              <SectionTitle aside={<span className="text-xs text-ink-soft">{situation.holder.action_points} PA disponibles</span>}>
+              <SectionTitle aside={<span className="text-xs text-ink-soft">{situation.holder.action_points} ⚡ disponibles</span>}>
                 {category.category.emoji} {category.category.label}
               </SectionTitle>
               {list(category.actions)}
@@ -300,7 +298,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
                     <span className="block font-semibold text-moss-700">Action libre</span>
                     <span className="block text-sm leading-snug text-ink-soft">Racontez ce que vous faites ; le Maître du Jeu arbitre.</span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold text-moss-700">1 PA</span>
+                  <span className="shrink-0 rounded-full bg-white/70 px-2.5 py-1 text-xs font-bold text-moss-700">1 ⚡</span>
                 </button>
               )}
 
@@ -322,7 +320,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
               )}
 
               <div>
-                <SectionTitle aside={<span className="text-xs text-ink-soft">{situation.holder.action_points} PA disponibles</span>}>{acting ? `Actions de ${holder.display_name}` : 'Que voulez-vous faire ?'}</SectionTitle>
+                <SectionTitle aside={<span className="text-xs text-ink-soft">{situation.holder.action_points} ⚡ disponibles</span>}>{acting ? `Actions de ${holder.display_name}` : 'Que voulez-vous faire ?'}</SectionTitle>
                 <div className="grid grid-cols-2 gap-2.5">
                   {groups.map((g) => {
                     const playable = g.actions.filter((a) => reason(a) === null).length;
@@ -361,7 +359,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
   );
 }
 
-function ProfilePanel() {
+export function ProfilePanel() {
   const data = useData();
   const [pinOpen, setPinOpen] = useState(false);
   const me = data.me;
@@ -374,7 +372,7 @@ function ProfilePanel() {
           <Gauge label="Santé mentale" value={me.mental_health_pct} />
           <Gauge label="Fatigue" value={me.fatigue_pct} good="low" />
           <Gauge label="Moral" value={me.morale_pct} />
-          <Gauge label="Addiction" value={Math.round(me.addiction_level_pct)} good="low" hint={me.addiction_level_pct > 50 ? 'Manque : −10 % de santé mentale et −1 PA par jour' : undefined} />
+          <Gauge label="Addiction" value={Math.round(me.addiction_level_pct)} good="low" hint={me.addiction_level_pct > 50 ? 'Manque : −10 % de santé mentale et −1 ⚡ par jour' : undefined} />
           <Gauge label="Culpabilité" value={me.temptation_guilt_pct} good="low" />
         </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
@@ -415,7 +413,7 @@ function ProfilePanel() {
   );
 }
 
-function JournalPanel() {
+export function JournalPanel() {
   const data = useData();
   const now = useNow(60_000);
   const me = data.me;
@@ -461,29 +459,18 @@ function JournalPanel() {
   );
 }
 
-export function JobScreen() {
-  const data = useData();
-  const now = useNow(60_000);
+/**
+ * Écran « Toutes mes actions » (#/agir, V6.3) : ouvert depuis l'onglet Hameau, le fil « Aujourd'hui »
+ * ou l'énergie de l'en-tête. Une catégorie ouverte = #/agir/<catégorie>.
+ */
+export function ActScreen() {
   const route = useRoute();
   const param = route.param;
   const categoryId = param && ACTION_CATEGORIES.some((c) => c.id === param) ? param : null;
-  const tab: JobTab = param === 'fiche' ? 'fiche' : param === 'journal' ? 'journal' : 'agir';
-  const toDecide = approvalsToDecide(data, now).length;
   return (
     <div className="space-y-4">
       <ProfileHeader />
-      <Tabs<JobTab>
-        value={tab}
-        onChange={(t) => navigate('metier', t === 'agir' ? null : t, { replace: true })}
-        tabs={[
-          { id: 'agir', label: '⚡ Agir', badge: toDecide },
-          { id: 'fiche', label: 'Ma fiche' },
-          { id: 'journal', label: 'Journal' },
-        ]}
-      />
-      {tab === 'agir' && <ActPanel categoryId={categoryId} />}
-      {tab === 'fiche' && <ProfilePanel />}
-      {tab === 'journal' && <JournalPanel />}
+      <ActPanel categoryId={categoryId} />
     </div>
   );
 }

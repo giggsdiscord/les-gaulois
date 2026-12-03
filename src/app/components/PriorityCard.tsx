@@ -1,22 +1,17 @@
 /**
- * Carte « À faire en priorité » de l'accueil (V4.6) : les prochaines étapes qui font avancer le
- * hameau, avec le pourquoi, qui peut agir, les verrous et ce que ça rapporte ; fenêtre
- * « Comprendre la progression » (Actes, 6 piliers d'autonomie, toutes les priorités).
+ * Progression du hameau (V4.6 → V6.3) : barre d'Acte, objectifs d'Acte, fenêtres « Comprendre la
+ * progression » (Actes, 6 piliers d'autonomie, toutes les priorités) et détail d'une priorité.
+ * Depuis la V6.3, les priorités s'affichent dans le fil « Aujourd'hui » (TodayScreen).
  */
-import { useMemo, useState } from 'react';
 import { getAction, type ActionDef } from '../engine.ts';
 import type { ActionInput } from '../api/types.ts';
 import { ACT_LABEL } from '../lib/labels.ts';
 import type { ActGoalsView } from '../lib/actGoals.ts';
-import { priorityPlan, type Pillar, type PriorityItem, type PriorityPlan } from '../lib/priorities.ts';
+import { type Pillar, type PriorityItem, type PriorityPlan } from '../lib/priorities.ts';
 import { navigate } from '../lib/router.ts';
-import { useData, useNow } from '../state/GameContext.tsx';
-import { ActionSheet } from './ActionSheet.tsx';
-import { Badge, Button, Card, Sheet, cx } from './ui.tsx';
+import { Badge, Button, Sheet, cx } from './ui.tsx';
 
-const SHOWN = 3;
-
-function ItemBadges({ item }: { item: PriorityItem }) {
+export function ItemBadges({ item }: { item: PriorityItem }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {item.urgent && <Badge tone="ember">Urgent</Badge>}
@@ -46,7 +41,7 @@ function ItemRow({ item, onOpen }: { item: PriorityItem; onOpen: () => void }) {
   );
 }
 
-function ActProgress({ plan }: { plan: PriorityPlan }) {
+export function ActProgress({ plan }: { plan: PriorityPlan }) {
   const target = plan.nextAct?.at ?? 100;
   return (
     <div className="px-4">
@@ -69,7 +64,7 @@ function ActProgress({ plan }: { plan: PriorityPlan }) {
 const ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III' };
 
 /** Liste à cocher de l'Acte en bref (V5.1) : une pastille par étape, appui = détail. */
-function ActGoalsStrip({ goals, onOpen }: { goals: ActGoalsView; onOpen: () => void }) {
+export function ActGoalsStrip({ goals, onOpen }: { goals: ActGoalsView; onOpen: () => void }) {
   return (
     <button onClick={onOpen} className="mt-2 block w-full px-4 text-left active:bg-parchment-100" aria-label={`Objectifs de l'Acte ${ROMAN[goals.act]} : ${goals.done} sur ${goals.total}`}>
       <span className="flex items-baseline justify-between gap-2 text-xs text-ink-soft">
@@ -162,7 +157,7 @@ function PillarBar({ p }: { p: Pillar }) {
 }
 
 /** Fenêtre « Comprendre la progression » : règles du jeu en bref, piliers, toutes les priorités. */
-function ProgressSheet({ plan, onClose, onOpen }: { plan: PriorityPlan; onClose: () => void; onOpen: (item: PriorityItem) => void }) {
+export function ProgressSheet({ plan, onClose, onOpen }: { plan: PriorityPlan; onClose: () => void; onOpen: (item: PriorityItem) => void }) {
   return (
     <Sheet open onClose={onClose} title="Comprendre la progression">
       <div className="space-y-4 pb-4 text-sm leading-relaxed text-ink">
@@ -171,7 +166,7 @@ function ProgressSheet({ plan, onClose, onOpen }: { plan: PriorityPlan; onClose:
           s'ouvre à 35 % (nouveaux ministères), l'Acte III à 85 % (Constitution, indépendance).
         </p>
         <p className="text-ink-soft">
-          Chacun a 3 PA par jour. Toute dépense de plus de 500 € doit être validée par le trésorier, et tout chantier a besoin de l'accord PLU de
+          Chacun a 3 ⚡ d'énergie par jour (points d'action). Toute dépense de plus de 500 € doit être validée par le trésorier, et tout chantier a besoin de l'accord PLU de
           l'architecte : la demande part toute seule, l'action se fait dès que c'est validé.
         </p>
         <ActProgress plan={plan} />
@@ -196,7 +191,7 @@ function ProgressSheet({ plan, onClose, onOpen }: { plan: PriorityPlan; onClose:
 }
 
 /** Détail d'une priorité : pourquoi, ce qu'il faut savoir, et le bouton pour agir. */
-function ItemSheet({ item, onClose, onAct }: { item: PriorityItem; onClose: () => void; onAct: (def: ActionDef, preset?: Partial<ActionInput>) => void }) {
+export function ItemSheet({ item, onClose, onAct }: { item: PriorityItem; onClose: () => void; onAct: (def: ActionDef, preset?: Partial<ActionInput>) => void }) {
   const def = item.actionCode ? getAction(item.actionCode) : undefined;
   const footer =
     def && item.mine ? (
@@ -212,7 +207,7 @@ function ItemSheet({ item, onClose, onAct }: { item: PriorityItem; onClose: () =
       </Button>
     ) : (
       <Button className="w-full" size="lg" variant="secondary" onClick={() => {
-        navigate('gazette', 'taverne', { replace: true });
+        navigate('taverne', null, { replace: true });
         onClose();
       }}>
         En parler à la Taverne
@@ -252,63 +247,3 @@ function ItemSheet({ item, onClose, onAct }: { item: PriorityItem; onClose: () =
   );
 }
 
-export function PriorityCard() {
-  const data = useData();
-  const now = useNow(60_000);
-  const plan = useMemo(() => priorityPlan(data, now), [data, now]);
-  const [detail, setDetail] = useState<PriorityItem | null>(null);
-  const [overview, setOverview] = useState(false);
-  const [goalsOpen, setGoalsOpen] = useState(false);
-  const [action, setAction] = useState<{ def: ActionDef; preset?: Partial<ActionInput> } | null>(null);
-  const shown = plan.items.slice(0, SHOWN);
-  return (
-    <Card flush>
-      <div className="flex items-baseline justify-between gap-2 px-4 pt-3">
-        <h2 className="font-serif text-lg text-ink">À faire en priorité</h2>
-        <button onClick={() => setOverview(true)} className="min-h-8 shrink-0 text-sm font-semibold text-wood-700">
-          Pourquoi ?
-        </button>
-      </div>
-      <div className="mt-1">
-        <ActProgress plan={plan} />
-        <ActGoalsStrip goals={plan.goals} onOpen={() => setGoalsOpen(true)} />
-      </div>
-      {shown.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-ink-soft">Rien d'urgent : continuez les chantiers en cours. 🌿</p>
-      ) : (
-        <ul className="mt-2 divide-y divide-parchment-200 border-t border-parchment-200">
-          {shown.map((item) => (
-            <ItemRow key={item.key} item={item} onOpen={() => setDetail(item)} />
-          ))}
-        </ul>
-      )}
-      <button onClick={() => setOverview(true)} className="flex min-h-11 w-full items-center justify-center gap-1 border-t border-parchment-200 text-sm font-semibold text-wood-700 active:bg-parchment-100">
-        Comprendre la progression{plan.items.length > SHOWN ? ` · ${plan.items.length - SHOWN} autres priorités` : ''} ›
-      </button>
-
-      {goalsOpen && <ActGoalsSheet goals={plan.goals} onClose={() => setGoalsOpen(false)} />}
-      {overview && !detail && <ProgressSheet plan={plan} onClose={() => setOverview(false)} onOpen={(item) => setDetail(item)} />}
-      {detail && !action && (
-        <ItemSheet
-          item={detail}
-          onClose={() => setDetail(null)}
-          onAct={(def, preset) => {
-            setOverview(false);
-            setAction({ def, preset });
-          }}
-        />
-      )}
-      {action && (
-        <ActionSheet
-          def={action.def}
-          holderId={null}
-          preset={action.preset}
-          onClose={() => {
-            setAction(null);
-            setDetail(null);
-          }}
-        />
-      )}
-    </Card>
-  );
-}

@@ -72,7 +72,7 @@ export function chronicleView(data: Data): ChronicleView {
   const k = C.WEEK_SCORE;
   const rec = life.records ?? {};
   const records: ChronicleView['records'] = [];
-  if (rec.week_ap) records.push({ icon: '⚡', label: 'PA en une semaine', value: `${rec.week_ap.value} — ${rec.week_ap.name ?? '?'} (semaine ${rec.week_ap.week})` });
+  if (rec.week_ap) records.push({ icon: '⚡', label: 'énergie dépensée en une semaine', value: `${rec.week_ap.value} — ${rec.week_ap.name ?? '?'} (semaine ${rec.week_ap.week})` });
   if (rec.week_helps) records.push({ icon: '🤝', label: 'Coups de main en une semaine', value: `${rec.week_helps.value} — ${rec.week_helps.name ?? '?'} (semaine ${rec.week_helps.week})` });
   if (rec.week_actions) records.push({ icon: '🏘️', label: 'Actions du hameau en une semaine', value: `${rec.week_actions.value} (semaine ${rec.week_actions.week})` });
   return {
@@ -80,7 +80,7 @@ export function chronicleView(data: Data): ChronicleView {
     live,
     myRank: live.find((l) => l.me)?.rank ?? null,
     heroReward: `+${C.WEEK_HERO_XP} XP de métier, moral du hameau +${C.WEEK_HERO_MORALE} %`,
-    scoring: `${k.ap} pts par PA, ${k.action} par action, ${k.mission} par mission du jour, ${k.help} par coup de main (chantier, voisins, visiteur, résident), ${k.duo} par binôme`,
+    scoring: `${k.ap} pts par ⚡, ${k.action} par action, ${k.mission} par mission du jour, ${k.help} par coup de main (chantier, voisins, visiteur, résident), ${k.duo} par binôme`,
     last: last
       ? {
           week: last.week,

@@ -112,7 +112,7 @@ function GamePanel() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{p.display_name}</span>
                   <span className={cx('block text-xs', away ? 'font-semibold text-ember-600' : 'text-ink-soft')}>
-                    {p.last_seen_at ? `vu ${relative(p.last_seen_at, now)}` : 'jamais connecté'} · {p.action_points} PA
+                    {p.last_seen_at ? `vu ${relative(p.last_seen_at, now)}` : 'jamais connecté'} · {p.action_points} ⚡
                   </span>
                 </span>
                 <PlayerFlags p={p} now={now} />

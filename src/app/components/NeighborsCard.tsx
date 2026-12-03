@@ -68,7 +68,7 @@ export function NeighborsCard({ full = false }: { full?: boolean }) {
                 <span className="font-semibold text-ink">
                   {m.done} / {m.steps} coups de main
                 </span>
-                {m.cost && <span className="text-xs text-ink-soft">chacun : 1 PA + {m.cost}</span>}
+                {m.cost && <span className="text-xs text-ink-soft">chacun : 1 ⚡ + {m.cost}</span>}
               </div>
               <div className="h-3 overflow-hidden rounded-full bg-parchment-200" role="progressbar" aria-valuenow={m.pct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-river-600 transition-[width]" style={{ width: `${m.pct}%` }} />
@@ -76,7 +76,7 @@ export function NeighborsCard({ full = false }: { full?: boolean }) {
             </div>
             {m.helpers.length > 0 && <p className="text-xs text-ink-soft">{m.helpers.map((h) => `${h.name} ${h.count}`).join(' · ')}</p>}
             <Button className="w-full" variant="moss" disabled={busy || myAp < 1 || !!m.blocked || data.village.is_defeated} onClick={() => void help()}>
-              {m.blocked ?? (myAp < 1 ? 'Plus de PA aujourd’hui' : 'Donner un coup de main (1 PA)')}
+              {m.blocked ?? (myAp < 1 ? 'Plus d’énergie aujourd’hui' : 'Donner un coup de main (1 ⚡)')}
             </Button>
           </div>
         ) : (

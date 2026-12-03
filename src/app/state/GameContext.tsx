@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { GameApi, GameData } from '../api/types.ts';
 
+/** Événement émis après une action réussie, juste avant le rechargement (retours visuels « +12 🍅 », V6.3). */
+export const PERFORMED_EVENT = 'gaulois:performed';
+
 const SESSION_KEY = 'les-gaulois-session';
 
 export interface Toast {
@@ -153,6 +156,8 @@ export function GameProvider({ api, children }: { api: GameApi; children: ReactN
     async <T,>(fn: () => Promise<T>, success?: string | ((result: T) => string | undefined)) => {
       try {
         const result = await fn();
+        // Retours visuels (V6.3) : GainBurst compare l'état d'avant et d'après le rechargement
+        window.dispatchEvent(new Event(PERFORMED_EVENT));
         const message = typeof success === 'function' ? success(result) : success;
         if (message) toast('success', message);
         await refresh();

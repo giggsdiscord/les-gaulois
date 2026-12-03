@@ -74,7 +74,7 @@ export function actionBlockReason(def: ActionDef, s: ActionSituation): string | 
   if (s.actorBlocked) return s.actorBlocked;
   if (s.viaDelegation && def.delegable === false) return 'Non délégable : seul le titulaire peut la jouer.';
   if (def.sundayOnly && !isSunday(s.now)) return 'Uniquement le dimanche.';
-  if (s.holder.action_points < def.apCost) return s.holder.action_points === 0 ? "Plus de PA aujourd'hui." : `Il faut ${def.apCost} PA.`;
+  if (s.holder.action_points < def.apCost) return s.holder.action_points === 0 ? "Plus d'énergie aujourd'hui." : `Il faut ${def.apCost} ⚡.`;
   if (s.holder.status === 'forced_labor' && !def.physical && def.apCost > 0) return 'Travaux forcés : tâches physiques seulement.';
   // Droit de regard d'Ely sur la forêt (V4.9)
   if (s.forestBanned && (def.code === 'cut_wood' || def.code === 'forest_ban')) return 'Coupes interdites par Ely jusqu\'à lundi.';
@@ -105,10 +105,10 @@ export function actionBlockReason(def: ActionDef, s: ActionSituation): string | 
 /** Explications en clair des verrous, pour le titulaire du poste. */
 export function lockNotes(def: ActionDef, holderRole: string): string[] {
   const notes: string[] = [];
-  if (def.apCost === 0) notes.push('Gratuite : ne coûte aucun PA.');
+  if (def.apCost === 0) notes.push('Gratuite : ne coûte aucune énergie.');
   if (def.sundayOnly) notes.push('Se joue uniquement le dimanche.');
   if (def.requiresPlu && holderRole !== 'civil_eng') {
-    notes.push("Ouvrage sans permis : il faut l'accord PLU de Tiphaine. Vos PA sont dépensés tout de suite, l'action s'exécute dès son accord.");
+    notes.push("Ouvrage sans permis : il faut l'accord PLU de Tiphaine. Votre énergie est dépensée tout de suite, l'action s'exécute dès son accord.");
   }
   if (def.cost) {
     notes.push(

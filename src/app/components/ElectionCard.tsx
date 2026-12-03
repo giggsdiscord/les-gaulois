@@ -97,7 +97,7 @@ export function ElectionCard({ mode = 'compact' }: { mode?: Mode }) {
         disabled={busy || programLen < C.ELECTION_PROGRAM_MIN || myAp < 1}
         onClick={() => void run({ action_code: 'run_for_office', params: { program } }, 'Candidature déposée.').then((ok) => ok && setProgram(''))}
       >
-        {myAp < 1 ? 'Plus de PA aujourd\'hui' : programLen < C.ELECTION_PROGRAM_MIN ? `Programme : ${programLen}/${C.ELECTION_PROGRAM_MIN} caractères min.` : 'Déposer ma candidature (1 PA)'}
+        {myAp < 1 ? 'Plus d’énergie aujourd’hui' : programLen < C.ELECTION_PROGRAM_MIN ? `Programme : ${programLen}/${C.ELECTION_PROGRAM_MIN} caractères min.` : 'Déposer ma candidature (1 ⚡)'}
       </Button>
     </div>
   );
@@ -111,7 +111,7 @@ export function ElectionCard({ mode = 'compact' }: { mode?: Mode }) {
         disabled={busy || speechLen < C.ELECTION_SPEECH_MIN || myAp < 1}
         onClick={() => void run({ action_code: 'campaign_speech', params: { text: speech } }, 'Intervention publiée.').then((ok) => ok && setSpeech(''))}
       >
-        {myAp < 1 ? 'Plus de PA aujourd\'hui' : 'Prendre la parole (1 PA)'}
+        {myAp < 1 ? 'Plus d’énergie aujourd’hui' : 'Prendre la parole (1 ⚡)'}
       </Button>
     </div>
   );

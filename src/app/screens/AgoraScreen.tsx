@@ -1,23 +1,20 @@
-/** Écran 3 — L'Agora, Bureau de l'Immigration, Tribunal Public, Constitution & duels. */
+/** Onglet Agora (V6.3 : la politique seulement) — scrutins et élections, Bureau de l'Immigration, Tribunal Public, Constitution (Acte III) & duels. */
 import { useMemo, useState } from 'react';
-import { constants as C, findWorkPost, nextAgoraSession, type ActionDef } from '../engine.ts';
-import type { MotionKind, Proposal, PublicMigrant } from '../api/types.ts';
+import { nextAgoraSession, type ActionDef } from '../engine.ts';
+import type { MotionKind, Proposal } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
-import { CollectiveCard } from '../components/CollectiveCard.tsx';
 import { ElectionCard } from '../components/ElectionCard.tsx';
-import { NeighborsCard } from '../components/NeighborsCard.tsx';
-import { VisitorCard } from '../components/VisitorCard.tsx';
 import { ProposalCard } from '../components/ProposalCard.tsx';
-import { Badge, Button, Card, Empty, Field, Gauge, Input, ListRow, SectionTitle, Select, Sheet, Tabs, TextArea, cx } from '../components/ui.tsx';
-import { postChoices, residentWorkView, skillLabel, totalsParts } from '../lib/residentWork.ts';
-import { lastStory, residentPersona } from '../lib/residentLife.ts';
+import { Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, Tabs, TextArea } from '../components/ui.tsx';
 import { availableActions, canFight, nextAgoraWeek, playerName, population } from '../lib/game.ts';
 import { countdown, dateTime } from '../lib/format.ts';
 import { CATEGORY_LABEL, DUEL_CONTEXT, DUEL_MODE, MIGRANT_STATUS, PORTFOLIO_LABEL, SENTENCE_LABEL, SPECIALTY_LABEL } from '../lib/labels.ts';
+import { agoraTabOfParam, agoraTabs, type AgoraTab } from '../lib/navigation.ts';
 import { navigate, useRoute } from '../lib/router.ts';
+import { agoraTabOf, unvotedProposals } from '../lib/todo.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
-type Tab = 'initiatives' | 'immigration' | 'tribunal' | 'constitution' | 'duels';
+
 
 function sortProposals(list: Proposal[]): Proposal[] {
   const rank = (p: Proposal) => (p.status === 'open' ? 0 : p.status === 'passed' && !p.executed_at ? 1 : p.status === 'vetoed' ? 2 : 3);
@@ -178,199 +175,10 @@ function Initiatives() {
         </p>
       </Card>
       <ElectionCard mode="full" />
-      <CollectiveCard full />
-      <VisitorCard full />
-      <NeighborsCard full />
       <InitiativeForm />
       {list.length === 0 ? <Empty>Aucun scrutin pour le moment.</Empty> : list.map((p) => <ProposalCard key={p.id} p={p} />)}
       <MotionForm />
     </div>
-  );
-}
-
-/** Travail des résidents (V4.9) : un poste par résident, production de la nuit. */
-function ResidentsAtWork() {
-  const data = useData();
-  const { api, perform, toast } = useGame();
-  const now = useNow(60_000);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const view = useMemo(() => residentWorkView(data, now), [data, now]);
-  const v = data.village;
-  const selected = view.workforce.find((m) => m.id === openId) ?? null;
-  const t = view.tonight;
-  const tonight = totalsParts(t);
-  const last = view.lastNight ? totalsParts(view.lastNight) : [];
-  const story = lastStory(data);
-  const persona = selected ? residentPersona(selected, data.migrants, now) : null;
-
-  async function cheer(m: PublicMigrant) {
-    setBusy(true);
-    const r = await perform(
-      () => api.action({ action_code: 'cheer_resident', target_migrant_id: m.id }),
-      (res) => (res.ok ? res.narrative ?? 'Résident encouragé.' : undefined),
-    );
-    setBusy(false);
-    if (r && !r.ok) toast('error', r.error ?? 'Encouragement refusé.');
-  }
-
-  async function assign(m: PublicMigrant, post: string) {
-    setBusy(true);
-    const r = await perform(
-      () => api.action({ action_code: 'assign_work_post', target_migrant_id: m.id, params: { post } }),
-      (res) => (res.ok ? res.narrative ?? 'Poste mis à jour.' : undefined),
-    );
-    setBusy(false);
-    if (r && !r.ok) toast('error', r.error ?? 'Affectation refusée.');
-    if (r?.ok) setOpenId(null);
-  }
-
-  return (
-    <>
-      <SectionTitle>Résidents au travail ({view.workforce.length})</SectionTitle>
-      {view.workforce.length === 0 ? (
-        <Empty>Aucun résident pour l'instant. Une fois admis, chacun reçoit un poste et produit chaque nuit.</Empty>
-      ) : (
-        <Card flush>
-          <div className="space-y-2 px-4 pt-3 pb-2 text-sm">
-            <div className="flex flex-wrap gap-1.5">
-              <Badge tone="moss">{t.workers} au travail</Badge>
-              {t.idle > 0 && <Badge tone="gold">{t.idle} à l'arrêt</Badge>}
-              {t.unassigned > 0 && <Badge tone="ember">{t.unassigned} sans poste</Badge>}
-            </div>
-            <p className="text-ink-soft">
-              <strong className="text-ink">Cette nuit :</strong> {tonight.length > 0 ? tonight.join(' · ') : 'rien de prévu'}
-            </p>
-            {last.length > 0 && <p className="text-xs text-ink-soft">Nuit dernière : {last.join(' · ')}</p>}
-            {story && (
-              <p data-testid="resident-story" className="rounded-xl bg-parchment-100 px-3 py-2 text-xs leading-snug">
-                📖 <strong>{story.title}</strong> — {story.text}
-              </p>
-            )}
-            {view.ban && <p className="rounded-xl bg-ember-600/10 px-3 py-2 text-xs text-ember-600">🚫 Ely a interdit les coupes jusqu'à lundi : « {view.ban.reason} ». Les bûcherons entretiennent la forêt.</p>}
-          </div>
-          <ul className="divide-y divide-parchment-200 border-t border-parchment-200">
-            {view.workforce.map((m) => {
-              const line = view.lines[m.id];
-              const post = findWorkPost(m.work_post);
-              const p = residentPersona(m, data.migrants, now);
-              return (
-                <li key={m.id}>
-                  <ListRow
-                    icon={post?.icon ?? '💤'}
-                    title={m.full_name}
-                    subtitle={
-                      <>
-                        {SPECIALTY_LABEL[m.specialty_code]} {m.specialty_level}
-                        {post ? ` · ${post.label}` : ''}
-                        {m.status === 'forced_labor' ? ' · travaux forcés' : ''}
-                        <span className="block text-xs">{p.moodIcon} {p.moodLabel} {p.mood} · {p.temper.icon} {p.temper.label}</span>
-                        <span className={cx('block text-xs', line?.working ? 'text-moss-700' : 'text-ember-600')}>{line?.working ? line.note : line?.note ?? 'Sans poste'}</span>
-                      </>
-                    }
-                    aside={!post ? <Badge tone="ember">Sans poste</Badge> : line?.skilled ? <Badge tone="moss">★</Badge> : null}
-                    onClick={() => setOpenId(m.id)}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
-      <Sheet open={selected !== null} onClose={() => setOpenId(null)} title={selected ? selected.full_name : ''}>
-        {selected && (
-          <div className="space-y-3">
-            <p className="text-sm text-ink-soft">
-              {SPECIALTY_LABEL[selected.specialty_code]} niveau {selected.specialty_level} · {selected.origin} · santé {selected.health_pct} %
-              {selected.patron_player_id ? ` · protégé de ${playerName(data.players, selected.patron_player_id)}` : ''}
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {selected.is_naturalized && <Badge tone="moss">Citoyen</Badge>}
-              <Badge tone={selected.status === 'forced_labor' ? 'ember' : 'neutral'}>{MIGRANT_STATUS[selected.status]}</Badge>
-            </div>
-            {persona && (
-              <div data-testid="resident-persona" className="space-y-2 rounded-xl border border-parchment-300 bg-white px-3 py-2.5 text-sm">
-                <p>
-                  <strong>{persona.temper.icon} {persona.temper.label}</strong>
-                  <span className="block text-xs leading-snug text-ink-soft">{persona.temper.summary}</span>
-                </p>
-                <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span>{persona.moodIcon} Humeur : <strong>{persona.moodLabel}</strong> ({persona.mood}/100)</span>
-                    {persona.yieldText && <span className={persona.yieldText.startsWith('+') ? 'text-moss-700' : 'text-ember-600'}>rendement {persona.yieldText}</span>}
-                  </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-parchment-200">
-                    <div className={cx('h-full rounded-full', persona.level === 'happy' ? 'bg-moss-600' : persona.level === 'sulk' ? 'bg-ember-600' : 'bg-gold-500')} style={{ width: `${persona.mood}%` }} />
-                  </div>
-                  {persona.lastDelta !== null && (
-                    <p className="mt-1 text-xs text-ink-soft">
-                      Nuit dernière : {persona.lastDelta > 0 ? '+' : persona.lastDelta < 0 ? '−' : '±'}{Math.abs(persona.lastDelta)}{persona.lastReason ? ` (surtout ${persona.lastReason})` : ''}
-                    </p>
-                  )}
-                </div>
-                {(persona.friend || persona.rival) && (
-                  <p className="text-xs">
-                    {persona.friend && <>🤝 Ami : <strong>{persona.friend}</strong></>}
-                    {persona.friend && persona.rival && ' · '}
-                    {persona.rival && <>⚡ Rival : <strong>{persona.rival}</strong></>}
-                  </p>
-                )}
-                <Button variant="secondary" className="w-full" disabled={busy || persona.cheeredToday || persona.mood >= 100} onClick={() => void cheer(selected)}>
-                  {persona.cheeredToday ? 'Déjà encouragé aujourd’hui' : `Encourager (+${C.CHEER_MOOD} d’humeur, ${C.CHEER_AP} PA)`}
-                </Button>
-              </div>
-            )}
-            {selected.private_employer_id ? (
-              <p className="rounded-xl bg-parchment-100 px-3 py-2 text-sm">
-                Il travaille sur le chantier privé de {playerName(data.players, selected.private_employer_id)} : pour lui donner un poste au hameau, il faut d'abord mettre fin au contrat.
-              </p>
-            ) : (
-              <>
-                <p className="text-sm">Choisissez où il travaillera chaque nuit (gratuit, sans PA). ★ = sa spécialité : il y rend bien plus.</p>
-                <div className="space-y-2">
-                  {postChoices(selected).map((c) => (
-                    <button
-                      key={c.post.code}
-                      type="button"
-                      disabled={busy || c.current}
-                      onClick={() => void assign(selected, c.post.code)}
-                      className={cx(
-                        'flex min-h-14 w-full items-start gap-3 rounded-xl border px-3 py-2.5 text-left',
-                        c.current ? 'border-moss-600 bg-moss-600/10' : 'border-parchment-300 bg-white active:bg-parchment-100',
-                      )}
-                    >
-                      <span className="text-2xl leading-none">{c.post.icon}</span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-1.5 font-semibold">
-                          {c.post.label}
-                          {c.skill > 1 && <Badge tone="moss">★ {skillLabel(c.skill)}</Badge>}
-                          {c.current && <Badge tone="river">poste actuel</Badge>}
-                        </span>
-                        <span className="block text-xs leading-snug text-ink-soft">{c.post.summary}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-                {selected.work_post && (
-                  <Button variant="ghost" className="w-full" disabled={busy} onClick={() => void assign(selected, 'none')}>
-                    Retirer de son poste
-                  </Button>
-                )}
-              </>
-            )}
-            {v.act_number >= 3 && !selected.is_naturalized && (
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => void perform(() => api.submitMotion('naturalization', `Naturalisation de ${selected.full_name}`, 'Résident loyal, intégré au hameau.', { migrant_id: selected.id }), 'Motion de naturalisation déposée.')}
-              >
-                Proposer sa naturalisation
-              </Button>
-            )}
-          </div>
-        )}
-      </Sheet>
-    </>
   );
 }
 
@@ -484,7 +292,7 @@ function Immigration() {
         );
       })}
 
-      <ResidentsAtWork />
+      <p className="text-sm text-ink-soft">Les postes des résidents (potager, forêt, chantier…) se règlent dans l'onglet <button className="font-semibold text-wood-700 underline" onClick={() => navigate('economie')}>Économie</button>.</p>
       {residents.some((m) => m.status !== 'accepted' && m.status !== 'forced_labor') && (
         <Card title="Anciens résidents">
           <ul className="space-y-1 text-sm">
@@ -704,7 +512,7 @@ function Duels() {
                 <Button onClick={() => navigate('duel', d.id)}>{mine ? (d.mode === 'target' ? 'Jouer mon épreuve' : "Entrer dans l'arène") : 'Regarder'}</Button>
                 {d.context === 'putsch' && canRepress && (
                   <Button variant="danger" onClick={() => void perform(() => api.repressPutsch(d.id), 'Putsch réprimé.')}>
-                    Réprimer le putsch (1 PA)
+                    Réprimer le putsch (1 ⚡)
                   </Button>
                 )}
               </div>
@@ -724,7 +532,7 @@ function Duels() {
               ))}
             </Select>
           </Field>
-          <Field label="Épreuve" hint={mode === 'carlage' && !fit ? 'Vous ne remplissez pas les conditions des 3 PA : Carlage interdit.' : undefined}>
+          <Field label="Épreuve" hint={mode === 'carlage' && !fit ? 'Vous ne remplissez pas les conditions des 3 ⚡ : Carlage interdit.' : undefined}>
             <Select value={mode} onChange={(e) => setMode(e.target.value as 'carlage' | 'target')}>
               <option value="target">{DUEL_MODE.target}</option>
               <option value="carlage">{DUEL_MODE.carlage}</option>
@@ -754,33 +562,41 @@ function Duels() {
   );
 }
 
-const TABS: readonly Tab[] = ['initiatives', 'immigration', 'tribunal', 'constitution', 'duels'];
-
 export function AgoraScreen() {
   const data = useData();
   const route = useRoute();
+  const now = useNow(60_000);
   // Sous-onglet dans l'adresse (#/agora/duels) : liens de l'accueil et des notifications (V4.4)
-  const tab: Tab = TABS.includes(route.param as Tab) ? (route.param as Tab) : 'initiatives';
-  const setTab = (t: Tab) => navigate('agora', t === 'initiatives' ? null : t, { replace: true });
-  const openCount = (kinds: string[] | null) => data.proposals.filter((p) => p.status === 'open' && (kinds ? kinds.includes(p.kind) : !['tribunal', 'migrant_admission', 'constitution_article'].includes(p.kind))).length;
+  const tab = agoraTabOfParam(route.param);
+  const setTab = (t: AgoraTab) => navigate('agora', t === 'votes' ? null : t, { replace: true });
+  // Pastilles : seulement ce qui attend votre vote ou votre présence (V6.3)
+  const mine = unvotedProposals(data, now);
+  const unvoted = (t: string | undefined) => mine.filter((p) => agoraTabOf(p.kind) === t).length;
+  const myDuels = data.duels.filter((d) => d.status === 'active' && (d.player_a_id === data.me.id || d.player_b_id === data.me.id)).length;
+  const tabs = agoraTabs(data.village.act_number, {
+    votes: unvoted(undefined),
+    immigration: unvoted('immigration'),
+    tribunal: unvoted('tribunal'),
+    constitution: unvoted('constitution'),
+    duels: myDuels,
+  });
+  const current = tabs.find((t) => t.id === tab)!;
   return (
     <div>
-      <Tabs<Tab>
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: 'initiatives', label: 'Initiatives', badge: openCount(null) },
-          { id: 'immigration', label: 'Immigration', badge: data.migrants.filter((m) => m.status === 'candidate').length },
-          { id: 'tribunal', label: 'Tribunal', badge: openCount(['tribunal']) },
-          { id: 'constitution', label: 'Constitution' },
-          { id: 'duels', label: 'Duels', badge: data.duels.filter((d) => d.status === 'active').length },
-        ]}
-      />
-      {tab === 'initiatives' && <Initiatives />}
-      {tab === 'immigration' && <Immigration />}
-      {tab === 'tribunal' && <Tribunal />}
-      {tab === 'constitution' && <Constitution />}
-      {tab === 'duels' && <Duels />}
+      <Tabs<AgoraTab> value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, badge: t.badge }))} />
+      {current.locked ? (
+        <Empty>
+          {current.unlock} ({current.id === 'constitution' ? 'à 85 % d’autonomie' : 'plus tard'}). Autonomie actuelle : {Math.round(data.village.autonomy_pct)} %.
+        </Empty>
+      ) : (
+        <>
+          {tab === 'votes' && <Initiatives />}
+          {tab === 'immigration' && <Immigration />}
+          {tab === 'tribunal' && <Tribunal />}
+          {tab === 'constitution' && <Constitution />}
+          {tab === 'duels' && <Duels />}
+        </>
+      )}
     </div>
   );
 }

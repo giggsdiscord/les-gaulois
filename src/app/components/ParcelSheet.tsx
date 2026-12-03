@@ -36,7 +36,7 @@ export function ParcelSheet({ parcelId, onClose }: { parcelId: string; onClose: 
           {parcel.river && <Badge tone="neutral">🌊 Bord de rivière</Badge>}
         </div>
         <p className="text-sm text-ink-soft">
-          Choisissez ce que le hameau bâtit ici : la caisse paie le plan (1 PA), puis le chantier avance par « Rénover / construire » (300 €, 5 pierres, 5 bois par séance, accord PLU de Tiphaine). Un seul bâtiment de chaque sorte, deux projets à la fois.
+          Choisissez ce que le hameau bâtit ici : la caisse paie le plan (1 ⚡), puis le chantier avance par « Rénover / construire » (300 €, 5 pierres, 5 bois par séance, accord PLU de Tiphaine). Un seul bâtiment de chaque sorte, deux projets à la fois.
         </p>
         <Card flush className="divide-y divide-parchment-200">
           {choices.map(({ type, blocker, needsBudget }) => {
@@ -67,7 +67,7 @@ export function ParcelSheet({ parcelId, onClose }: { parcelId: string; onClose: 
                       <p className="text-sm font-semibold text-ember-700">{blocker}</p>
                     ) : (
                       <Button className="w-full" disabled={busy} onClick={() => void plan(type.id)}>
-                        Poser le plan ici — 1 PA · {type.price_eur} €
+                        Poser le plan ici — 1 ⚡ · {type.price_eur} €
                       </Button>
                     )}
                   </div>

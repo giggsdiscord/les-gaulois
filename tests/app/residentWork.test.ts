@@ -57,7 +57,7 @@ describe('Travail des résidents (interface)', () => {
     expect(view.tonight.unassigned).toBe(1);
     const plan = priorityPlan(data, now);
     const item = plan.items.find((i) => i.key === 'residents_idle');
-    expect(item?.route).toEqual({ name: 'agora', param: 'immigration' });
+    expect(item?.route).toEqual({ name: 'economie' });
     // Les rations des résidents au potager apparaissent dans les Réserves
     const food = reserveReport(data, now).find((l) => l.key === 'food')!;
     expect(food.sources.some((s) => s.actionCode === 'assign_work_post')).toBe(true);

@@ -235,7 +235,7 @@ export function nextStepFor(s: Structure, data: StepData): NextStep {
   switch (s.kind) {
     case 'generator':
       return s.status === 'operational' || v.energy_tier >= 2
-        ? step('Le groupe tourne au gasoil : surveiller la réserve (Trésor → Réserves).', null)
+        ? step('Le groupe tourne au gasoil : surveiller la réserve (Aujourd’hui → Réserves).', null)
         : step('Installer le groupe électrogène : 2 800 €, première source d\'électricité du hameau.', 'install_generator');
     case 'power_line':
       if (v.energy_tier >= 3) return step('Ligne en service : le hameau est sur le réseau.', null);

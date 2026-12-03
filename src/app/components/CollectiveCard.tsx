@@ -87,10 +87,10 @@ export function CollectiveCard({ full = false }: { full?: boolean }) {
                 disabled={busy || myAp < 1 || data.village.is_defeated}
                 onClick={() => void run({ action_code: 'contribute_collective' }, 'Contribution enregistrée.')}
               >
-                {myAp < 1 ? 'Plus de PA aujourd\'hui' : `Y mettre 1 PA (+${view.myPoints} point${view.myPoints > 1 ? 's' : ''})`}
+                {myAp < 1 ? 'Plus d’énergie aujourd’hui' : `Y mettre 1 ⚡ (+${view.myPoints} point${view.myPoints > 1 ? 's' : ''})`}
               </Button>
             )}
-            {view.myPoints > 1 && !view.done && <p className="-mt-1 text-xs text-moss-700">C'est votre métier : chaque PA compte double.</p>}
+            {view.myPoints > 1 && !view.done && <p className="-mt-1 text-xs text-moss-700">C'est votre métier : chaque ⚡ compte double.</p>}
           </>
         ) : (
           <p className="text-sm text-ink-soft">{view.status}</p>

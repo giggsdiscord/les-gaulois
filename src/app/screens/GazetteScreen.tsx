@@ -1,9 +1,9 @@
-/** Écran 5 — La Gazette (édition quotidienne du Maître du Jeu) et La Taverne (chat en temps réel). */
+/** La Taverne (onglet principal du chat, V6.3) et la Gazette (édition quotidienne du Maître du Jeu, #/gazette). */
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { GazetteEdition, TavernMessage } from '../api/types.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import { useUnread } from '../state/UnreadContext.tsx';
-import { Avatar, Badge, Button, Card, Empty, SectionTitle, Segmented, Tabs, TextArea, cx } from '../components/ui.tsx';
+import { Avatar, Badge, Button, Card, Empty, Fold, SectionTitle, Segmented, TextArea, cx } from '../components/ui.tsx';
 import { ElectionCard } from '../components/ElectionCard.tsx';
 import { TimelineCard, WeekReviewCard } from '../components/ChronicleCard.tsx';
 import { isMajorEvent, splitPublicEvents } from '../lib/events.ts';
@@ -11,11 +11,10 @@ import { dateLong, relative, timeShort } from '../lib/format.ts';
 import { CHANNEL_LABEL } from '../lib/labels.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
-type Tab = 'gazette' | 'taverne';
 
-/** Liens des notifications : #/gazette/taverne, #/gazette/agora, #/gazette/chuchotements (V4.3). */
-const CHANNEL_OF_PARAM: Record<string, TavernMessage['channel']> = { taverne: 'village_square', agora: 'agora_hall', chuchotements: 'whisper' };
-const PARAM_OF_CHANNEL: Record<TavernMessage['channel'], string> = { village_square: 'taverne', agora_hall: 'agora', whisper: 'chuchotements' };
+/** Canal dans l'adresse (V6.3) : #/taverne (place du village), #/taverne/agora, #/taverne/chuchotements ; les anciens liens #/gazette/… sont redirigés. */
+const CHANNEL_OF_PARAM: Record<string, TavernMessage['channel']> = { agora: 'agora_hall', chuchotements: 'whisper' };
+const PARAM_OF_CHANNEL: Record<TavernMessage['channel'], string | null> = { village_square: null, agora_hall: 'agora', whisper: 'chuchotements' };
 
 function Dot({ n }: { n: number }) {
   return n > 0 ? <span className="ml-1.5 inline-block min-w-4 rounded-full bg-ember-600 px-1 text-center text-[10px] leading-4 text-white">{n}</span> : null;
@@ -112,7 +111,6 @@ function Gazette() {
   return (
     <div className="space-y-4">
       {latest ? <Edition e={latest} latest /> : <Empty>La première édition paraîtra cette nuit.</Empty>}
-      <WeekReviewCard />
       <TimelineCard />
       <Card title="Le monde réel autour du hameau">
         <p className="text-sm">
@@ -176,7 +174,7 @@ function Tavern({ initialChannel }: { initialChannel: TavernMessage['channel'] }
   const [channel, setChannelState] = useState<TavernMessage['channel']>(initialChannel);
   const setChannel = (c: TavernMessage['channel']) => {
     setChannelState(c);
-    navigate('gazette', PARAM_OF_CHANNEL[c], { replace: true });
+    navigate('taverne', PARAM_OF_CHANNEL[c], { replace: true });
   };
   useEffect(() => setChannelState(initialChannel), [initialChannel]);
   const [messages, setMessages] = useState<TavernMessage[]>([]);
@@ -321,29 +319,52 @@ function Tavern({ initialChannel }: { initialChannel: TavernMessage['channel'] }
   );
 }
 
+/** Écran de lecture de la Gazette (#/gazette) : ouvert depuis l'épingle de la Taverne ou la notification du matin. */
 export function GazetteScreen() {
-  const route = useRoute();
+  return (
+    <div className="space-y-3">
+      <Button variant="ghost" size="sm" onClick={() => navigate('taverne')}>
+        ‹ Retour à la Taverne
+      </Button>
+      <Gazette />
+    </div>
+  );
+}
+
+/** Épingles en tête de la Taverne : la Gazette du jour et le bilan de la semaine (V6.3). */
+function Pinned() {
+  const data = useData();
   const { counts } = useUnread();
+  const latest = data.gazette[0];
+  return (
+    <div className="mb-3 space-y-2">
+      <button onClick={() => navigate('gazette')} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-gold-500/40 bg-gold-100 px-4 py-2 text-left active:brightness-95">
+        <span className="text-xl" aria-hidden="true">
+          📌
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs font-bold uppercase tracking-wide text-ink-soft">La Gazette du jour{counts?.gazette ? ' · nouvelle' : ''}</span>
+          <span className="block truncate font-serif text-base leading-snug text-ink">{latest ? latest.headline : 'La première édition paraîtra cette nuit.'}</span>
+        </span>
+        <span className="shrink-0 text-lg text-wood-500" aria-hidden="true">
+          ›
+        </span>
+      </button>
+      <Fold id="tavern-week" emoji="🏆" title="Bilan de la semaine" summary="Classement en cours, habitant de la semaine, records">
+        <WeekReviewCard />
+      </Fold>
+    </div>
+  );
+}
+
+/** Onglet Taverne (V6.3) : le chat en onglet principal, Gazette et bilan épinglés en tête. */
+export function TavernScreen() {
+  const route = useRoute();
   const linked = route.param ? CHANNEL_OF_PARAM[route.param] : undefined;
-  const [tab, setTab] = useState<Tab>(linked ? 'taverne' : 'gazette');
-  useEffect(() => {
-    if (linked) setTab('taverne');
-  }, [linked, route.param]);
-  const tavernUnread = counts ? counts.village_square + counts.agora_hall + counts.whisper : 0;
   return (
     <div>
-      <Tabs<Tab>
-        value={tab}
-        onChange={(t) => {
-          setTab(t);
-          navigate('gazette', t === 'taverne' ? PARAM_OF_CHANNEL[linked ?? 'village_square'] : null, { replace: true });
-        }}
-        tabs={[
-          { id: 'gazette', label: 'La Gazette', badge: tab === 'gazette' ? 0 : counts?.gazette ?? 0 },
-          { id: 'taverne', label: 'La Taverne', badge: tab === 'taverne' ? 0 : tavernUnread },
-        ]}
-      />
-      {tab === 'gazette' ? <Gazette /> : <Tavern initialChannel={linked ?? 'village_square'} />}
+      <Pinned />
+      <Tavern initialChannel={linked ?? 'village_square'} />
     </div>
   );
 }

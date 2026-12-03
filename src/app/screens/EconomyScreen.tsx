@@ -1,165 +1,113 @@
-/** Écran 4 — Trésorerie, réserves, catalogue fournisseurs et registres comptables. */
+/**
+ * Onglet Économie (V6.3) : tout ce qui rapporte au même endroit — caisse, marché d'Organyà,
+ * installations automatiques, commandes et services, résidents au travail, fonds souverain.
+ * Sections repliées par défaut. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
+ * le menu du compte (#/compte/fournisseurs, #/compte/registre).
+ */
 import { useMemo, useState } from 'react';
-import { CATALOG, constants, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
+import { CATALOG, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { FundCard } from '../components/FundCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
-import { Badge, Button, Card, Empty, Gauge, SectionTitle, Sheet, Stat, Tabs, cx } from '../components/ui.tsx';
+import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
+import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from '../components/ui.tsx';
 import { eur, num, dateTime } from '../lib/format.ts';
-import { ACCOUNT_LABEL, ACT_LABEL, ENERGY_LABEL } from '../lib/labels.ts';
+import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
 import { fundView } from '../lib/funds.ts';
-import { reserveReport, type ReserveLine, type ReserveSource } from '../lib/reserves.ts';
+import { incomeView } from '../lib/income.ts';
+import { marketBoard, unitLabel } from '../lib/market.ts';
+import { residentWorkView } from '../lib/residentWork.ts';
 import { useData, useNow } from '../state/GameContext.tsx';
 
-type Tab = 'finances' | 'fournisseurs' | 'registre';
-
-function AutonomyCard() {
-  const v = useData().village;
-  const { act2, act3 } = constants.ACT_THRESHOLDS;
-  const next = v.act_number === 1 ? act2 : v.act_number === 2 ? act3 : null;
-  return (
-    <Card title={ACT_LABEL[v.act_number]} subtitle={next ? `Prochain acte à ${next} % d'autonomie` : 'Dernier acte atteint'}>
-      <div className="relative mb-1 h-4 overflow-hidden rounded-full bg-parchment-200">
-        <div className="h-full rounded-full bg-gradient-to-r from-wood-500 to-moss-600 transition-all" style={{ width: `${Math.min(100, v.autonomy_pct)}%` }} />
-        {[act2, act3].map((t) => (
-          <span key={t} className="absolute top-0 h-full w-0.5 bg-ink/60" style={{ left: `${t}%` }} />
-        ))}
-      </div>
-      <div className="flex justify-between text-xs text-ink-soft">
-        <span>0 %</span>
-        <span className="font-semibold text-ink">Autonomie {Math.round(v.autonomy_pct)} %</span>
-        <span>100 %</span>
-      </div>
-      <p className="mt-2 text-xs text-ink-soft">
-        Énergie : {ENERGY_LABEL[v.energy_tier]} (palier {v.energy_tier}/5){v.dam_progress_pct > 0 ? ` · barrage ${Math.round(v.dam_progress_pct)} %` : ''}.
-      </p>
-    </Card>
-  );
-}
-
-/** Détail d'une réserve : d'où elle vient, où elle part, combien de temps elle tient, comment en avoir. */
-function ReserveSheet({ line, onClose, onAct }: { line: ReserveLine; onClose: () => void; onAct: (source: ReserveSource) => void }) {
-  return (
-    <Sheet open onClose={onClose} title={`${line.emoji} ${line.label} : ${line.display}`}>
-      <div className="space-y-4 pb-4 text-sm leading-relaxed text-ink">
-        <div>
-          <h3 className="font-semibold">Chaque jour</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-soft">
-            {line.daily.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="font-semibold">À quoi ça sert</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-soft">
-            {line.uses.map((d) => (
-              <li key={d}>{d}</li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <h3 className="font-semibold">Comment s'en procurer</h3>
-          <ul className="mt-1 space-y-2">
-            {line.sources.map((src) => (
-              <li key={src.label} className="rounded-xl bg-parchment-100 px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold leading-snug">{src.label}</p>
-                    <p className="text-ink-soft">{src.detail}</p>
-                    <p className="text-xs text-ink-soft">{src.mine ? 'Vous pouvez le faire' : `Qui : ${src.who}`}</p>
-                  </div>
-                  {src.actionCode && src.mine && (
-                    <Button size="sm" className="shrink-0" onClick={() => onAct(src)}>
-                      {src.actionCode === 'buy_supplies' ? 'Commander' : 'Faire'}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </Sheet>
-  );
-}
-
-/** « Réserves du hameau » : quantité, rythme de consommation, et le détail en un appui (V4.6). */
-function ReservesCard() {
+/** Marché d'Organyà : un lot par produit au prix du jour, « Vendre » ouvre l'action pré-remplie. */
+function MarketCard() {
   const data = useData();
   const now = useNow(60_000);
-  const lines = useMemo(() => reserveReport(data, now), [data, now]);
-  const [open, setOpen] = useState<ReserveLine | null>(null);
-  const [action, setAction] = useState<ReserveSource | null>(null);
-  const def = action?.actionCode ? getAction(action.actionCode) : undefined;
+  const board = useMemo(() => marketBoard(data.village, now), [data.village, now]);
+  const [item, setItem] = useState<string | null>(null);
+  const def = getAction('market_sale');
   return (
-    <Card title="Réserves du hameau" subtitle="Touchez une réserve : rythme, durée, comment en avoir.">
-      <div className="grid grid-cols-3 gap-2">
-        {lines.map((l) => (
-          <button
-            key={l.key}
-            onClick={() => setOpen(l)}
-            className={cx('rounded-xl px-1.5 py-2 text-center active:brightness-95', l.low ? 'bg-ember-100' : 'bg-parchment-100')}
-          >
-            <p className="text-lg leading-none">{l.emoji}</p>
-            <p className="mt-1 font-semibold tabular-nums">{l.display}</p>
-            <p className="text-[11px] text-ink-soft">{l.label}</p>
-            <p className={cx('mt-0.5 text-[10px] leading-tight', l.perDay !== null && l.perDay < 0 ? 'text-ember-700' : 'text-ink-soft')}>{l.rate}</p>
-            {l.daysLeft !== null && l.key !== 'tools' && <p className="text-[10px] font-semibold leading-tight text-ink">≈ {l.daysLeft} j</p>}
-          </button>
+    <div className="space-y-2">
+      <p className="text-sm text-ink-soft">
+        Vendez les surplus du hameau : un lot à la fois, au prix du jour{board.saturday ? ' — c’est samedi, jour de marché : +30 % !' : ' (samedi : +30 %)'}. Le marché sature au fil de la semaine.
+      </p>
+      <ul className="divide-y divide-parchment-200 rounded-xl border border-parchment-200 bg-white">
+        {board.rows.map((r) => (
+          <li key={r.item.id} className="flex items-center gap-3 px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-snug">{r.item.label}</p>
+              <p className="text-xs text-ink-soft">
+                {num(Math.floor(r.stock))} {unitLabel(r.item.unit, Math.floor(r.stock))} en réserve · lot de {r.item.lot} = <strong className="text-ink">{eur(r.lotPrice)}</strong>
+              </p>
+              {r.blocked && <p className="text-xs text-ember-700">{r.blocked}</p>}
+            </div>
+            <Button size="sm" disabled={!def || r.blocked !== null} onClick={() => setItem(r.item.id)}>
+              Vendre
+            </Button>
+          </li>
         ))}
-      </div>
-      {open && !action && <ReserveSheet line={open} onClose={() => setOpen(null)} onAct={(src) => setAction(src)} />}
-      {action && def && (
-        <ActionSheet
-          def={def}
-          holderId={null}
-          preset={action.preset}
-          onClose={() => {
-            setAction(null);
-            setOpen(null);
-          }}
-        />
-      )}
-    </Card>
+      </ul>
+      {item && def && <ActionSheet def={def} holderId={null} preset={{ catalog_item_id: item, quantity: 1 }} onClose={() => setItem(null)} />}
+    </div>
   );
 }
 
-function Finances() {
+export function EconomyScreen() {
   const data = useData();
   const v = data.village;
   const now = useNow(60_000);
   const fund = fundView(v, now);
+  const work = useMemo(() => residentWorkView(data, now), [data, now]);
+  const income = useMemo(() => incomeView(data, now), [data, now]);
+  const board = useMemo(() => marketBoard(v, now), [v, now]);
+  const idle = work.tonight.unassigned;
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-2">
         <Stat label="Caisse commune" value={eur(v.treasury_eur)} tone={v.treasury_eur < 0 ? 'ember' : 'moss'} />
         <Stat label="Dette foncière" value={eur(v.land_debt_eur)} sub={v.missed_loan_payments > 0 ? `${v.missed_loan_payments} échéance(s) manquée(s)` : 'échéances à jour'} tone={v.missed_loan_payments > 0 ? 'ember' : undefined} />
         <Stat label="Fonds souverain" value={eur(fund.total)} sub={fund.invested > 0 ? `dont ${eur(fund.invested)} en ETF` : undefined} />
-        <Stat label="Réserves crypto" value={eur(v.crypto_reserves_eur)} sub={v.crypto_mining_active ? 'minage actif' : 'minage à l\'arrêt'} />
+        <Stat label="Vos économies" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
       </div>
       {v.collectivization_active && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
-      <AutonomyCard />
-      <ReservesCard />
-      <IncomeCard />
-      <FundCard />
-      <Card title="Indicateurs économiques">
-        <div className="grid gap-3 sm:grid-cols-2">
+      <Fold id="eco-market" emoji="🧺" title="Marché d'Organyà" summary={board.bestLot ? `Meilleur lot du jour : ${board.bestLot.item.label}, ${eur(board.bestLot.lotPrice)}` : 'Rien à vendre pour l’instant'}>
+        <MarketCard />
+      </Fold>
+      <Fold id="eco-income" emoji="⚙️" title="Installations, commandes & services" summary={`Cette nuit ≈ ${eur(income.tonightEur)} · charges lundi ${eur(income.weeklyEur)}`}
+        badge={income.chargesAtRisk ? <Badge tone="ember">!</Badge> : undefined}
+      >
+        <IncomeCard />
+      </Fold>
+      <Fold
+        id="eco-residents"
+        emoji="🧑‍🌾"
+        title="Résidents au travail"
+        summary={work.workforce.length === 0 ? 'Aucun résident pour l’instant' : `${work.tonight.workers} au travail${idle ? ` · ${idle} sans poste` : ''}`}
+        badge={idle > 0 ? <Badge tone="ember">{idle}</Badge> : undefined}
+      >
+        <ResidentsAtWork />
+      </Fold>
+      <Fold id="eco-fund" emoji="📈" title="Fonds souverain" summary={fund.invested > 0 ? `${eur(fund.invested)} placés en ETF` : `${eur(fund.total)} en liquidités`}>
+        <FundCard />
+      </Fold>
+      <Fold id="eco-indicators" emoji="📊" title="Indicateurs économiques" summary={`Productivité ${Math.round(v.productivity_modifier_pct)} % · crypto ${eur(v.crypto_reserves_eur)}`}>
+        <div className="grid gap-3">
           <Gauge label="Productivité" value={Math.round(v.productivity_modifier_pct)} good="neutral" max={150} />
           <Gauge label="Pression administrative" value={Math.round(v.admin_pressure_pct)} good="low" />
           <Gauge label="Notoriété internationale" value={Math.round(v.international_notoriety_pct)} />
           <Gauge label="Espagnol courant" value={Math.round(v.spanish_fluency_pct)} />
         </div>
-        <p className="mt-3 text-xs text-ink-soft">
-          Franchise Carlage : {eur(v.carlage_injury_fee_eur)} par blessure · Gîte {v.gite_open ? 'ouvert' : 'fermé'} · {v.rationing_active ? 'Rationnement en vigueur' : 'Pas de rationnement'}
+        <p className="text-xs text-ink-soft">
+          Réserves crypto {eur(v.crypto_reserves_eur)} ({v.crypto_mining_active ? 'minage actif' : 'minage à l’arrêt'}) · Franchise Carlage : {eur(v.carlage_injury_fee_eur)} par blessure · Gîte {v.gite_open ? 'ouvert' : 'fermé'} ·{' '}
+          {v.rationing_active ? 'Rationnement en vigueur' : 'Pas de rationnement'}
         </p>
-      </Card>
+      </Fold>
     </div>
   );
 }
 
-function Suppliers() {
+export function Suppliers() {
   const data = useData();
   const [item, setItem] = useState<CatalogItem | null>(null);
   const def = getAction('buy_supplies');
@@ -184,7 +132,7 @@ function Suppliers() {
           </ul>
         </Card>
       )}
-      <p className="text-sm text-ink-soft">Toute commande coûte 1 PA. Au-delà de 500 €, elle attend la validation du Trésorier.</p>
+      <p className="text-sm text-ink-soft">Toute commande coûte 1 ⚡. Au-delà de 500 €, elle attend la validation du Trésorier.</p>
       {groups.map(([supplier, items]) => (
         <section key={supplier}>
           <SectionTitle>{supplier}</SectionTitle>
@@ -228,7 +176,7 @@ function Suppliers() {
   );
 }
 
-function Ledger() {
+export function Ledger() {
   const data = useData();
   const [account, setAccount] = useState<string>('all');
   const accounts = useMemo(() => ['all', ...new Set(data.ledger.map((l) => l.account))], [data.ledger]);
@@ -292,22 +240,3 @@ function Ledger() {
   );
 }
 
-export function TreasuryScreen() {
-  const [tab, setTab] = useState<Tab>('finances');
-  return (
-    <div>
-      <Tabs<Tab>
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: 'finances', label: 'Finances' },
-          { id: 'fournisseurs', label: 'Fournisseurs' },
-          { id: 'registre', label: 'Registres' },
-        ]}
-      />
-      {tab === 'finances' && <Finances />}
-      {tab === 'fournisseurs' && <Suppliers />}
-      {tab === 'registre' && <Ledger />}
-    </div>
-  );
-}

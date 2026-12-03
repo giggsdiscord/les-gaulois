@@ -59,7 +59,7 @@ export function TemptationModal() {
       <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ember-600">{TEMPTATION_CATEGORY[pending.category]}</p>
       <p className="mb-4 font-serif text-lg leading-relaxed text-ink">{pending.prompt_text}</p>
       <p className="mb-5 text-sm text-ink-soft">
-        Céder : +20 % de moral tout de suite, −2 PA demain, et un scandale dans La Gazette si vous ne vous confessez pas à Brunel. Expire dans {countdown(pending.expires_at, now)}.
+        Céder : +20 % de moral tout de suite, −2 ⚡ demain, et un scandale dans La Gazette si vous ne vous confessez pas à Brunel. Expire dans {countdown(pending.expires_at, now)}.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <Button variant="danger" onClick={() => void answer(true)}>

@@ -102,7 +102,7 @@ export function IncomeCard() {
         </section>
 
         <section aria-label="Services payants" className="border-t border-parchment-200 pt-3">
-          <h3 className="mb-2 text-sm font-semibold text-ink">Services payants <span className="font-normal text-ink-soft">(1 PA, payé comptant)</span></h3>
+          <h3 className="mb-2 text-sm font-semibold text-ink">Services payants <span className="font-normal text-ink-soft">(1 ⚡, payé comptant)</span></h3>
           <ul className="space-y-2">
             {view.services.map((sv) => (
               <li key={sv.def.id} data-service={sv.def.id} className="flex items-center gap-2">
@@ -159,7 +159,7 @@ function InstallRow({ i, busy, myAp, onSetup, onStop }: { i: InstallView; busy: 
       </div>
       {i.state !== 'on' ? (
         <Button className="mt-2 w-full" size="sm" variant={i.state === 'paused' ? 'primary' : 'secondary'} disabled={busy || myAp < 1 || !!i.blocked} onClick={onSetup}>
-          {i.state === 'paused' ? `Relancer (${eur(i.cost)}, 1 PA)` : `Installer (${eur(i.cost)}, 1 PA)`}
+          {i.state === 'paused' ? `Relancer (${eur(i.cost)}, 1 ⚡)` : `Installer (${eur(i.cost)}, 1 ⚡)`}
         </Button>
       ) : (
         <ConfirmButton className="mt-2 w-full" size="sm" variant="ghost" disabled={busy} onConfirm={onStop} confirmLabel="Confirmer l’arrêt">

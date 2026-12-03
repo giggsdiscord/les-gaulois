@@ -20,7 +20,7 @@ const LANDSCAPE = ['forest', 'river', 'square', 'track'];
 export function LockBadges({ def, ap = true }: { def: ActionDef; ap?: boolean }) {
   return (
     <span className="flex flex-wrap gap-1">
-      {ap && <Badge tone="wood">{def.apCost === 0 ? 'Gratuit' : `${def.apCost} PA`}</Badge>}
+      {ap && <Badge tone="wood">{def.apCost === 0 ? 'Gratuit' : `${def.apCost} ⚡`}</Badge>}
       {def.requiresPlu && <Badge tone="river">Accord PLU</Badge>}
       {def.cost && <Badge tone="gold">Caisse</Badge>}
       {def.ecoSensitive && <Badge tone="moss">🐸 Veto éco.</Badge>}
@@ -34,7 +34,7 @@ export function LockBadges({ def, ap = true }: { def: ActionDef; ap?: boolean })
 export function ApPill({ cost, dim }: { cost: number; dim?: boolean }) {
   return (
     <span className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums', dim ? 'bg-parchment-200 text-ink-soft' : cost === 0 ? 'bg-moss-100 text-moss-700' : 'bg-gold-100 text-wood-700')}>
-      {cost === 0 ? 'Gratuit' : `${cost} PA`}
+      {cost === 0 ? 'Gratuit' : `${cost} ⚡`}
     </span>
   );
 }
@@ -233,7 +233,7 @@ export function ActionSheet({
           <div className={cx('grid gap-2', canAgain && 'grid-cols-2')}>
             {canAgain && (
               <Button variant="secondary" onClick={again}>
-                Refaire ({def.apCost === 0 ? 'gratuit' : `${def.apCost} PA`})
+                Refaire ({def.apCost === 0 ? 'gratuit' : `${def.apCost} ⚡`})
               </Button>
             )}
             <Button onClick={onClose}>Fermer</Button>
@@ -247,7 +247,7 @@ export function ActionSheet({
           <p className="mt-1 font-serif text-lg">{outcome.headline ?? (outcome.pending ? 'En attente de validation' : 'Action réussie')}</p>
           <p className="mt-3 whitespace-pre-line text-left text-[15px] leading-relaxed text-ink">{outcome.text}</p>
           <p className="mt-4 rounded-xl bg-parchment-100 px-3 py-2 text-sm font-semibold tabular-nums">
-            ⚡ {situation.viaDelegation ? `Il reste ${situation.holder.action_points} PA au poste de ${situation.holder.display_name}` : `Il vous reste ${situation.holder.action_points} PA aujourd'hui`}
+            {situation.viaDelegation ? `Il reste ${situation.holder.action_points} ⚡ au poste de ${situation.holder.display_name}` : `Il vous reste ${situation.holder.action_points} ⚡ d'énergie aujourd'hui`}
           </p>
         </div>
       </Sheet>
@@ -275,7 +275,7 @@ export function ActionSheet({
     </>
   );
 
-  const submitLabel = busy ? 'En cours…' : blocked ? blocked : `Agir (${def.apCost === 0 ? 'gratuit' : `${def.apCost} PA`})`;
+  const submitLabel = busy ? 'En cours…' : blocked ? blocked : `Agir (${def.apCost === 0 ? 'gratuit' : `${def.apCost} ⚡`})`;
 
   return (
     <Sheet
@@ -295,7 +295,7 @@ export function ActionSheet({
       {blocked && <p className="mb-3 rounded-xl bg-ember-100 px-3 py-2 text-sm font-semibold text-ember-600">⛔ {blocked}</p>}
       {situation.viaDelegation && (
         <p className="mb-3 rounded-xl bg-gold-100 px-3 py-2 text-sm">
-          Vous agissez pour le poste de <strong>{situation.holder.display_name}</strong> (ses PA).
+          Vous agissez pour le poste de <strong>{situation.holder.display_name}</strong> (son énergie).
         </p>
       )}
       <div className="space-y-4 pb-4">

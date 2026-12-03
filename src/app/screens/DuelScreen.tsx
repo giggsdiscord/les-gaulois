@@ -524,7 +524,7 @@ function DuelView({ duel, me, onRepress, canRepress }: { duel: DuelRow; me: stri
         </div>
         {canRepress && duel.status === 'active' && (
           <Button variant="danger" className="mt-3 w-full" onClick={onRepress}>
-            Réprimer le putsch (1 PA)
+            Réprimer le putsch (1 ⚡)
           </Button>
         )}
       </Card>

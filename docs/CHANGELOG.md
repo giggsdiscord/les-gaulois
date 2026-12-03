@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.3 — 03/12/2026 — Refonte des onglets et de l’UX
+- **5 onglets selon ce que l’on veut faire** (§6.3) : 🏠 Aujourd’hui (énergie, Acte et objectifs, réserves compactes, **un seul fil de 3 à 5 choses à faire** avec « Faire », « Journée bouclée ✅ »), 🗺️ Hameau (carte d’abord, **on agit en touchant un bâtiment** ; visiteur, chantier de la semaine, voisins, chiffres du hameau), 💰 Économie (caisse, **marché d’Organyà**, installations, commandes, **résidents au travail**, fonds souverain), 🏛️ Agora (politique seulement), 🍻 Taverne (chat en onglet principal, **Gazette et bilan de la semaine épinglés**).
+- Ma fiche, journal, fournisseurs et registres dans le **menu de l’avatar** ; « Toutes mes actions » (`#/agir`) depuis le Hameau ou l’énergie de l’en-tête.
+- Chaque carte à **un seul endroit** (fini les doublons accueil / Agora), sections **repliées** par défaut, **pastilles seulement pour ce qui demande une action**, Constitution **débloquée à l’Acte III**, **retours visuels** après une action (« +3 🍅 · −1 ⚡ », vibration ; coupés si le téléphone réduit les animations), **visite guidée** à la première connexion, « ⚡ énergie » au lieu de « PA ».
+- Anciennes adresses (liens des notifications) redirigées. Interface seulement : aucune règle du moteur ni migration ; nouveaux tests `navigation`, `today` (fil, gains, marché).
+- Feuille de route complétée à la demande de l’utilisateur : V6.9 tableau de bord des ressources (production, consommation, prévision des pénuries) et utilité de chaque ressource, V7.0 maisons privées, avantages personnels et services rémunérés entre joueurs, V7.1 confessions quotidiennes avec pénitences, V7.2 événements extérieurs réalistes (tempêtes, maladies, sécheresses) avec solutions.
+
 ### V6.2 — 27/11/2026 — Fonds souverain placé sur les marchés réels
 - **Six ETF** (Monde, S&P 500, Nasdaq 100, CAC 40, émergents, Stoxx 600) achetés et vendus par le trésorier avec les liquidités du fonds souverain (§5.13) ; frais 0,2 % (min. 1 €), ordre minimal 50 €, plus-values latentes et réalisées.
 - **Cours réels** relevés chaque nuit par `daily-world-sync` (API publique de Yahoo Finance, sans clé ; dernier cours gardé si la source tombe) ; **cours simulés « démo »** sans réseau en mode démo.

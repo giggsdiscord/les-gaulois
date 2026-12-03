@@ -75,7 +75,7 @@ describe('Raisons de blocage et verrous', () => {
     expect(actionBlockReason(def('garden_tend'), situation({ actorBlocked: 'Vous êtes au cachot.' }))).toMatch(/cachot/);
     expect(actionBlockReason(def('sunday_mass'), situation())).toMatch(/dimanche/);
     expect(actionBlockReason(def('sunday_mass'), situation({ now: SUNDAY }))).toBeNull();
-    expect(actionBlockReason(def('garden_tend'), situation({}, { action_points: 0 }))).toMatch(/Plus de PA/);
+    expect(actionBlockReason(def('garden_tend'), situation({}, { action_points: 0 }))).toMatch(/Plus d'énergie/);
     expect(actionBlockReason(def('eco_veto'), situation({}, { action_points: 0 }))).toBeNull(); // gratuite
     expect(actionBlockReason(def('eco_veto'), situation({ viaDelegation: true }))).toMatch(/Non délégable/);
     expect(actionBlockReason(def('family_allowance'), situation({}, { status: 'forced_labor' }))).toMatch(/physiques/);
@@ -87,7 +87,7 @@ describe('Raisons de blocage et verrous', () => {
     expect(lockNotes(def('renovate_building'), 'civil_eng').join(' ')).not.toMatch(/accord PLU/);
     expect(lockNotes(def('buy_supplies'), 'druid').join(' ')).toMatch(/M\. Lerme doit valider/);
     expect(lockNotes(def('buy_supplies'), 'treasurer_physio').join(' ')).toMatch(/vous la validez/);
-    expect(lockNotes(def('eco_veto'), 'mayor_agri')).toContain('Gratuite : ne coûte aucun PA.');
+    expect(lockNotes(def('eco_veto'), 'mayor_agri')).toContain('Gratuite : ne coûte aucune énergie.');
   });
 
   it('situation : délégation et cachot', async () => {
@@ -134,7 +134,7 @@ describe('Liste « À faire » de l’accueil', () => {
     const items = todoItems(data, api.now(), { ...zero, whisper: 2, gazette: 1, agora_hall: 1 });
     const keys = items.map((i) => i.key);
     expect(keys).toContain('ap');
-    expect(items.find((i) => i.key === 'whisper')).toMatchObject({ route: 'gazette', param: 'chuchotements', text: '2 chuchotements non lus' });
+    expect(items.find((i) => i.key === 'whisper')).toMatchObject({ route: 'taverne', param: 'chuchotements', text: '2 chuchotements non lus' });
     expect(items.find((i) => i.key === 'tavern')).toMatchObject({ param: 'agora' });
     expect(keys.indexOf('ap')).toBeLessThan(keys.indexOf('gazette'));
     // Au cachot : ni PA ni vote proposés
@@ -146,7 +146,7 @@ describe('Liste « À faire » de l’accueil', () => {
     expect(agoraTabOf('tribunal')).toBe('tribunal');
     expect(agoraTabOf('migrant_admission')).toBe('immigration');
     expect(agoraTabOf('constitution_article')).toBe('constitution');
-    expect(agoraTabOf('prohibition')).toBe('initiatives');
+    expect(agoraTabOf('prohibition')).toBeUndefined();
   });
 });
 
