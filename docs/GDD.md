@@ -1,5 +1,5 @@
 ---
-version: 6.6
+version: 6.7
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -15,7 +15,9 @@ Jeu de stratégie, de gestion démographique, économique et politique asynchron
 | **Cadre réel :** hameau abandonné des Pyrénées de Lleida (Catalogne, Espagne), domaine de 30 ha situé à 18 km de la frontière d'Andorre. | **Achat & travaux :** 295 000 € (PLU 2013 validé). Rénovation globale estimée entre 600 000 € et 900 000 €. |
 | **Effectif & rythme :** 7 joueurs fondateurs (10 joueurs max) + population résidente dynamique (migrants accueillis, naturalisés, lignées et apprentis). 1 jour réel = 1 jour de jeu (3 PA/jour). | **Enjeux :** autonomie totale puis Micro-État souverain, pérennité démographique, équilibre idéologique (Droite vs Gauche), propriété privée vs collectivisation, contrebande, justice publique et dissuasion. Hébergement 0 € + API IA < 1 $/mois (Claude Haiku 5.5). |
 
-> **Nouveautés V6.6 :** **de l'argent facile et qui tombe tout seul** (§5.16) : chaque joueur peut ouvrir ses **entreprises privées** (boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l'Andorre, et à l'Acte III les revenus des vrais micro-États : pièces de collection comme Saint-Marin, musée comme le Vatican, nom de domaine « .gx » comme le « .tv » de Tuvalu, banque privée comme le Liechtenstein, casino comme Monaco). Elles remplissent un **coffre** chaque heure, **même pendant l'absence**, jusqu'à un **plafond** (12 h, agrandi en améliorant le coffre) : il faut revenir le **relever**. Niveaux à ×1,15, recettes **×2 aux paliers** 10, 25 et 50. Un **intendant** relève le coffre, ramasse, ressème et vend chaque nuit, et peut **réinvestir**. Les **commandes se renouvellent seules**, « **Tout vendre** » au marché d'Organyà en un geste, et le grenier privé se vend **au cours du jour**. Pas de Bourse du hameau.
+> **Nouveautés V6.7 :** **les grandes sociétés s'installent chez nous** (§5.17) : tech, défense, énergie, finance, luxe et pharmacie (noms pastiches : Capgémeaux, Perroquet Drones, Hydrogaule, Mistrail IA, Dassaut Aviation, LVMHameau…) viennent selon l'**attractivité** du hameau (impôt sur les sociétés voté par les joueurs, électricité, internet à installer, lits libres, sécurité, stabilité politique, Acte). Chaque arrivée est une **proposition à voter** (Agora → Sociétés) ; une société installée paie un droit d'implantation puis l'**impôt chaque nuit**, **embauche des résidents** et ajoute de la **puissance** (innovation, dissuasion, énergie, finance, prestige, santé). Si le hameau se dégrade, elle **menace de partir**, puis s'en va (titre dans la Gazette).
+
+> **Rappel V6.6 :** **de l'argent facile et qui tombe tout seul** (§5.16) : chaque joueur peut ouvrir ses **entreprises privées** (boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l'Andorre, et à l'Acte III les revenus des vrais micro-États : pièces de collection comme Saint-Marin, musée comme le Vatican, nom de domaine « .gx » comme le « .tv » de Tuvalu, banque privée comme le Liechtenstein, casino comme Monaco). Elles remplissent un **coffre** chaque heure, **même pendant l'absence**, jusqu'à un **plafond** (12 h, agrandi en améliorant le coffre) : il faut revenir le **relever**. Niveaux à ×1,15, recettes **×2 aux paliers** 10, 25 et 50. Un **intendant** relève le coffre, ramasse, ressème et vend chaque nuit, et peut **réinvestir**. Les **commandes se renouvellent seules**, « **Tout vendre** » au marché d'Organyà en un geste, et le grenier privé se vend **au cours du jour**. Pas de Bourse du hameau.
 
 > **Rappel V6.4 :** **un jeu plus simple à suivre** : **4 réserves** visibles (🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; le détail dans une fiche), les **quêtes** du jour, de la semaine et de l'Acte réunies en une liste (mission du jour, chantier collectif, objectifs d'Acte), les **événements** (visiteurs, voisins) sous un seul titre, des **mécaniques débloquées par Acte** (fromage et ratafia, niveaux des bâtisses et placements en Bourse à l'Acte II), et la **gestion automatique** des corvées (résidents sans poste, bois de chauffage, entretien), avec le réglage « je gère moi-même » (§5.14).
 
@@ -483,6 +485,54 @@ Demandé par l'utilisateur le 03/12/2026 : « des manières plus faciles de gagn
 **À l'écran.** Économie → « Mes entreprises » (ouvert par défaut, juste sous « Mon domaine ») : le coffre (montant qui monte, barre jusqu'au plafond, « plein dans… », gros bouton **Relever**), les entreprises avec leur palier et le bouton d'amélioration (« conseillé » sur la plus rentable), le catalogue (verrouillé par Acte, avec le micro-État d'inspiration), l'intendant (embaucher, réinvestir, renvoyer, bilan de la nuit) et le classement des entrepreneurs. Le fil « Aujourd'hui » propose de **relever le coffre** (urgent s'il est plein) ou d'ouvrir une première entreprise. Le marché d'Organyà a son bouton **Tout vendre**. La tuile Argent montre la recette par jour des entreprises.
 
 > **Précisions V6.6 — Argent facile & automatisation (deuxième série, demandée par l'utilisateur le 03/12/2026).** État dans `village_state.life.businesses` (joueur → `{ owned: { id → { level, since } }, vault_eur, vault_at, vault_level, collected_total_eur, steward: { since, reinvest } | null }`) et `life.stewards_last` (joueur → bilan de la nuit : coffre, parcelles ramassées / fanées / ressemées, vente, réinvestissement). Le coffre se calcule à la lecture : `min(plafond, vault_eur + recette × heures depuis vault_at)` ; toute ouverture, amélioration ou relève arrête d'abord le compte (`vault_at` = maintenant). Recette `base × niveau × 2^(paliers atteints)`, coût du niveau suivant `ouverture × 1,15^niveau` arrondi à l'euro. Actions sans énergie et non délégables : `open_business`, `upgrade_business` (`params.business`), `collect_business`, `upgrade_vault`, `hire_steward` (`params.reinvest` = `on`/`off`), `set_steward_reinvest` (`params.on`), `dismiss_steward`, `cancel_order` (`params.order`) ; `market_sell_all` (1 PA) ; `sign_order` accepte `params.renew` (vrai par défaut, champ `renew` de la commande). Nuit : `processStewards` dans `closeDay` juste après `processDomains` (heure = minuit) ; lundi : `closeIncomeWeek` renouvelle les commandes puis `closeBusinessWeek` paie les intendants. Cours du jour `produceDayFactor(jour)`. Événements `business_opened`, `business_milestone`, `steward_left`, `order_cancelled`. Grand livre : compte `private` (et `treasury` pour la taxe), catégorie `business`. Constantes `BUSINESS_*`, `VAULT_LEVELS`, `STEWARD_*`, `PRODUCE_PRICE_SWING`, `MARKET_SELL_ALL_*` (Annexe A). Aucune migration ; moteur `src/engine/business.ts`, interface `src/app/lib/business.ts`, `components/BusinessCard.tsx`.
+
+### 5.17 Grandes sociétés qui s'installent chez nous
+
+Demandé par l'utilisateur le 03/12/2026 : « des sociétés qui viennent s'installer chez nous et ça fait augmenter notre puissance, des sociétés de la tech, des sociétés de défense comme Dassault, etc. ». Le site et le dépôt étant publics, les sociétés portent des **noms pastiches** (on ne fait pas parler de vraies entreprises).
+
+**Attractivité (0–100).** Sept critères, affichés point par point avec un conseil :
+
+| Critère | Points | Règle |
+|---|---|---|
+| Impôt sur les sociétés | 25 | 25 points à 5 %, 0 à 33 % (taux possibles : 5, 10, 15, 25, 33 % ; 25 % au départ) |
+| Électricité | 20 | palier d'énergie : bougies 0, groupe électrogène 8, réseau 14, barrage & solaire 18, micro-réacteur 20 |
+| Internet | 15 | aucune liaison 0, antenne 4G 6, parabole 12, fibre 15 |
+| Logements | 10 | 2 points par lit libre (5 lits libres = 10) |
+| Sécurité | 10 | 60 % selon l'insécurité, 40 % selon la relation avec les Mossos |
+| Stabilité politique | 15 | moral × 15, −10 si putsch dans la saison en cours ou la précédente, −5 en grève, −3 si une faction est active |
+| Rang du hameau | 5 | Acte I 0, Acte II 3, Acte III 5 |
+
+**Internet.** Nouvelle action « Raccorder le hameau à internet » (1 ⚡, caisse commune) : antenne 4G 1 500 € (Acte I), parabole satellite 4 000 € (Acte II), fibre optique 12 000 € (Acte III).
+
+**Impôt sur les sociétés.** Chaque joueur vote un taux pendant la semaine (sans énergie) ; le lundi, le taux le plus voté s'applique (à égalité : le plus proche du taux en vigueur). Plus il est bas, plus les sociétés viennent, mais chacune rapporte moins.
+
+**Les sociétés.** 13 sociétés, chacune avec un Acte, une attractivité minimale, un courant et un internet minimaux, un chiffre d'affaires hebdomadaire (base de l'impôt), un droit d'implantation, des emplois et des points de puissance :
+
+| Société | Secteur | Acte | Attractivité | Courant / internet | CA / semaine | Emplois | Puissance |
+|---|---|---|---|---|---|---|---|
+| ☀️ Enjie Solaire | Énergie | I | 45 | bougies / 4G | 1 800 € | 1 | 4 |
+| 🧑‍💻 Capgémeaux | Tech | I | 50 | groupe / 4G | 2 400 € | 1 | 5 |
+| 🛸 Perroquet Drones | Défense | II | 55 | groupe / satellite | 4 200 € | 2 | 8 |
+| 💧 Hydrogaule | Énergie | II | 55 | réseau / 4G | 5 000 € | 2 | 8 |
+| 📑 Axe Assurances | Finance | II | 60 | groupe / satellite | 4 500 € | 1 | 6 |
+| 👜 Hermèze Sellier | Luxe | II | 60 | groupe / 4G | 5 500 € | 2 | 7 |
+| 🌿 Laboratoires Pierre-Fabrice | Pharmacie | II | 60 | réseau / satellite | 5 000 € | 2 | 7 |
+| 🗄️ OVHameau Cloud | Tech | III | 65 | barrage / fibre | 12 000 € | 3 | 14 |
+| 🤖 Mistrail IA | Tech | III | 70 | barrage / fibre | 15 000 € | 3 | 16 |
+| ✈️ Dassaut Aviation | Défense | III | 75 | barrage / fibre | 20 000 € | 4 | 20 |
+| 🏛️ BNParibole Banque privée | Finance | III | 70 | réseau / fibre | 14 000 € | 2 | 14 |
+| 🧪 Sanofie | Pharmacie | III | 70 | barrage / satellite | 13 000 € | 3 | 14 |
+| 🥂 LVMHameau | Luxe | III | 75 | réseau / satellite | 18 000 € | 4 | 18 |
+
+**Arrivée.** Chaque nuit sans proposition en cours (et après 2 nuits de pause suivant un refus ou un départ), une société qui remplit toutes ses conditions peut, avec 40 % de chances, **proposer de s'installer** (les plus exigeantes ont plus de poids). Les joueurs votent **oui ou non** (Agora → Sociétés, sans énergie) : la majorité des joueurs actifs décide aussitôt ; sinon, au bout de 3 jours, le oui l'emporte s'il dépasse le non, et une proposition sans réponse est perdue. Acceptée, la société verse son **droit d'implantation** à la caisse.
+
+**Chaque nuit.** Impôt = chiffre d'affaires × taux ÷ 7, versé à la caisse. Les emplois sont pourvus par les **résidents** (dans l'ordre du catalogue) ; une société sans aucun résident ne réalise que 50 % de son chiffre d'affaires. Puissance par secteur et ses effets chaque nuit : **innovation** (tech) +0,02 % de R&D par point, **dissuasion** (défense) −0,05 % de menace sur le périmètre par point, **énergie** +0,5 L de carburant par point, **finance** +3 € au fonds souverain par point, **prestige** (luxe) +0,01 % de notoriété internationale par point, **santé** (pharmacie) +0,1 remède par point.
+
+**Départ.** Une société est mécontente quand l'attractivité passe sous son seuil moins 15, ou quand le courant ou internet ne suffisent plus. La première nuit, elle **menace de partir** ; après **3 nuits d'affilée**, elle s'en va. Arrivées, menaces, départs et impôt voté paraissent dans la Gazette (section « Grandes sociétés »).
+
+**À l'écran.** Agora → **Sociétés** (pastille quand une proposition attend votre vote) : la proposition et ses boutons Oui / Non, l'attractivité détaillée avec un conseil, le vote de l'impôt, les sociétés installées (impôt par semaine, emplois pourvus, menace de départ), la puissance, internet et les sociétés à attirer. Le fil « Aujourd'hui » rappelle de voter.
+
+> **Précisions V6.7 — Grandes sociétés (deuxième série, demandée par l'utilisateur le 03/12/2026).** Moteur `src/engine/companies.ts`, constantes `FOREIGN_COMPANIES`, `COMPANY_SECTORS`, `CORP_TAX_*`, `ATTRACT_*`, `INTERNET_LEVELS`, `COMPANY_*`. État dans `village_state.life` : `companies` (id → `{ since, unhappy, tax_paid_eur }`), `company_offer` (`{ id, day, due_day, votes }`), `company_next_day`, `corp_tax_pct`, `corp_tax_votes`, `internet_level`, `companies_last`, `companies_acc`. Nuit : `processCompanies` après les visiteurs (graine `<village>:companies:<jour>`) ; lundi : `closeCorpTaxWeek`. Actions `install_internet`, `vote_corp_tax`, `vote_company_offer`. Événements titrés `Sociétés : …` ; `company_arrived` et `internet_installed` entrent dans la frise. `planCompanies(s).annualRevenue` servira au PIB (V6.8). Aucune migration. Le vote passe par `life` et non par la table des propositions de l'Agora, dont la contrainte `CHECK` sur `kind` ne s'élargit pas.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

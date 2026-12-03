@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { nextAgoraSession, type ActionDef } from '../engine.ts';
 import type { MotionKind, Proposal } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
+import { CompaniesCard } from '../components/CompaniesCard.tsx';
 import { ElectionCard } from '../components/ElectionCard.tsx';
 import { ProposalCard } from '../components/ProposalCard.tsx';
 import { Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, Tabs, TextArea } from '../components/ui.tsx';
@@ -576,6 +577,7 @@ export function AgoraScreen() {
   const tabs = agoraTabs(data.village.act_number, {
     votes: unvoted(undefined),
     immigration: unvoted('immigration'),
+    societes: data.village.life?.company_offer && data.village.life.company_offer.votes?.[data.me.id] === undefined ? 1 : 0,
     tribunal: unvoted('tribunal'),
     constitution: unvoted('constitution'),
     duels: myDuels,
@@ -592,6 +594,7 @@ export function AgoraScreen() {
         <>
           {tab === 'votes' && <Initiatives />}
           {tab === 'immigration' && <Immigration />}
+          {tab === 'societes' && <CompaniesCard />}
           {tab === 'tribunal' && <Tribunal />}
           {tab === 'constitution' && <Constitution />}
           {tab === 'duels' && <Duels />}

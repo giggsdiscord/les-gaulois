@@ -32,6 +32,12 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     codes: ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward'],
   },
   {
+    id: 'societes',
+    emoji: '🏢',
+    label: 'Grandes sociétés',
+    codes: ['vote_company_offer', 'vote_corp_tax', 'install_internet'],
+  },
+  {
     id: 'chantiers',
     emoji: '🏗️',
     label: 'Chantiers & bâti',

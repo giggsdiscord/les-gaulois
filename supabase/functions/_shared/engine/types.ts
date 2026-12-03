@@ -249,6 +249,51 @@ export interface VillageLife {
   businesses?: Record<string, PlayerBusinesses>;
   /** Ce que les intendants ont fait la nuit dernière (V6.6) : joueur → bilan. */
   stewards_last?: Record<string, StewardNight> | null;
+  /** Grandes sociétés installées au hameau (V6.7) : id → état. */
+  companies?: Record<string, InstalledCompany>;
+  /** Proposition d'implantation en cours de vote (V6.7). */
+  company_offer?: CompanyOffer | null;
+  /** Pas de nouvelle proposition avant ce jour local (V6.7). */
+  company_next_day?: string | null;
+  /** Impôt sur les sociétés en vigueur (%) et votes de la semaine (joueur → taux) (V6.7). */
+  corp_tax_pct?: number;
+  corp_tax_votes?: Record<string, number>;
+  /** Liaison internet du hameau : 0 à 3 (V6.7). */
+  internet_level?: number;
+  /** Bilan de la nuit dernière des sociétés (V6.7). */
+  companies_last?: CompaniesNight | null;
+  /** Part fractionnaire des remèdes livrés par la pharmacie (V6.7). */
+  companies_acc?: number;
+}
+
+/** Une grande société installée (V6.7). */
+export interface InstalledCompany {
+  /** Jour local d'arrivée. */
+  since: string;
+  /** Nuits de mécontentement d'affilée (départ à COMPANY_LEAVE_NIGHTS). */
+  unhappy: number;
+  /** Impôt total versé depuis l'arrivée. */
+  tax_paid_eur: number;
+}
+
+/** Proposition d'implantation soumise au vote des joueurs (V6.7). */
+export interface CompanyOffer {
+  id: string;
+  /** Jour local de la proposition et dernier jour de vote. */
+  day: string;
+  due_day: string;
+  /** Joueur → oui (true) / non (false). */
+  votes: Record<string, boolean>;
+}
+
+/** Bilan d'une nuit des grandes sociétés (V6.7). */
+export interface CompaniesNight {
+  day: string;
+  tax_eur: number;
+  /** Postes pourvus / proposés. */
+  staffed: number;
+  jobs: number;
+  attract: number;
 }
 
 /** Une entreprise privée d'un joueur (V6.6). */

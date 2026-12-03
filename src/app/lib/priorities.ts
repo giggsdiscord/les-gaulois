@@ -39,6 +39,7 @@ import { buildingsOverview } from './buildings.ts';
 import { collectiveView } from './collective.ts';
 import { domainTodo, domainView } from './domain.ts';
 import { businessTodo, businessView } from './business.ts';
+import { companiesView, companyTodo } from './companies.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { incomeView } from './income.ts';
@@ -383,6 +384,20 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       gain: dtodo.key === 'domain:harvest' ? 'récolte au grenier' : 'une récolte à venir',
     });
     const item = P.items.find((x) => x.key === dtodo.key);
+    if (item) Object.assign(item, { who: 'vous', mine: true });
+  }
+  // Grandes sociétés (V6.7) : une société propose de s'installer et je n'ai pas encore voté
+  const ctodo = companyTodo(companiesView(data));
+  if (ctodo) {
+    P.add({
+      key: ctodo.key, emoji: ctodo.emoji, title: ctodo.title, urgent: true, score: 72,
+      short: ctodo.detail.slice(0, 70),
+      why: 'Une grande société paie un droit d’implantation, puis l’impôt sur les sociétés chaque nuit, embauche des résidents et ajoute de la puissance au hameau. La majorité des joueurs décide ; sans réponse avant l’échéance, elle s’installe ailleurs.',
+      actionCode: ctodo.actionCode, ...(ctodo.params ? { preset: { params: ctodo.params } } : {}),
+      steps: ['Sans énergie (⚡).', 'Onglet Agora → Sociétés : Oui ou Non.'],
+      gain: 'impôt chaque nuit',
+    });
+    const item = P.items.find((x) => x.key === ctodo.key);
     if (item) Object.assign(item, { who: 'vous', mine: true });
   }
   // Mes entreprises (V6.6) : coffre à relever (urgent s'il est plein), ou première entreprise à ouvrir — sans énergie

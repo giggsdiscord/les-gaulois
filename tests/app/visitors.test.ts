@@ -5,7 +5,7 @@ import { actionBlockReason, situationFor } from '../../src/app/lib/actionHints.t
 import { visitorsView } from '../../src/app/lib/visitors.ts';
 import { priorityPlan } from '../../src/app/lib/priorities.ts';
 import { demoPlayerId } from '../../src/app/demo/seed.ts';
-import { getAction, lifeOf } from '../../src/engine/index.ts';
+import { getAction, lifeOf, localParts } from '../../src/engine/index.ts';
 
 function memoryStorage(): Storage {
   const map = new Map<string, string>();
@@ -42,6 +42,9 @@ describe('Visiteurs (interface + démo)', () => {
 
   it('un visiteur finit par arriver : priorité, réponse, visite close', async () => {
     const api = await demo();
+    // Le visiteur attend jusqu'à 21 h locales : se placer à 10 h, quelle que soit l'heure réelle du test
+    const hour = localParts(api.now()).hour;
+    if (hour !== 10) await api.advanceTime((34 - hour) % 24);
     let data = await api.loadAll();
     let view = visitorsView(data, api.now());
     for (let i = 0; i < 20 && !(view.visit && !view.visit.blocked); i++) {

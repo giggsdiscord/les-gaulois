@@ -38,6 +38,7 @@ export * from './income.ts';
 export * from './autopilot.ts';
 export * from './domain.ts';
 export * from './business.ts';
+export * from './companies.ts';
 export * from './funds.ts';
 export * from './collective.ts';
 export * from './goals.ts';

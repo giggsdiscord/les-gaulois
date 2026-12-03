@@ -654,6 +654,8 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   structure_completed: '🏗️',
   install_started: '⚙️',
   house_built: '🏡',
+  company_arrived: '🏢',
+  internet_installed: '📶',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
   energy_tier: '⚡',
@@ -1378,3 +1380,113 @@ export const PRODUCE_PRICE_SWING = 0.15; // [GDD §5.16]
 /** … et pour les rations, au moins ce nombre de jours de consommation du hameau. */
 export const MARKET_SELL_ALL_FOOD_DAYS = 14; // [GDD §5.16]
 export const MARKET_SELL_ALL_KEEP: Readonly<Record<'tomatoes' | 'wood' | 'rations' | 'cheese' | 'ratafia', number>> = { tomatoes: 0, wood: 15, rations: 20, cheese: 0, ratafia: 0 }; // [GDD §5.16]
+
+// ---------------------------------------------------------------------------
+// Grandes sociétés qui s'installent (V6.7) [GDD §5.17]
+// Noms **pastiches** (site et dépôt publics : on ne fait pas parler de vraies entreprises).
+// ---------------------------------------------------------------------------
+export type CompanySector = 'tech' | 'defense' | 'energy' | 'finance' | 'luxury' | 'pharma';
+/** Puissance apportée par les sociétés : une jauge par secteur. */
+export type PowerKey = 'innovation' | 'deterrence' | 'energy' | 'finance' | 'prestige' | 'health';
+export const COMPANY_SECTORS: Readonly<Record<CompanySector, { label: string; icon: string; power: PowerKey; powerLabel: string; effect: string }>> = {
+  tech: { label: 'Tech', icon: '💻', power: 'innovation', powerLabel: 'Innovation', effect: 'fait avancer la recherche (R&D) chaque nuit' },
+  defense: { label: 'Défense', icon: '🛡️', power: 'deterrence', powerLabel: 'Dissuasion', effect: 'fait baisser la menace sur le périmètre chaque nuit' },
+  energy: { label: 'Énergie', icon: '🔋', power: 'energy', powerLabel: 'Énergie', effect: 'livre du carburant au hameau chaque nuit' },
+  finance: { label: 'Finance', icon: '🏦', power: 'finance', powerLabel: 'Finance', effect: 'verse une part au fonds souverain chaque nuit' },
+  luxury: { label: 'Luxe & tourisme', icon: '💎', power: 'prestige', powerLabel: 'Prestige', effect: 'fait connaître le hameau dans le monde' },
+  pharma: { label: 'Pharmacie', icon: '💊', power: 'health', powerLabel: 'Santé', effect: 'livre des remèdes au hameau chaque nuit' },
+}; // [GDD §5.17]
+export interface ForeignCompanyDef {
+  id: string;
+  sector: CompanySector;
+  /** Nom pastiche affiché. */
+  name: string;
+  /** Ce que la société installe au hameau. */
+  site: string;
+  icon: string;
+  /** Acte à partir duquel elle peut venir. */
+  act: ActNumber;
+  /** Attractivité minimale (0–100) pour qu'elle propose de venir ; elle menace de partir sous ce seuil − COMPANY_LEAVE_MARGIN. */
+  min_attract: number;
+  /** Électricité minimale (palier d'énergie du hameau, 1 = bougies) et internet minimal (0 à 3). */
+  energy_tier: number;
+  internet: number;
+  /** Chiffre d'affaires local par semaine (base de l'impôt sur les sociétés). */
+  revenue_week_eur: number;
+  /** Droit d'implantation versé une fois à la caisse à l'arrivée. */
+  entry_eur: number;
+  /** Emplois proposés aux résidents ; postes vacants = chiffre d'affaires réduit. */
+  jobs: number;
+  /** Points de puissance du secteur. */
+  power: number;
+  summary: string;
+}
+export const FOREIGN_COMPANIES: readonly ForeignCompanyDef[] = [
+  // Acte I
+  { id: 'enjie_solaire', sector: 'energy', name: 'Enjie Solaire', site: 'atelier de panneaux solaires', icon: '☀️', act: 1, min_attract: 45, energy_tier: 1, internet: 1, revenue_week_eur: 1800, entry_eur: 800, jobs: 1, power: 4, summary: 'Un installateur de panneaux qui couvre toute la vallée depuis le hameau.' },
+  { id: 'capgemeaux', sector: 'tech', name: 'Capgémeaux', site: 'bureau de développeurs à distance', icon: '🧑‍💻', act: 1, min_attract: 50, energy_tier: 2, internet: 1, revenue_week_eur: 2400, entry_eur: 1000, jobs: 1, power: 5, summary: 'Des développeurs qui codent face aux Pyrénées : il leur faut du courant et du réseau.' },
+  // Acte II
+  { id: 'perroquet_drones', sector: 'defense', name: 'Perroquet Drones', site: 'piste d’essai de drones', icon: '🛸', act: 2, min_attract: 55, energy_tier: 2, internet: 2, revenue_week_eur: 4200, entry_eur: 2500, jobs: 2, power: 8, summary: 'Drones d’observation testés dans les vallées : discrétion assurée.' },
+  { id: 'hydrogaule', sector: 'energy', name: 'Hydrogaule', site: 'électrolyseur à hydrogène', icon: '💧', act: 2, min_attract: 55, energy_tier: 3, internet: 1, revenue_week_eur: 5000, entry_eur: 3000, jobs: 2, power: 8, summary: 'De l’hydrogène vert produit avec l’eau de la rivière.' },
+  { id: 'axe_assurances', sector: 'finance', name: 'Axe Assurances', site: 'agence d’assurance des montagnes', icon: '📑', act: 2, min_attract: 60, energy_tier: 2, internet: 2, revenue_week_eur: 4500, entry_eur: 2500, jobs: 1, power: 6, summary: 'Assure refuges, troupeaux et stations de ski de toute la chaîne.' },
+  { id: 'hermeze', sector: 'luxury', name: 'Hermèze Sellier', site: 'atelier de maroquinerie', icon: '👜', act: 2, min_attract: 60, energy_tier: 2, internet: 1, revenue_week_eur: 5500, entry_eur: 3500, jobs: 2, power: 7, summary: 'Selles et sacs cousus main avec le cuir des troupeaux voisins.' },
+  { id: 'pierre_fabrice', sector: 'pharma', name: 'Laboratoires Pierre-Fabrice', site: 'laboratoire de plantes médicinales', icon: '🌿', act: 2, min_attract: 60, energy_tier: 3, internet: 2, revenue_week_eur: 5000, entry_eur: 3000, jobs: 2, power: 7, summary: 'Cosmétiques et remèdes tirés des plantes de montagne.' },
+  // Acte III
+  { id: 'ovhameau', sector: 'tech', name: 'OVHameau Cloud', site: 'centre de données refroidi par la montagne', icon: '🗄️', act: 3, min_attract: 65, energy_tier: 4, internet: 3, revenue_week_eur: 12000, entry_eur: 9000, jobs: 3, power: 14, summary: 'Des serveurs au frais dans la roche : il leur faut beaucoup d’électricité et la fibre.' },
+  { id: 'mistrail', sector: 'tech', name: 'Mistrail IA', site: 'laboratoire d’intelligence artificielle', icon: '🤖', act: 3, min_attract: 70, energy_tier: 4, internet: 3, revenue_week_eur: 15000, entry_eur: 12000, jobs: 3, power: 16, summary: 'Une jeune pousse d’IA qui entraîne ses modèles au calme.' },
+  { id: 'dassaut', sector: 'defense', name: 'Dassaut Aviation', site: 'bureau d’études en avionique', icon: '✈️', act: 3, min_attract: 75, energy_tier: 4, internet: 3, revenue_week_eur: 20000, entry_eur: 20000, jobs: 4, power: 20, summary: 'Avionique de chasse et de jets d’affaires : le hameau devient une place de la défense.' },
+  { id: 'bnparibole', sector: 'finance', name: 'BNParibole Banque privée', site: 'banque privée', icon: '🏛️', act: 3, min_attract: 70, energy_tier: 3, internet: 3, revenue_week_eur: 14000, entry_eur: 10000, jobs: 2, power: 14, summary: 'Gestion de fortune à l’abri des regards, avec vue sur les cimes.' },
+  { id: 'sanofie', sector: 'pharma', name: 'Sanofie', site: 'unité de production de vaccins', icon: '🧪', act: 3, min_attract: 70, energy_tier: 4, internet: 2, revenue_week_eur: 13000, entry_eur: 10000, jobs: 3, power: 14, summary: 'Une unité de production stérile : l’air pur de la montagne fait merveille.' },
+  { id: 'lvmhameau', sector: 'luxury', name: 'LVMHameau', site: 'maison de luxe et hôtel cinq étoiles', icon: '🥂', act: 3, min_attract: 75, energy_tier: 3, internet: 2, revenue_week_eur: 18000, entry_eur: 15000, jobs: 4, power: 18, summary: 'Cava millésimé, suites de luxe et défilés au sommet.' },
+]; // [GDD §5.17]
+/** Taux d'impôt sur les sociétés que l'on peut voter (en %) ; taux de départ. */
+export const CORP_TAX_RATES: readonly number[] = [5, 10, 15, 25, 33]; // [GDD §5.17]
+export const CORP_TAX_DEFAULT = 25; // [GDD §5.17]
+/** Attractivité (0–100) : points maximaux de chaque critère. */
+export const ATTRACT_POINTS = { tax: 25, electricity: 20, internet: 15, housing: 10, security: 10, stability: 15, act: 5 } as const; // [GDD §5.17]
+/** Points d'électricité selon le palier d'énergie (1 = bougies … 5 = micro-réacteur). */
+export const ATTRACT_ENERGY_POINTS: readonly number[] = [0, 0, 8, 14, 18, 20]; // [GDD §5.17]
+/** Points d'internet selon le niveau (0 = rien … 3 = fibre). */
+export const ATTRACT_INTERNET_POINTS: readonly number[] = [0, 6, 12, 15]; // [GDD §5.17]
+/** Lits libres qui donnent tous les points de logement (2 points par lit). */
+export const ATTRACT_FREE_BEDS_FULL = 5; // [GDD §5.17]
+/** Points d'Acte (I, II, III). */
+export const ATTRACT_ACT_POINTS: readonly number[] = [0, 0, 3, 5]; // [GDD §5.17]
+/** Stabilité : pénalités (putsch dans la saison en cours ou la précédente, grève, faction). */
+export const ATTRACT_PUTSCH_PENALTY = 10; // [GDD §5.17]
+export const ATTRACT_STRIKE_PENALTY = 5; // [GDD §5.17]
+export const ATTRACT_FACTION_PENALTY = 3; // [GDD §5.17]
+/** Liaison internet du hameau (payée par la caisse, 1 énergie). */
+export const INTERNET_LEVELS: readonly { level: number; act: ActNumber; name: string; icon: string; cost_eur: number }[] = [
+  { level: 1, act: 1, name: 'Antenne 4G', icon: '📶', cost_eur: 1500 },
+  { level: 2, act: 2, name: 'Parabole satellite', icon: '🛰️', cost_eur: 4000 },
+  { level: 3, act: 3, name: 'Fibre optique', icon: '🔌', cost_eur: 12000 },
+]; // [GDD §5.17]
+/** Chance (%) qu'une société qualifiée propose de venir, chaque nuit sans proposition en cours. */
+export const COMPANY_OFFER_CHANCE_PCT = 40; // [GDD §5.17]
+/** Jours pour voter une proposition d'implantation ; nuits de pause après un refus ou un départ. */
+export const COMPANY_OFFER_DAYS = 3; // [GDD §5.17]
+export const COMPANY_OFFER_GAP = 2; // [GDD §5.17]
+/** Une société menace de partir quand l'attractivité passe sous son seuil moins cette marge (ou qu'il manque courant / internet). */
+export const COMPANY_LEAVE_MARGIN = 15; // [GDD §5.17]
+/** Nuits de mécontentement d'affilée avant le départ. */
+export const COMPANY_LEAVE_NIGHTS = 3; // [GDD §5.17]
+/** Chiffre d'affaires minimal (fraction) quand aucun poste n'est pourvu par les résidents. */
+export const COMPANY_UNSTAFFED_FLOOR = 0.5; // [GDD §5.17]
+/** Effets de puissance par point et par nuit. */
+export const COMPANY_POWER_EFFECTS = {
+  /** R&D (%) par point d'innovation. */
+  innovation_rd_pct: 0.02,
+  /** Menace sur le périmètre (%) en moins par point de dissuasion. */
+  deterrence_threat_pct: 0.05,
+  /** Litres de carburant par point d'énergie. */
+  energy_fuel_l: 0.5,
+  /** Euros au fonds souverain par point de finance. */
+  finance_fund_eur: 3,
+  /** Notoriété internationale (%) par point de prestige. */
+  prestige_notoriety_pct: 0.01,
+  /** Remèdes par point de santé (cumulés, entiers). */
+  health_medicine: 0.1,
+} as const; // [GDD §5.17]
+/** Titre des événements des grandes sociétés (section « Grandes sociétés » de la Gazette). */
+export const COMPANY_EVENT_PREFIX = 'Sociétés : '; // [GDD §5.17]

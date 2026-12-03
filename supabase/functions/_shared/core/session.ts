@@ -105,6 +105,8 @@ const NEIGHBOR_PREFIX = 'Voisins : ';
 const VISITOR_PREFIX = 'Visiteur : ';
 /** Titre du bilan hebdomadaire (V6.0, `WEEK_REVIEW_PREFIX` du moteur). */
 const WEEK_PREFIX = 'Bilan de la semaine : ';
+/** Titre des événements des grandes sociétés (V6.7, `COMPANY_EVENT_PREFIX` du moteur). */
+const COMPANY_PREFIX = 'Sociétés : ';
 const fail = (error: string): OpResult => ({ ok: false, error });
 
 const ACTION_INPUT_KEYS = [
@@ -681,6 +683,8 @@ export class GameSession {
         { title: 'Chez les voisins', items: events.filter((e) => e.title.startsWith(NEIGHBOR_PREFIX)).slice(-2).map((e) => `${e.title.slice(NEIGHBOR_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // Visiteurs imprévus (V5.9) : arrivées, réponses, visites ignorées
         { title: 'Visiteurs de passage', items: events.filter((e) => e.title.startsWith(VISITOR_PREFIX)).slice(-2).map((e) => `${e.title.slice(VISITOR_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
+        // Grandes sociétés (V6.7) : propositions, arrivées, menaces et départs, impôt voté
+        { title: 'Grandes sociétés', items: events.filter((e) => e.title.startsWith(COMPANY_PREFIX)).slice(-3).map((e) => `${e.title.slice(COMPANY_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         { title: 'Météo réelle', items: [v.real_weather_summary] },
         { title: 'Actualité réelle', items: this.news.slice(0, 5) },
         { title: 'Scandales', items: scandals },

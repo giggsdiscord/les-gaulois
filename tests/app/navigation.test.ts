@@ -59,7 +59,7 @@ describe('Anciennes adresses redirigées (liens des notifications)', () => {
 describe('Sous-onglets de l’Agora débloqués par Acte', () => {
   it('Constitution verrouillée avant l’Acte III, sauf scrutin en cours', () => {
     const act1 = agoraTabs(1, { votes: 2 });
-    expect(act1.map((t) => t.id)).toEqual(['votes', 'immigration', 'tribunal', 'constitution', 'duels']);
+    expect(act1.map((t) => t.id)).toEqual(['votes', 'immigration', 'societes', 'tribunal', 'constitution', 'duels']);
     const c = act1.find((t) => t.id === 'constitution')!;
     expect(c).toMatchObject({ locked: true, unlock: "Ouvre à l'Acte III" });
     expect(c.label).toContain('🔒');

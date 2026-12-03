@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.7 — 03/12/2026 — Grandes sociétés qui s’installent
+- **13 grandes sociétés** aux noms pastiches (§5.17) : tech (Capgémeaux, OVHameau Cloud, Mistrail IA), défense (Perroquet Drones, Dassaut Aviation), énergie (Enjie Solaire, Hydrogaule), finance (Axe Assurances, BNParibole), luxe (Hermèze Sellier, LVMHameau), pharmacie (Pierre-Fabrice, Sanofie), des Actes I à III.
+- **Attractivité sur 100** : impôt sur les sociétés, électricité, internet, lits libres, sécurité, stabilité politique, Acte ; **impôt sur les sociétés voté** par les joueurs (5 à 33 %, appliqué le lundi) ; **internet** à installer (antenne 4G, parabole, fibre).
+- **Arrivée = proposition à voter** (majorité des joueurs, sinon décompte à 3 jours) ; droit d’implantation, puis **impôt chaque nuit**, **emplois pour les résidents** (sans résident : moitié du chiffre d’affaires) et **puissance** par secteur (R&D, dissuasion, carburant, fonds souverain, notoriété, remèdes).
+- **Départ** après 3 nuits de mécontentement (menace annoncée dès la première) ; section « Grandes sociétés » de la Gazette.
+- Interface : Agora → Sociétés (pastille de vote), fil « Aujourd’hui ». Aucune migration (`village_state.life.companies`…) ; nouveaux tests `companies` (moteur et interface). Test des visiteurs rendu indépendant de l’heure réelle.
+
 ### V6.6 — 03/12/2026 — Argent facile & automatisation
 - **Entreprises privées** des joueurs (§5.16) : boutique de la ferme, miellerie, boulangerie (Acte I) ; bar, distillerie, agence de tourisme, export vers l’Andorre (Acte II) ; à l’Acte III, les revenus des **vrais micro-États** : pièces de collection (Saint-Marin), musée (Vatican), nom de domaine « .gx » (le « .tv » de Tuvalu), banque privée (Liechtenstein), casino (Monaco). Pas de Bourse du hameau.
 - **Coffre qui se remplit pendant l’absence**, chaque heure, jusqu’à un **plafond** (12 h → 48 h en l’agrandissant) : revenir le **relever** (10 % de taxe communale vers la caisse). Niveaux ×1,15, recettes **×2 aux paliers 10, 25, 50** (niveau max. par Acte).

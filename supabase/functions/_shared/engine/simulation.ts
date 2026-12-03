@@ -54,6 +54,7 @@ import { closeWeekReview, recordMilestones } from './chronicle.ts';
 import { closeIncomeWeek, processIncome } from './income.ts';
 import { processDomains } from './domain.ts';
 import { closeBusinessWeek, processStewards } from './business.ts';
+import { closeCorpTaxWeek, processCompanies } from './companies.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
 import { pickPutschLeader, putschConditions, updateIdeologyAndFriction, updateSubstancesAndBlackMarket } from './society.ts';
 import type { CalendarSeason, EngineEffects, GameSnapshot } from './types.ts';
@@ -103,6 +104,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processNeighbors(s, fx, endedKey, season, createRng(`${v.id}:neighbors:${endedKey}`));
   // Visiteurs imprévus (V5.9) : visite sans réponse, puis peut-être un nouveau visiteur
   processVisitors(s, fx, endedKey, createRng(`${v.id}:visitors:${endedKey}`));
+  // Grandes sociétés (V6.7) : impôt, puissance, départs, proposition d'implantation
+  processCompanies(s, fx, endedKey, createRng(`${v.id}:companies:${endedKey}`));
   refreshDerived(s, midnight, season, fx, endedKey);
   // Premier chantier collectif (V5.0) : ouvert dès la première nuit, sauf le lundi (closeSeason s'en charge)
   if (!lifeOf(v).collective && localParts(midnight).weekday !== 1) startWeeklyProject(s, fx, rng.fork('collective'), midnight);
@@ -468,6 +471,8 @@ function closeSeason(s: GameSnapshot, fx: EngineEffects, midnight: Date): void {
   closeIncomeWeek(s, fx, dayKey(midnight));
   // Salaire des intendants (V6.6)
   closeBusinessWeek(s, fx);
+  // Impôt sur les sociétés voté dans la semaine (V6.7)
+  closeCorpTaxWeek(s, fx);
 
   // Remise à zéro hebdomadaire
   for (const p of s.players) {

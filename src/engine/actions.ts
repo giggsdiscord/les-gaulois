@@ -19,6 +19,7 @@ import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, s
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
 import { buildHouse, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, plantBlocker, plantCrops, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
 import { businessRate, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
+import { corpTaxBlocker, findCompany, installInternet, internetBlocker, nextInternet, offerBlocker, voteCompanyOffer, voteCorpTax } from './companies.ts';
 import { recordWeekAction } from './chronicle.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
 import { buildingTypeOf, findBuildingType, findParcel, hasBuilding, planBlocker, planBuilding } from './buildings.ts';
@@ -623,6 +624,37 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const def = asAction(() => cancelOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order));
       return `${def.icon} Commande de ${def.client} résiliée.`;
+    },
+  },
+  // Grandes sociétés (V6.7) [GDD §5.17] : internet, impôt sur les sociétés, vote d'implantation
+  {
+    code: 'install_internet', label: 'Raccorder le hameau à internet', description: `Antenne 4G (Acte I), parabole satellite (Acte II), puis fibre optique (Acte III), payées par la caisse : les grandes sociétés ne viennent pas sans réseau.`, anyone: true, apCost: 1, delegable: false, target: 'none',
+    cost: (s) => nextInternet(s.village)?.cost_eur ?? 0,
+    precheck: (s) => internetBlocker(s.village),
+    run: (ctx) => {
+      const next = nextInternet(ctx.v);
+      ensure(next, 'Le hameau a déjà la fibre.');
+      spendTreasury(ctx, next.cost_eur, `Internet — ${next.name}`, 'companies');
+      const r = asAction(() => installInternet(ctx.s, ctx.fx, ctx.actor.display_name));
+      return `${r.icon} ${r.name} installée : l’attractivité du hameau monte.`;
+    },
+  },
+  {
+    code: 'vote_corp_tax', label: 'Voter l’impôt sur les sociétés', description: `Choisissez un taux (${C.CORP_TAX_RATES.join(', ')} %) : le plus voté s’applique le lundi. Plus il est bas, plus les grandes sociétés viennent, mais chacune rapporte moins à la caisse.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (_s, req) => corpTaxBlocker(req.params?.rate),
+    run: (ctx) => {
+      const rate = asAction(() => voteCorpTax(ctx.s, ctx.actor.id, ctx.req.params?.rate));
+      return `Vote enregistré : impôt sur les sociétés à ${rate} % (décompte lundi).`;
+    },
+  },
+  {
+    code: 'vote_company_offer', label: 'Voter l’arrivée d’une société', description: 'Une grande société propose de s’installer : oui ou non. La majorité des joueurs décide aussitôt ; sinon, décompte à l’échéance.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => offerBlocker(s.village, req.params?.answer),
+    run: (ctx) => {
+      const id = ctx.v.life?.company_offer?.id;
+      const r = asAction(() => voteCompanyOffer(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.answer, dayKeyOf(ctx.now)));
+      const name = findCompany(id)?.name ?? 'La société';
+      return r === 'installed' ? `🏢 Majorité atteinte : ${name} s’installe au hameau !` : r === 'refused' ? `Majorité contre : ${name} ne viendra pas.` : `Vote enregistré (${ctx.req.params?.answer === 'yes' ? 'oui' : 'non'}) : en attente des autres voix.`;
     },
   },
   {

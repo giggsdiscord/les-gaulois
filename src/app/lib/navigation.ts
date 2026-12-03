@@ -109,7 +109,7 @@ export function tabOf(name: string): TabId | null {
 
 // ── Sous-onglets de l'Agora, débloqués par Acte ──────────────────────────────
 
-export type AgoraTab = 'votes' | 'immigration' | 'tribunal' | 'constitution' | 'duels';
+export type AgoraTab = 'votes' | 'immigration' | 'societes' | 'tribunal' | 'constitution' | 'duels';
 
 export interface AgoraTabView {
   id: AgoraTab;
@@ -125,15 +125,16 @@ export interface AgoraTabView {
 export interface AgoraBadges {
   votes?: number;
   immigration?: number;
+  societes?: number;
   tribunal?: number;
   constitution?: number;
   duels?: number;
 }
 
 /** Acte d'ouverture de chaque sous-onglet (la Constitution se rédige à l'Acte III, GDD §2). */
-export const AGORA_TAB_ACT: Record<AgoraTab, number> = { votes: 1, immigration: 1, tribunal: 1, constitution: 3, duels: 1 };
+export const AGORA_TAB_ACT: Record<AgoraTab, number> = { votes: 1, immigration: 1, societes: 1, tribunal: 1, constitution: 3, duels: 1 };
 
-const AGORA_LABEL: Record<AgoraTab, string> = { votes: 'Scrutins', immigration: 'Immigration', tribunal: 'Tribunal', constitution: 'Constitution', duels: 'Duels' };
+const AGORA_LABEL: Record<AgoraTab, string> = { votes: 'Scrutins', immigration: 'Immigration', societes: 'Sociétés', tribunal: 'Tribunal', constitution: 'Constitution', duels: 'Duels' };
 
 /** Ordre et état des sous-onglets. Un sous-onglet verrouillé reste visible s'il porte déjà un scrutin. */
 export function agoraTabs(act: number, badges: AgoraBadges = {}): AgoraTabView[] {
