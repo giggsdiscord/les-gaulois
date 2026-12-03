@@ -51,9 +51,14 @@ export interface GdpView {
   of: number;
   /** Prochain pays à dépasser par habitant : écart par habitant, écart de PIB, progression (0–100). */
   next: { row: CountryRow; gapPc: number; gapGdp: number; pct: number } | null;
-  /** Prochain pays à dépasser en PIB total : progression (0–100, peut être minuscule). */
-  nextTotal: { row: CountryRow; pct: number } | null;
+  /** Prochain pays à dépasser en PIB total (nominal) : écart de PIB, progression (0–100, peut être minuscule). */
+  nextTotal: { row: CountryRow; gap: number; pct: number } | null;
   passedTotal: number;
+  /** Classement en PIB nominal total (V7.1), du plus gros au plus petit, hameau compris. */
+  ladderTotal: LadderRow[];
+  rankTotal: number;
+  ofTotal: number;
+  headlineTotal: string;
   /** D'où viennent les chiffres des pays. */
   source: 'live' | 'demo' | 'fallback';
   updatedDay: string | null;
@@ -96,7 +101,23 @@ export function gdpView(data: GdpData): GdpView {
         pct: Math.min(100, Math.round((r.perCapita / r.nextPc.pcap_eur!) * 100)),
       }
     : null;
-  const nextTotal = r.nextTotal ? { row: r.nextTotal, pct: Math.min(100, (r.gdp / r.nextTotal.gdp_eur) * 100) } : null;
+  const nextTotal = r.nextTotal ? { row: r.nextTotal, gap: Math.max(0, r.nextTotal.gdp_eur - r.gdp + 1), pct: Math.min(100, (r.gdp / r.nextTotal.gdp_eur) * 100) } : null;
+  // PIB nominal total (V7.1) : tous les pays comparés, Vatican (estimation) compris
+  const ladderTotal: LadderRow[] = [
+    ...r.countries.map((c) => ({ iso3: c.iso3, name: c.name, flag: c.flag, pcap: c.pcap_eur ?? 0, gdp: c.gdp_eur, year: c.year, me: false, estimate: c.estimate })),
+    me,
+  ].sort((a, b) => b.gdp - a.gdp || (a.me ? 1 : -1));
+  const rankTotal = ladderTotal.indexOf(me) + 1;
+  const belowT = ladderTotal[rankTotal] ?? null;
+  const aboveT = rankTotal > 1 ? ladderTotal[rankTotal - 2]! : null;
+  const headlineTotal =
+    r.gdp <= 0
+      ? 'Le hameau ne produit encore rien : ouvrez une entreprise ou une installation.'
+      : !belowT
+        ? `Plus petite économie du classement, à ${compactEur(r.gdp)} par an.`
+        : !aboveT
+          ? `Première économie du classement : devant ${belowT.name} !`
+          : `Devant ${belowT.name}, derrière ${aboveT.name}.`;
   const wb = r.countries.filter((c) => !c.estimate);
   const source = wb.some((c) => c.demo) ? 'demo' : wb.some((c) => c.updated_day) ? 'live' : 'fallback';
   const updatedDay = wb.map((c) => c.updated_day).filter((d): d is string => !!d).sort().at(-1) ?? null;
@@ -125,6 +146,10 @@ export function gdpView(data: GdpData): GdpView {
     next,
     nextTotal,
     passedTotal: r.aheadTotal.length,
+    ladderTotal,
+    rankTotal,
+    ofTotal: ladderTotal.length,
+    headlineTotal,
     source,
     updatedDay,
     headline,
@@ -147,5 +172,5 @@ export function ladderWindow(ladder: readonly LadderRow[], around = 3): LadderRo
 /** Résumé du pli « PIB & rang mondial ». */
 export function gdpSummary(g: GdpView): string {
   if (g.gdp <= 0) return 'Pas encore de PIB : tout ce qui rapporte compte';
-  return `${compactEur(g.gdp)} / an · ${g.rank}ᵉ sur ${g.of} par habitant`;
+  return `${compactEur(g.gdp)} / an · ${g.rank}ᵉ par habitant · ${g.rankTotal}ᵉ en total`;
 }

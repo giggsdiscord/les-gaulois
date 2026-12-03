@@ -5,6 +5,7 @@
 - **Pénitences** imposées par le moteur ou choisies par Brunel : corvée (1 ⚡), jeûne, don à la caisse, prière publique ; à faire avant le lendemain soir, sinon **scandale** dans La Gazette (section « Au confessionnal »).
 - **Grâce du jour** avec série (20 € + 10 € par jour d'affilée, × Acte) à la clôture de la journée ; **offrande** de 15 € × Acte pour Brunel à chaque confession recueillie ; part « Paroisse » du PIB.
 - Correctif signalé par l'utilisateur : dans le menu Agir, la **prime du jour** déjà touchée est grisée (« revenez demain ») au lieu d'échouer à l'appui.
+- **Classement en PIB nominal** (demandé par l'utilisateur) : la carte « PIB & rang mondial » bascule entre « Par habitant » et « PIB nominal » (prochain pays, écart, barre et liste propres à chaque classement).
 - Aucune migration (`village_state.life.confessions`, `sins`, `confession_streak`, `parish_week_eur`) ; nouveaux tests `confession` (moteur) et `app/confession` (interface + démo).
 
 ### V7.0 — 03/12/2026 — Maisons privées, services entre joueurs & revalorisation des gains

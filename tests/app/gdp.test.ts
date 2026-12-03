@@ -69,6 +69,14 @@ describe('PIB & rang mondial (interface + démo)', () => {
     expect(g.next!.gapGdp).toBeCloseTo(g.next!.gapPc * g.population, 0);
     expect(g.headline).toMatch(/Devant Tuvalu/);
     expect(g.nextTotal?.row.iso3).toBe('VAT');
+    // PIB nominal total (V7.1) : dernier du classement, Vatican juste au-dessus, écart chiffré
+    expect(g.ladderTotal).toHaveLength(g.ofTotal);
+    expect(g.ladderTotal.at(-1)!.me).toBe(true);
+    expect(g.rankTotal).toBe(g.ofTotal);
+    expect(g.ladderTotal.at(-2)!.iso3).toBe('VAT');
+    expect(g.nextTotal!.gap).toBeCloseTo(g.nextTotal!.row.gdp_eur - g.gdp + 1, 0);
+    expect(g.headlineTotal).toMatch(/Plus petite économie/);
+    expect(gdpSummary(g)).toMatch(/en total/);
     expect(ladderWindow(g.ladder)).toHaveLength(7);
     expect(ladderWindow(g.ladder).some((r) => r.me)).toBe(true);
   });

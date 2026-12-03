@@ -8,7 +8,17 @@ import { compactEur, gdpView, ladderWindow } from '../lib/gdp.ts';
 import { sparkPoints } from '../lib/funds.ts';
 import { eur } from '../lib/format.ts';
 import { useData } from '../state/GameContext.tsx';
-import { Badge, Button, cx } from './ui.tsx';
+import { Badge, Button, Segmented, cx } from './ui.tsx';
+
+type Mode = 'pc' | 'total';
+const MODE_KEY = 'les-gaulois-gdp-mode';
+function readMode(): Mode {
+  try {
+    return localStorage.getItem(MODE_KEY) === 'total' ? 'total' : 'pc';
+  } catch {
+    return 'pc';
+  }
+}
 
 const signedPct = (n: number | null) => (n === null ? null : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1).replace('.', ',')} % en 7 jours`);
 
@@ -16,7 +26,18 @@ export function GdpCard() {
   const data = useData();
   const g = useMemo(() => gdpView(data), [data]);
   const [all, setAll] = useState(false);
-  const rows = all ? g.ladder : ladderWindow(g.ladder);
+  const [mode, setModeState] = useState<Mode>(readMode);
+  const setMode = (m: Mode) => {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* préférence non gardée */
+    }
+  };
+  const total = mode === 'total';
+  const ladder = total ? g.ladderTotal : g.ladder;
+  const rows = all ? ladder : ladderWindow(ladder);
   const pts = sparkPoints(g.history, 100, 28);
   const week = signedPct(g.weekChange);
   return (
@@ -38,9 +59,31 @@ export function GdpCard() {
           <polyline points={pts} fill="none" strokeWidth={1.5} vectorEffect="non-scaling-stroke" className="stroke-gold-500" />
         </svg>
       )}
-      <p className="text-sm font-semibold">{g.headline}</p>
+      <Segmented<Mode>
+        value={mode}
+        onChange={setMode}
+        options={[
+          { id: 'pc', label: 'Par habitant' },
+          { id: 'total', label: 'PIB nominal' },
+        ]}
+      />
+      <p className="text-sm font-semibold">{total ? g.headlineTotal : g.headline}</p>
 
-      {g.next && (
+      {total && g.nextTotal && (
+        <div className="rounded-xl border border-gold-500/50 bg-gold-100/60 p-2" data-gdp-next>
+          <p className="text-sm">
+            Prochain pays : <strong>{g.nextTotal.row.flag} {g.nextTotal.row.name}</strong> ({compactEur(g.nextTotal.row.gdp_eur)} par an{g.nextTotal.row.estimate ? ', estimation' : ''})
+          </p>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-parchment-200">
+            <div className="h-full rounded-full bg-gold-500" style={{ width: `${Math.max(g.nextTotal.pct, 1)}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-ink-soft">
+            Encore {compactEur(g.nextTotal.gap)} de PIB par an ; le hameau en fait {g.nextTotal.pct < 0.1 ? 'moins de 0,1' : g.nextTotal.pct.toFixed(1).replace('.', ',')} %.
+          </p>
+        </div>
+      )}
+
+      {!total && g.next && (
         <div className="rounded-xl border border-gold-500/50 bg-gold-100/60 p-2" data-gdp-next>
           <p className="text-sm">
             Prochain pays : <strong>{g.next.row.flag} {g.next.row.name}</strong> ({compactEur(g.next.row.pcap_eur ?? 0)} par habitant)
@@ -70,34 +113,28 @@ export function GdpCard() {
 
       <div>
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-          Classement par habitant · {g.rank}ᵉ sur {g.of}
+          {total ? `Classement en PIB nominal · ${g.rankTotal}ᵉ sur ${g.ofTotal}` : `Classement par habitant · ${g.rank}ᵉ sur ${g.of}`}
         </p>
         <ol className="divide-y divide-parchment-200 rounded-xl border border-parchment-200 bg-white" data-gdp-ladder>
           {rows.map((r) => (
             <li key={r.iso3} className={cx('flex items-center gap-2 px-3 py-1.5 text-sm', r.me && 'bg-gold-100 font-semibold')}>
-              <span className="w-6 text-xs tabular-nums text-ink-soft">{g.ladder.indexOf(r) + 1}</span>
+              <span className="w-6 text-xs tabular-nums text-ink-soft">{ladder.indexOf(r) + 1}</span>
               <span aria-hidden>{r.flag}</span>
               <span className="min-w-0 flex-1 truncate">{r.name}</span>
-              <span className="tabular-nums">{compactEur(r.pcap)}</span>
+              <span className="tabular-nums">{compactEur(total ? r.gdp : r.pcap)}</span>
             </li>
           ))}
         </ol>
         <Button size="sm" variant="ghost" className="mt-1 w-full" onClick={() => setAll(!all)}>
           {all ? 'Autour du hameau seulement' : 'Tout le classement'}
         </Button>
-        {g.nextTotal && (
-          <p className="mt-1 text-xs text-ink-soft">
-            En PIB total, le prochain est {g.nextTotal.row.flag} {g.nextTotal.row.name} ({compactEur(g.nextTotal.row.gdp_eur)}{g.nextTotal.row.estimate ? ', estimation' : ''}) : le hameau en fait{' '}
-            {g.nextTotal.pct < 0.1 ? 'moins de 0,1' : g.nextTotal.pct.toFixed(1).replace('.', ',')} %.
-          </p>
-        )}
         <p className="mt-1 text-[11px] text-ink-soft">
           {g.source === 'demo'
             ? 'Chiffres des pays simulés (démo).'
             : g.source === 'live'
-              ? `Chiffres réels de la Banque mondiale, relevés le ${g.updatedDay?.split('-').reverse().join('/')}.`
+              ? `Chiffres réels de la Banque mondiale (PIB nominal, dollars courants convertis en euros), relevés le ${g.updatedDay?.split('-').reverse().join('/')}.`
               : 'Chiffres de la Banque mondiale (relevé de novembre 2026), mis à jour chaque nuit.'}{' '}
-          PIB du hameau = grandes sociétés + entreprises des joueurs + installations + loyers, sur un an.
+          PIB du hameau = toutes les sources ci-dessus, ramenées sur un an.
         </p>
       </div>
 
