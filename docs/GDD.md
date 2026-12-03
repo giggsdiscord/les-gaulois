@@ -1,5 +1,5 @@
 ---
-version: 7.1
+version: 7.2
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -609,6 +609,31 @@ Trois offres au plus par joueur (une par service), trois services à rendre au p
 **À l'écran.** Économie → « Services entre joueurs » : réputation et volume de la semaine, services **à rendre** (bouton « Rendre · 1 ⚡ », rouge sous 12 h), **à noter** (étoiles), en attente, **marché des services** (prestataire, étoiles, badge « métier », bouton prix à double appui), mes offres (retirer, proposer : choix du service, prix conseillé, ce que je touche), avis reçus. Le fil « Aujourd'hui » propose de rendre un service vendu (urgent sous 12 h) ou d'en noter un.
 
 > **Précisions V7.0 — Services entre joueurs.** Moteur `src/engine/services.ts` ; état `village_state.life.services` = `{ offers[{ id, provider_id, kind, price_eur, created_at, sold }], contracts[{ id, offer_id, kind, provider_id, buyer_id, price_eur, bought_at, due_at, status: pending | done | refunded, done_at, stars, review }], ratings: joueur → { sum, count, done, missed, earned_eur }, next_id }`, `life.services_week_eur` / `services_last_week_eur` (roulement par `closeServicesWeek` le lundi). Actions non délégables : `offer_service` (`params.kind`, `params.price` ou `amount_eur`, borné 1–300 €), `withdraw_service` (`params.offer`), `buy_service` (`params.offer`), `perform_service` (1 PA, `params.contract` ; refus si rien de mûr, grenier vide, ou énergie déjà pleine pour la corvée), `rate_service` (`params.contract` + `params.stars`, ou « contrat@étoiles » ; avis ≤ 140 caractères ; 5 étoiles = santé mentale +2 au prestataire). Nuit : `processServices` après `processStewards` (remboursements, offres des joueurs partis retirées) ; 40 contrats terminés gardés. Événements `service_offered`, `service_bought`, `service_rated`, `service_missed`. Grand livre catégorie `service`. Constantes `PLAYER_SERVICES`, `SERVICE_*` (Annexe A). Aucune migration ; interface `src/app/lib/services.ts`, `components/ServicesCard.tsx` (Fold `eco-services`), catégorie d'actions « Services entre joueurs ».
+
+### 5.21 Événements extérieurs réalistes (V7.2)
+
+Demandé par l'utilisateur le 03/12/2026 : des **événements extérieurs réalistes avec une solution à chaque fois**. La nuit, après les visiteurs, le moteur regarde la **météo réelle** du jour (Open-Meteo : maximale, minimale, pluie, neige), la **prévision du lendemain** et le nombre de **jours secs d'affilée**, ainsi que la saison. Quand les conditions d'un événement sont réunies, il peut se déclencher (une seule alerte à la fois, une nuit de répit après chaque alerte close, pas deux fois le même en 3 jours). Une alerte venue de la prévision est **anticipée** : un jour de plus pour réagir.
+
+| Événement | Déclencheur (jour réel ou lendemain prévu) | Chance | Délai | Solutions (coups de main · coût) | Sans solution |
+|---|---|---|---|---|---|
+| 🌊 Crue du torrent | pluie ≥ 40 mm | 90 % | le soir même | sacs de sable (3) · fossé de dérivation (1 · 10 pierre + 5 bois) | −25 rations, −15 kg tomates, réseau d'eau −10 %, bâtisses −10 % |
+| ⛈️ Tempête | pluie ≥ 20 mm | 70 % | le soir même | arrimer toits et bâches (2 · 4 bois) · couvreur d'Organyà (1 · 90 €) | moral −3 %, −8 kg tomates, bâtisses −12 % |
+| ❄️ Grosse chute de neige | neige ≥ 5 cm | 85 % | lendemain soir | déneiger ensemble (2) · chasse-neige (1 · 70 €) | piste −10 %, moral −3 %, bâtisses −6 % |
+| 🧊 Gel des canalisations | minimale ≤ −4 °C | 75 % | le soir même | calorifuger (1 · 6 bois) · feu de veille (2 · 3 bois) | réseau d'eau −12 %, −60 € |
+| 🥵 Canicule | maximale ≥ 33 °C | 75 % | lendemain soir | ombrer et arroser (2) · horaires d'été (1 · 4 rations) | −12 kg tomates, moral −4 %, santé −6 |
+| 🔥 Départ de feu | ≥ 27 °C et 5 jours secs (printemps à automne) | 35 % | le soir même | pare-feu (3) · pompiers (1, pression administrative +3) | −25 bois, notoriété −2, bâtisses −15 %, Mossos −6 |
+| 🏜️ Sécheresse | ≥ 22 °C et 8 jours secs (printemps à automne) | 45 % | lendemain soir | citerne (1 · 80 €) · paillage et goutte-à-goutte (2) | −15 kg tomates, −10 rations |
+| 🍂 Mildiou | ≥ 16 °C et pluie ≥ 5 mm (printemps à automne) | 40 % | lendemain soir | bouillie bordelaise (1 · 30 €) · arracher les plants (1 · 4 kg tomates) | −20 kg tomates |
+| 🤒 Épidémie de grippe | maximale ≤ 15 °C (automne, hiver) | 18 % | lendemain soir | remèdes (1 · 2 remèdes) · bouillons et tisanes (2 · 6 rations) | moral −5 %, santé −10 pour chacun |
+| 🔌 Panne de réseau | toujours possible (30 % par tempête ou neige) | 6 % | le soir même | réparer la ligne (2) · groupe électrogène (1 · 10 L gasoil) | −8 rations, moral −2 %, −30 € |
+
+**Régler une alerte.** La première personne qui agit **engage une solution** (et paie son coût) ; ensuite chacun donne des **coups de main** (1 ⚡ chacun, plusieurs fois si l'on veut) jusqu'au nombre requis. Chaque solution réussie a son effet positif (moral, voisins, réseau, tomates, bois…).
+
+**Ça rapporte, tout de suite** (cap de la V7.0) : chaque coup de main verse une **prime personnelle** de 30 € (+10 € par alerte réglée d'affilée) ; l'alerte réglée verse une **prime de crise** de 80 € (+20 € par alerte d'affilée) à la caisse (« aide de crise de la Generalitat »), +1 % de notoriété, et allonge la **série 🔥** (plafond 5 pour les primes). Une alerte subie remet la série à zéro. Les primes de la semaine entrent dans le **PIB** (composante « Primes de crise », meilleure des deux dernières semaines × 52). Le geste compte comme entraide dans le bilan de la semaine.
+
+**À l'écran.** Hameau → pli « Événements » : la carte « Alertes météo » est en tête (cause réelle, « alerte anticipée », échéance, primes et série, barre des coups de main, « Déjà là : … », ce qui arrive sans solution, un bouton par solution puis « Donner un coup de main ») ; sans alerte, « Ciel calme », jours secs et dernière alerte. Conseil « Alerte : … → +30 € pour vous » dans « Aujourd'hui » (urgent le dernier jour). Action « Faire face à l'alerte » (menu Agir → Chantiers & bâti, sélecteur de solution). La Gazette ouvre une section « Coups du ciel » (texte de secours : « Coups du ciel : … »).
+
+> **Précisions V7.2.** Moteur `src/engine/hazards.ts` (`hazardCandidates`, `hazardMatches`, `pickHazard`, `hazardBlocker`, `faceHazard`, `processHazards` dans `closeDay` après `processVisitors` avec la graine `<village>:hazards:<jour>`, `closeHazardWeek` le lundi) ; constantes `HAZARDS`, `HAZARD_*` (Annexe A). État dans `village_state.life` : `hazard` (`{ id, day, due_day, forecast, choice, done_steps, helpers }`), `hazard_last`, `hazard_next_day`, `hazard_streak`, `hazard_best_streak`, `dry_days` (pluie < 1 mm), `hazard_week_eur` / `hazard_last_week_eur`. Les dégâts aux bâtisses touchent les 3 bâtisses en service les mieux conservées (sous 30 % : endommagées). Action `face_hazard` (1 ⚡, non délégable, `params.choice`). Événements `hazard_alert` / `hazard_resolved` / `hazard_ignored` titrés « Alerte : … ». Grand livre : catégorie `hazards`. **Aucune migration.**
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

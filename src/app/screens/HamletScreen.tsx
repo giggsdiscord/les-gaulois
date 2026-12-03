@@ -12,6 +12,7 @@ import { AutopilotCard } from '../components/AutopilotCard.tsx';
 import { DomainSheet } from '../components/DomainCard.tsx';
 import { NeighborsCard } from '../components/NeighborsCard.tsx';
 import { ResourceBoard } from '../components/ResourceBoard.tsx';
+import { HazardCard } from '../components/HazardCard.tsx';
 import { VisitorCard } from '../components/VisitorCard.tsx';
 import { ParcelSheet } from '../components/ParcelSheet.tsx';
 import { StructureSheet } from '../components/StructureSheet.tsx';
@@ -66,6 +67,7 @@ export function HamletScreen() {
         defaultOpen
         badge={happenings.urgent ? <Badge tone="ember">urgent</Badge> : happenings.items.length > 0 ? <Badge tone="gold">{happenings.items.length}</Badge> : undefined}
       >
+        <HazardCard />
         <VisitorCard full />
         <NeighborsCard full />
       </Fold>

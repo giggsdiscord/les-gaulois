@@ -14,6 +14,7 @@ import { advanceStructure, BUILDING_KINDS, findWorkPost, forestBan, residentSkil
 import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.ts';
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
+import { faceHazard, hazardBlocker } from './hazards.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
@@ -453,6 +454,15 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const a = asAction(() => answerVisitor(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.choice, ctx.now));
       return `${a.choice.icon} ${a.choice.result}${a.effects ? ` (${a.effects})` : ''}`;
+    },
+  },
+  {
+    code: 'face_hazard', label: 'Faire face à l’alerte', description: 'Tempête, crue, neige, gel, canicule, feu, sécheresse, mildiou, grippe ou panne : la météo réelle déclenche une alerte. Le premier engage une solution (et paie son coût), puis chacun donne des coups de main (1 ⚡ chacun) : prime personnelle à chaque coup de main, prime de crise pour la caisse une fois réglée, et la série d’alertes réglées fait grimper les primes. Sans solution à temps, la nuit fait les dégâts.', anyone: true, apCost: 1, delegable: false, target: 'none',
+    precheck: (s, req) => hazardBlocker(s.village, null, typeof req.params?.choice === 'string' && req.params.choice ? req.params.choice : undefined),
+    run: (ctx) => {
+      const h = asAction(() => faceHazard(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.choice, ctx.now));
+      if (h.solved) return `${h.def.icon} ${h.choice.result}${h.effects ? ` (${h.effects})` : ''} Prime de ${h.helperEur} € pour vous, ${h.treasuryEur} € pour la caisse, série de ${h.streak} 🔥.`;
+      return `${h.def.icon} « ${h.choice.label} » : ${h.alert.done_steps}/${h.choice.steps} coups de main. Prime de ${h.helperEur} € pour vous.`;
     },
   },
   {

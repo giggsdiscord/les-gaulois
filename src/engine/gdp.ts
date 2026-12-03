@@ -26,7 +26,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish' | 'hazards';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -71,6 +71,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   market: { label: 'Ventes au marché', icon: '🧺' },
   services: { label: 'Services entre joueurs', icon: '🤝' },
   parish: { label: 'Paroisse (grâces & offrandes)', icon: '⛪' },
+  hazards: { label: 'Primes de crise (alertes réglées)', icon: '🛟' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -128,7 +129,9 @@ export function gdpParts(s: View): GdpPart[] {
   const services = Math.max(0, Number(life.services_last_week_eur) || 0, Number(life.services_week_eur) || 0) * 52;
   // Paroisse (V7.1) : grâces du jour et offrandes, même règle
   const parish = Math.max(0, Number(life.parish_last_week_eur) || 0, Number(life.parish_week_eur) || 0) * 52;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish };
+  // Primes de crise (V7.2) : alertes météo réglées, même règle
+  const hazards = Math.max(0, Number(life.hazard_last_week_eur) || 0, Number(life.hazard_week_eur) || 0) * 52;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish, hazards };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 

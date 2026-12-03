@@ -45,6 +45,7 @@ import { servicesTodo, servicesView } from './services.ts';
 import { confessionTodo, confessionView } from './confession.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
+import { hazardsView, hazardTodo } from './hazards.ts';
 import { incomeView } from './income.ts';
 import { fundView } from './funds.ts';
 import { electionView } from './election.ts';
@@ -493,6 +494,14 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         'Votez aussi pour le chantier de la semaine prochaine (accueil ou Agora).',
       ],
       gain: col.def.summary,
+    });
+  }
+  // Événements extérieurs (V7.2) : une alerte météo attend des coups de main
+  const hz = hazardTodo(hazardsView(data, now));
+  if (hz) {
+    P.add({
+      key: hz.key, emoji: hz.emoji, title: hz.title, urgent: hz.urgent, score: hz.score,
+      short: hz.short, why: hz.why, actionCode: 'face_hazard', steps: hz.steps, gain: hz.gain,
     });
   }
   // Visiteurs imprévus (V5.9) : quelqu'un attend une réponse avant 21 h

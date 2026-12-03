@@ -651,7 +651,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -1714,3 +1714,166 @@ export const PENANCE_DUE_DAYS = 1; // [GDD §6.2 bis]
 export const PENANCE_NEGLECT = { guilt: 15, morale: 8, mental: 5, admin_pressure: 1 } as const; // [GDD §6.2 bis]
 /** Titre des événements du confessionnal (section « Au confessionnal » de La Gazette). */
 export const CONFESSION_EVENT_PREFIX = 'Confessionnal : '; // [GDD §6.2 bis]
+
+// ---------------------------------------------------------------------------
+// Événements extérieurs réalistes [GDD §5.21, V7.2]
+// ---------------------------------------------------------------------------
+/** Ce qu'une solution peut coûter (en plus de l'énergie). */
+export type HazardCostKey = NeighborCostKey | 'medicine_stock' | 'fuel_stock_l' | 'stone_stock';
+/** Grandeurs qu'un événement peut faire bouger (jauges en %, stocks, caisse). */
+export type HazardStat = VisitorStat | 'wood_stock' | 'tomatoes_stock' | 'track_condition_pct' | 'water_network_condition_pct' | 'medicine_stock';
+/** Conditions météo (jour réel ou prévision du lendemain) et saison qui rendent l'événement possible. */
+export interface HazardTrigger {
+  seasons?: readonly CalendarSeason[];
+  min_tmax?: number;
+  max_tmax?: number;
+  max_tmin?: number;
+  min_precip?: number;
+  min_snow?: number;
+  /** Jours secs d'affilée (pluie < 1 mm), comptés chaque nuit. */
+  min_dry_days?: number;
+}
+export interface HazardOutcomeDef {
+  icon: string;
+  label: string;
+  effects?: Partial<Record<HazardStat, number>>;
+  neighbors?: Partial<Record<NeighborId, number>>;
+  /** Points d'état retirés aux bâtisses les plus exposées (sans réponse). */
+  damage?: number;
+  /** Santé retirée à chaque joueur (sans réponse). */
+  health?: number;
+  result: string;
+}
+export interface HazardChoiceDef extends HazardOutcomeDef {
+  id: string;
+  /** Coups de main nécessaires (1 ⚡ chacun, n'importe quel joueur) ; 1 = réglé d'un coup. */
+  steps: number;
+  /** Coût payé par le premier qui engage cette solution. */
+  cost?: Partial<Record<HazardCostKey, number>>;
+}
+export interface HazardDef {
+  id: string;
+  icon: string;
+  title: string;
+  /** Ce qui arrive (texte de l'alerte). */
+  arrival: string;
+  /** Cause météo lisible (« plus de 20 mm de pluie »). */
+  cause: string;
+  trigger: HazardTrigger;
+  /** Chance de se déclencher quand les conditions sont réunies (%). */
+  chance: number;
+  /** Jours pour régler l'alerte (0 = avant minuit, 1 = jusqu'à demain soir). */
+  days: number;
+  choices: readonly HazardChoiceDef[];
+  ignored: HazardOutcomeDef;
+}
+export const HAZARDS: readonly HazardDef[] = [
+  {
+    id: 'flood', icon: '🌊', title: 'Crue du torrent', arrival: 'Le torrent sort de son lit : l’eau monte vers le potager et les caves.', cause: 'plus de 40 mm de pluie',
+    trigger: { min_precip: 40 }, chance: 90, days: 0,
+    choices: [
+      { id: 'sandbags', icon: '🧱', label: 'Sacs de sable tous ensemble', steps: 3, effects: { morale_pct: 3 }, neighbors: { organya: 4 }, result: 'Une digue de sacs de sable a tenu toute la nuit : rien n’a été inondé.' },
+      { id: 'ditch', icon: '⛏️', label: 'Creuser un fossé de dérivation', steps: 1, cost: { stone_stock: 10, wood_stock: 5 }, effects: { water_network_condition_pct: 3 }, result: 'Le fossé a détourné l’eau vers la rivière, et il servira encore.' },
+    ],
+    ignored: { icon: '💧', label: 'L’eau est entrée partout', effects: { food_rations: -25, tomatoes_stock: -15, water_network_condition_pct: -10 }, damage: 10, result: 'Caves noyées, potager emporté, réseau d’eau abîmé.' },
+  },
+  {
+    id: 'storm', icon: '⛈️', title: 'Tempête', arrival: 'Un gros orage arrive sur la vallée : vent, grêle et trombes d’eau.', cause: 'plus de 20 mm de pluie',
+    trigger: { min_precip: 20 }, chance: 70, days: 0,
+    choices: [
+      { id: 'secure', icon: '🪢', label: 'Arrimer toits et bâches', steps: 2, cost: { wood_stock: 4 }, effects: { morale_pct: 2 }, result: 'Toits arrimés, bâches tendues : la tempête est passée sans casse.' },
+      { id: 'roofer', icon: '👷', label: 'Appeler le couvreur d’Organyà', steps: 1, cost: { treasury_eur: 90 }, neighbors: { organya: 3 }, result: 'Le couvreur est venu en urgence : tout a tenu, et Organyà a eu du travail.' },
+    ],
+    ignored: { icon: '🌪️', label: 'Personne n’a rien fixé', effects: { morale_pct: -3, tomatoes_stock: -8 }, damage: 12, result: 'Tuiles envolées, serres déchirées : les bâtisses ont souffert.' },
+  },
+  {
+    id: 'snow', icon: '❄️', title: 'Grosse chute de neige', arrival: 'La neige tombe à gros flocons : la piste et les toits vont souffrir.', cause: 'plus de 5 cm de neige',
+    trigger: { min_snow: 5 }, chance: 85, days: 1,
+    choices: [
+      { id: 'shovel', icon: '🧹', label: 'Déneiger tous ensemble', steps: 2, effects: { track_condition_pct: 3, morale_pct: 2 }, neighbors: { organya: 3 }, result: 'Pelles et bonne humeur : la piste est ouverte et les toits dégagés.' },
+      { id: 'plough', icon: '🚜', label: 'Payer le chasse-neige', steps: 1, cost: { treasury_eur: 70 }, neighbors: { ayuntamiento: 5 }, result: 'Le chasse-neige communal est passé : la mairie apprécie la participation.' },
+    ],
+    ignored: { icon: '🧊', label: 'La neige est restée', effects: { track_condition_pct: -10, morale_pct: -3 }, damage: 6, result: 'Piste bloquée, toits chargés : le hameau est resté coupé du monde.' },
+  },
+  {
+    id: 'frost', icon: '🧊', title: 'Gel des canalisations', arrival: 'Nuit glaciale annoncée : l’eau risque de geler dans les tuyaux.', cause: 'moins de −4 °C la nuit',
+    trigger: { max_tmin: -4 }, chance: 75, days: 0,
+    choices: [
+      { id: 'insulate', icon: '🧣', label: 'Calorifuger les tuyaux', steps: 1, cost: { wood_stock: 6 }, effects: { water_network_condition_pct: 2 }, result: 'Tuyaux emmaillotés de laine et de paille : pas une goutte n’a gelé.' },
+      { id: 'vigil', icon: '🔥', label: 'Feu de veille près du château d’eau', steps: 2, cost: { wood_stock: 3 }, effects: { morale_pct: 2 }, result: 'Une veillée au coin du feu, et l’eau a coulé au matin.' },
+    ],
+    ignored: { icon: '💥', label: 'Les tuyaux ont éclaté', effects: { water_network_condition_pct: -12, treasury_eur: -60 }, result: 'Deux tuyaux éclatés : 60 € de réparation et de l’eau coupée.' },
+  },
+  {
+    id: 'heatwave', icon: '🥵', title: 'Canicule', arrival: 'Une vague de chaleur écrase la vallée : bêtes, plantes et gens souffrent.', cause: 'plus de 33 °C',
+    trigger: { min_tmax: 33 }, chance: 75, days: 1,
+    choices: [
+      { id: 'shade', icon: '⛱️', label: 'Ombrer et arroser à l’aube', steps: 2, effects: { tomatoes_stock: 5, morale_pct: 2 }, result: 'Voiles d’ombrage et arrosage matinal : le potager a même profité du soleil.' },
+      { id: 'siesta', icon: '😴', label: 'Horaires d’été et sieste pour tous', steps: 1, cost: { food_rations: 4 }, effects: { morale_pct: 4 }, result: 'Travail à l’aube, sieste à l’ombre et citronnade : tout le monde a tenu.' },
+    ],
+    ignored: { icon: '☀️', label: 'Personne n’a rien fait', effects: { tomatoes_stock: -12, morale_pct: -4 }, health: 6, result: 'Plants grillés et coups de chaleur.' },
+  },
+  {
+    id: 'wildfire', icon: '🔥', title: 'Départ de feu en forêt', arrival: 'De la fumée monte de la forêt au-dessus du hameau : un feu couve.', cause: 'chaleur et forêt sèche',
+    trigger: { min_tmax: 27, min_dry_days: 5, seasons: ['spring', 'summer', 'autumn'] }, chance: 35, days: 0,
+    choices: [
+      { id: 'firebreak', icon: '🪓', label: 'Tracer un pare-feu', steps: 3, effects: { wood_stock: 10 }, neighbors: { mossos: 4 }, result: 'Pare-feu tracé à la débroussailleuse : le feu s’est éteint au pied, et le bois coupé est rentré.' },
+      { id: 'firemen', icon: '🚒', label: 'Appeler les pompiers', steps: 1, effects: { admin_pressure_pct: 3 }, neighbors: { mossos: 6, ayuntamiento: 3 }, result: 'Les Bombers sont montés vite : feu éteint, mais la mairie veut un plan de débroussaillage.' },
+    ],
+    ignored: { icon: '🌲', label: 'Le feu a gagné la lisière', effects: { wood_stock: -25, international_notoriety_pct: -2 }, damage: 15, neighbors: { mossos: -6 }, result: 'Lisière brûlée, réserve de bois partie en fumée, bâtisses noircies.' },
+  },
+  {
+    id: 'drought', icon: '🏜️', title: 'Sécheresse', arrival: 'Pas une goutte depuis des jours : le potager a soif et la source baisse.', cause: 'plus de 8 jours sans pluie et du chaud',
+    trigger: { min_tmax: 22, min_dry_days: 8, seasons: ['spring', 'summer', 'autumn'] }, chance: 45, days: 1,
+    choices: [
+      { id: 'cistern', icon: '🚛', label: 'Faire monter une citerne', steps: 1, cost: { treasury_eur: 80 }, effects: { tomatoes_stock: 4 }, result: 'Une citerne de 10 000 L est montée d’Organyà : le potager est sauvé.' },
+      { id: 'mulch', icon: '🌾', label: 'Pailler et arroser au goutte-à-goutte', steps: 2, effects: { tomatoes_stock: 6, water_network_condition_pct: 2 }, result: 'Paillage et goutte-à-goutte : moitié moins d’eau, et des tomates superbes.' },
+    ],
+    ignored: { icon: '🥀', label: 'Le potager a séché', effects: { tomatoes_stock: -15, food_rations: -10 }, result: 'Feuilles grillées, récolte perdue : la soupe sera claire cette semaine.' },
+  },
+  {
+    id: 'blight', icon: '🍂', title: 'Mildiou au potager', arrival: 'Chaleur humide : des taches brunes apparaissent sur les plants de tomates.', cause: 'chaud et pluvieux',
+    trigger: { min_tmax: 16, min_precip: 5, seasons: ['spring', 'summer', 'autumn'] }, chance: 40, days: 1,
+    choices: [
+      { id: 'spray', icon: '🧪', label: 'Traiter à la bouillie bordelaise', steps: 1, cost: { treasury_eur: 30 }, effects: { tomatoes_stock: 4 }, result: 'Un traitement à temps : les plants ont repris de plus belle.' },
+      { id: 'pull', icon: '🧤', label: 'Arracher les plants malades', steps: 1, cost: { tomatoes_stock: 4 }, effects: { morale_pct: 1 }, result: 'Plants malades arrachés et brûlés : le reste du potager est sain.' },
+    ],
+    ignored: { icon: '🦠', label: 'Le mildiou s’est étendu', effects: { tomatoes_stock: -20 }, result: 'Tout le rang de tomates a noirci.' },
+  },
+  {
+    id: 'flu', icon: '🤒', title: 'Épidémie de grippe', arrival: 'Toux et fièvre : la grippe de la vallée est arrivée au hameau.', cause: 'froid de saison',
+    trigger: { max_tmax: 15, seasons: ['autumn', 'winter'] }, chance: 18, days: 1,
+    choices: [
+      { id: 'remedies', icon: '💊', label: 'Distribuer des remèdes', steps: 1, cost: { medicine_stock: 2 }, effects: { morale_pct: 2 }, result: 'Remèdes et repos : la grippe n’a fait qu’un tour.' },
+      { id: 'broth', icon: '🍲', label: 'Bouillons et tisanes pour tous', steps: 2, cost: { food_rations: 6 }, effects: { morale_pct: 3 }, result: 'Bouillons, tisanes de thym et visites aux malades : tout le monde est vite debout.' },
+    ],
+    ignored: { icon: '🛌', label: 'La grippe a couru', effects: { morale_pct: -5 }, health: 10, result: 'La moitié du hameau au lit pendant trois jours.' },
+  },
+  {
+    id: 'outage', icon: '🔌', title: 'Panne de réseau', arrival: 'Plus de courant ni de téléphone : la ligne est tombée dans la vallée.', cause: 'mauvais temps ou malchance',
+    trigger: {}, chance: 6, days: 0,
+    choices: [
+      { id: 'repair', icon: '🔧', label: 'Réparer la ligne avec l’opérateur', steps: 2, effects: { morale_pct: 1 }, neighbors: { ayuntamiento: 3 }, result: 'Ligne relevée avec le technicien : il a laissé son numéro direct.' },
+      { id: 'generator', icon: '⛽', label: 'Tourner au groupe électrogène', steps: 1, cost: { fuel_stock_l: 10 }, result: 'Le groupe a ronronné jusqu’au retour du courant : congélateurs sauvés.' },
+    ],
+    ignored: { icon: '🕯️', label: 'Nuit à la bougie', effects: { food_rations: -8, morale_pct: -2, treasury_eur: -30 }, result: 'Congélateurs dégelés et 30 € de pertes.' },
+  },
+]; // [GDD §5.21]
+/** La tempête et la neige rendent la panne de réseau plus probable (chance en %). */
+export const HAZARD_OUTAGE_STORM_CHANCE = 30; // [GDD §5.21]
+/** Nuits sans nouvel événement après une alerte close. */
+export const HAZARD_GAP = 1; // [GDD §5.21]
+/** Pluie sous laquelle un jour compte comme sec (mm). */
+export const HAZARD_DRY_MM = 1; // [GDD §5.21]
+/** Prime de crise (aide de la Generalitat) versée à la caisse quand l'alerte est réglée : base + pas par alerte réglée d'affilée. */
+export const HAZARD_PRIME_TREASURY_EUR = 80; // [GDD §5.21]
+export const HAZARD_PRIME_TREASURY_STEP_EUR = 20; // [GDD §5.21]
+/** Prime personnelle de chaque coup de main (argent privé) : base + pas par alerte réglée d'affilée. */
+export const HAZARD_PRIME_HELPER_EUR = 30; // [GDD §5.21]
+export const HAZARD_PRIME_HELPER_STEP_EUR = 10; // [GDD §5.21]
+/** Série plafonnée pour le calcul des primes. */
+export const HAZARD_STREAK_MAX = 5; // [GDD §5.21]
+/** Notoriété gagnée à chaque alerte réglée (le hameau qui tient bon). */
+export const HAZARD_NOTORIETY = 1; // [GDD §5.21]
+/** Titre des événements d'alerte (section « Coups du ciel » de La Gazette). */
+export const HAZARD_EVENT_PREFIX = 'Alerte : '; // [GDD §5.21]

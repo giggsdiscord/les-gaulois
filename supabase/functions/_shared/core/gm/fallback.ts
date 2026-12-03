@@ -356,6 +356,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
   const company = task.events.filter((e) => e.title.startsWith('Sociétés : ')).at(-1);
   const world = task.events.filter((e) => e.title.startsWith('PIB : ') || e.title.startsWith('Acte IV')).at(-1);
   const confession = task.events.filter((e) => e.title.startsWith('Confessionnal : ')).at(-1);
+  const hazard = task.events.filter((e) => e.title.startsWith('Alerte : ')).at(-1);
   const main = ranked.find((e) => e !== story) ?? story;
   const headline = main ? main.title : `Journée calme au hameau : ${ctx.weather.split(',')[0] ?? 'météo de saison'}`;
   const lines = [
@@ -368,6 +369,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
     company && company !== main ? `Côté affaires : ${company.title.slice('Sociétés : '.length)}. ${company.body}` : null,
     world && world !== main ? `Le hameau dans le monde : ${world.title.replace(/^PIB : /, '')} ${world.body}` : null,
     confession && confession !== main ? `Au confessionnal : ${confession.title.slice('Confessionnal : '.length)}. ${confession.body}` : null,
+    hazard && hazard !== main ? `Coups du ciel : ${hazard.title.slice('Alerte : '.length)}. ${hazard.body}` : null,
     task.scandals.length > 0 ? `Côté confessionnal, Brunel n'a manifestement pas eu de visite : ${task.scandals.join(' ; ')}.` : null,
     `Météo : ${ctx.weather}.`,
     ctx.news[0] ? `Pendant ce temps, dans le monde réel : ${ctx.news[0]}.` : null,

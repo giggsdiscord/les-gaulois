@@ -33,6 +33,7 @@ export * from './supply.ts';
 export * from './personality.ts';
 export * from './neighbors.ts';
 export * from './visitors.ts';
+export * from './hazards.ts';
 export * from './chronicle.ts';
 export * from './income.ts';
 export * from './autopilot.ts';

@@ -265,6 +265,20 @@ export interface VillageLife {
   /** Grâces versées cette semaine et la semaine écoulée (V7.1, reprises par le PIB). */
   parish_week_eur?: number;
   parish_last_week_eur?: number;
+  /** Événement extérieur en cours (V7.2 : tempête, crue, grippe…) ; null = aucun. */
+  hazard?: HazardAlert | null;
+  /** Dernière alerte close (réglée ou subie). */
+  hazard_last?: HazardResult | null;
+  /** Pas de nouvelle alerte avant ce jour local (AAAA-MM-JJ). */
+  hazard_next_day?: string | null;
+  /** Alertes réglées d'affilée (remis à 0 par une alerte subie) et record. */
+  hazard_streak?: number;
+  hazard_best_streak?: number;
+  /** Jours secs d'affilée (pluie réelle < 1 mm), comptés chaque nuit. */
+  dry_days?: number;
+  /** Primes de crise versées cette semaine et la semaine écoulée (V7.2, reprises par le PIB). */
+  hazard_week_eur?: number;
+  hazard_last_week_eur?: number;
   /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
   daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
@@ -642,6 +656,32 @@ export interface VisitorVisit {
   /** Jour local d'arrivée (AAAA-MM-JJ) et heure limite de réponse (ISO). */
   day: string;
   due_at: string;
+}
+
+/** Événement extérieur en cours (V7.2). */
+export interface HazardAlert {
+  id: string;
+  /** Jour local de l'alerte et dernier jour pour la régler (la nuit qui suit tranche). */
+  day: string;
+  due_day: string;
+  /** Déclenchée par la prévision du lendemain (alerte anticipée). */
+  forecast?: boolean;
+  /** Solution engagée (null tant que personne n'a choisi) et coups de main donnés. */
+  choice: string | null;
+  done_steps: number;
+  /** Joueur → coups de main. */
+  helpers: Record<string, number>;
+}
+
+export interface HazardResult {
+  id: string;
+  /** Solution menée à bien ; 'ignored' si l'alerte a été subie. */
+  choice: string;
+  day: string;
+  helpers: string[];
+  /** Prime de crise versée à la caisse (0 si subie). */
+  prime_eur: number;
+  streak: number;
 }
 
 export interface VisitorResult {

@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V7.2 — 03/12/2026 — Événements extérieurs réalistes
+- **10 alertes déclenchées par la météo réelle** (§5.21) et la saison : crue, tempête, grosse chute de neige, gel des canalisations, canicule, départ de feu, sécheresse (jours secs d'affilée), mildiou, épidémie de grippe, panne de réseau. La **prévision du lendemain** donne une alerte anticipée avec un jour de plus pour réagir.
+- **Deux solutions par alerte** (coût, coups de main à plusieurs, effets) ; sans solution à l'échéance, la nuit fait les dégâts (stocks, bâtisses abîmées, santé, réseau d'eau, voisins).
+- **Ça rapporte vite** : prime personnelle à chaque coup de main (30 € + 10 € par alerte réglée d'affilée), prime de crise pour la caisse (80 € + 20 €), notoriété, **série 🔥** ; composante « Primes de crise » du PIB ; geste d'entraide du bilan de la semaine.
+- Interface : carte « Alertes météo » en tête du pli Hameau → Événements, conseil « Alerte : … » dans « Aujourd'hui », action « Faire face à l'alerte » (Agir → Chantiers & bâti), section « Coups du ciel » de La Gazette.
+- Aucune migration (`village_state.life.hazard`, `hazard_last`, `hazard_streak`, `dry_days`, `hazard_week_eur`…) ; nouveaux tests `hazards` (moteur) et `app/hazards` (interface + démo).
+
 ### V7.1 — 03/12/2026 — Confessions quotidiennes & pénitences
 - **Confessionnal chaque jour** (§6.2 bis, Taverne → Confessionnal) : avouer ses écarts (tentations cédées, coups bas : contrebande, montage fiscal, tomates, renvois, cachot, commande résiliée) ; les tentations avouées ne paraissent plus dans La Gazette.
 - **Pénitences** imposées par le moteur ou choisies par Brunel : corvée (1 ⚡), jeûne, don à la caisse, prière publique ; à faire avant le lendemain soir, sinon **scandale** dans La Gazette (section « Au confessionnal »).

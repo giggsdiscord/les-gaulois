@@ -56,6 +56,7 @@ import { applyHouseEnergy, processDomains } from './domain.ts';
 import { closeBusinessWeek, processStewards } from './business.ts';
 import { closeServicesWeek, processServices } from './services.ts';
 import { closeParishWeek, processConfessions } from './confession.ts';
+import { closeHazardWeek, processHazards } from './hazards.ts';
 import { closeCorpTaxWeek, processCompanies } from './companies.ts';
 import { processGdp } from './gdp.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
@@ -111,6 +112,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processNeighbors(s, fx, endedKey, season, createRng(`${v.id}:neighbors:${endedKey}`));
   // Visiteurs imprévus (V5.9) : visite sans réponse, puis peut-être un nouveau visiteur
   processVisitors(s, fx, endedKey, createRng(`${v.id}:visitors:${endedKey}`));
+  // Événements extérieurs (V7.2) : jours secs, alerte échue → dégâts, nouvelle alerte d'après la météo réelle
+  processHazards(s, fx, endedKey, createRng(`${v.id}:hazards:${endedKey}`));
   // Grandes sociétés (V6.7) : impôt, puissance, départs, proposition d'implantation
   processCompanies(s, fx, endedKey, createRng(`${v.id}:companies:${endedKey}`));
   // PIB du hameau (V6.8) : courbe, pays dépassés, Acte IV « Puissance souveraine »
@@ -483,6 +486,7 @@ function closeSeason(s: GameSnapshot, fx: EngineEffects, midnight: Date): void {
   closeBusinessWeek(s, fx);
   closeServicesWeek(v);
   closeParishWeek(v);
+  closeHazardWeek(v);
   // Impôt sur les sociétés voté dans la semaine (V6.7)
   closeCorpTaxWeek(s, fx);
 
