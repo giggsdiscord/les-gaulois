@@ -4,6 +4,7 @@
  * « réduire les animations » (prefers-reduced-motion) : les pastilles restent alors immobiles.
  */
 import { useEffect, useRef, useState } from 'react';
+import { domainOf, granaryUsed } from '../engine.ts';
 import { gainsBetween, vibrationFor, type GainChip } from '../lib/gains.ts';
 import { PERFORMED_EVENT, useData } from '../state/GameContext.tsx';
 import { cx } from './ui.tsx';
@@ -33,7 +34,7 @@ export function GainBurst() {
     const prev = before.current;
     if (!prev || prev === data) return;
     before.current = null;
-    const snap = (d: typeof data) => ({ village: d.village, energy: d.me.action_points, wealth: d.me.private_wealth_eur });
+    const snap = (d: typeof data) => ({ village: d.village, energy: d.me.action_points, wealth: d.me.private_wealth_eur, granary: granaryUsed(domainOf(d.village, d.me.id)) });
     const chips = gainsBetween(snap(prev), snap(data));
     if (chips.length === 0) return;
     const ms = vibrationFor(chips, reducedMotion());

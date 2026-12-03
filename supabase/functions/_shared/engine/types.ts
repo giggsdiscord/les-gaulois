@@ -241,6 +241,44 @@ export interface VillageLife {
   auto?: Partial<Record<'residents' | 'heating' | 'upkeep', boolean>>;
   /** Ce que la gestion automatique a fait la nuit dernière (V6.4). */
   auto_last?: AutoNight | null;
+  /** Domaines privés des joueurs (V6.5) : joueur → champ, cultures, grenier, maison. */
+  domains?: Record<string, PlayerDomain>;
+  /** Loyers et confort de la nuit dernière (V6.5). */
+  domains_last?: DomainNight | null;
+}
+
+/** Culture plantée sur une parcelle du champ privé (V6.5) : horodatages réels. */
+export interface PlantedCrop {
+  crop: string;
+  planted_at: ISODate;
+  ready_at: ISODate;
+}
+
+/** Domaine privé d'un joueur (V6.5) : champ, cultures à minuteur, grenier, maison. */
+export interface PlayerDomain {
+  /** Parcelles cultivables. */
+  plots: number;
+  /** Niveau du champ (1 à 10) : récolte × 1,4 par niveau. */
+  field_level: number;
+  /** Une case par parcelle (null = libre). */
+  crops: (PlantedCrop | null)[];
+  /** Grenier privé : culture → unités. */
+  granary: Record<string, number>;
+  /** Niveau de la maison (0 = pas encore de maison). */
+  house_level: number;
+  /** Récoltes ramassées depuis le début (parcelles). */
+  harvests?: number;
+  /** Loyers touchés depuis le début. */
+  rent_total_eur?: number;
+}
+
+/** Bilan des domaines d'une nuit (V6.5). */
+export interface DomainNight {
+  day: string;
+  /** Loyer touché par joueur. */
+  rent: Record<string, number>;
+  /** Taxe de séjour versée à la caisse. */
+  tax_eur: number;
 }
 
 /** Bilan de la gestion automatique d'une nuit (V6.4). */

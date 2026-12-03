@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.5 — 03/12/2026 — Mon domaine
+- **Un champ privé par joueur** sur la carte du hameau (§5.15) : 2 parcelles au départ, cultures à **minuteur réel** (radis 3 h, salades 6 h, tomates 1 j, pommes de terre 1 j 12 h ; maïs et raisin à l’Acte II) dont la pousse suit la **météo réelle** (froid, neige, chaleur, pluie ; la serre protège du froid).
+- **Ramasser à temps** : une récolte oubliée s’abîme (moitié perdue) puis se perd ; grenier limité. **Tout vendre** (argent privé, 10 % de taxe à la caisse) ou **donner au hameau** (rations, tomates ; compte comme coup de main).
+- **Agrandir** (parcelle suivante ≈ ×1,6) et **améliorer** le champ (niveau ≈ ×1,6 en coût, ×1,4 en récolte ; 10 niveaux, paliers par Acte).
+- **La maison dans son champ** : cabane, maison de pierre, mas catalan, villa, palais — grenier plus grand, **chambres louées chaque nuit** (loyer automatique, taxe de séjour à la caisse), confort (fatigue, santé), prestige et classement des plus beaux domaines.
+- Interface : Économie → « Mon domaine », champs touchables sur la carte, fil « Aujourd’hui » (ramasser / semer), retour visuel « +50 🧺 grenier ». Aucune migration (`village_state.life.domains`) ; nouveaux tests `domain` (moteur et interface).
+
 ### V6.4 — 03/12/2026 — Simplification du jeu
 - **4 réserves visibles** sur l’accueil (§5.14) : 🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; un appui ouvre la fiche du groupe puis le détail de chaque réserve.
 - **Quêtes** jour / semaine / Acte : mission du jour, chantier collectif de la semaine et prochaine étape de l’Acte en une seule liste, avec ce que l’Acte suivant débloque.

@@ -7,6 +7,7 @@
 import { useMemo, useState } from 'react';
 import { CATALOG, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
+import { DomainCard } from '../components/DomainCard.tsx';
 import { FundCard } from '../components/FundCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
 import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
@@ -14,6 +15,7 @@ import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from 
 import { eur, num, dateTime } from '../lib/format.ts';
 import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
+import { domainView } from '../lib/domain.ts';
 import { fundView } from '../lib/funds.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
@@ -61,6 +63,7 @@ export function EconomyScreen() {
   const work = useMemo(() => residentWorkView(data, now), [data, now]);
   const income = useMemo(() => incomeView(data, now), [data, now]);
   const board = useMemo(() => marketBoard(v, now), [v, now]);
+  const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
   const idle = work.tonight.unassigned;
   return (
     <div className="space-y-3">
@@ -71,6 +74,16 @@ export function EconomyScreen() {
         <Stat label="Vos économies" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
       </div>
       {v.collectivization_active && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
+      <Fold
+        id="eco-domain"
+        emoji={domain.house.def?.icon ?? '🌾'}
+        title="Mon domaine"
+        defaultOpen
+        summary={domain.ready > 0 ? `${domain.ready} parcelle${domain.ready > 1 ? 's' : ''} à ramasser` : domain.free > 0 ? `${domain.free} parcelle${domain.free > 1 ? 's' : ''} à semer` : `Tout pousse · grenier ${domain.granaryUsed}/${domain.granaryCap}`}
+        badge={domain.ready > 0 ? <Badge tone={domain.spoiling > 0 ? 'ember' : 'gold'}>{domain.ready}</Badge> : undefined}
+      >
+        <DomainCard />
+      </Fold>
       <Fold id="eco-market" emoji="🧺" title="Marché d'Organyà" summary={board.bestLot ? `Meilleur lot du jour : ${board.bestLot.item.label}, ${eur(board.bestLot.lotPrice)}` : 'Rien à vendre pour l’instant'}>
         <MarketCard />
       </Fold>

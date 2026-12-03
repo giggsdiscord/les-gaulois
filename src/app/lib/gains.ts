@@ -10,7 +10,8 @@ export interface GainChip {
   positive: boolean;
 }
 
-type Snap = { village: Pick<PublicVillage, GainField>; energy: number; wealth: number };
+/** `granary` : unités du grenier privé (Mon domaine, V6.5), facultatif. */
+type Snap = { village: Pick<PublicVillage, GainField>; energy: number; wealth: number; granary?: number };
 
 type GainField = 'food_rations' | 'tomatoes_stock' | 'wood_stock' | 'stone_stock' | 'iron_stock' | 'tools_stock' | 'medicine_stock' | 'livestock_count' | 'treasury_eur' | 'morale_pct' | 'autonomy_pct';
 
@@ -46,6 +47,8 @@ export function gainsBetween(before: Snap, after: Snap): GainChip[] {
     const text = g.unit === 'eur' ? `${sign(d)}${fmt(Math.round(d))} € ${g.emoji}` : g.unit === 'pct' ? `${sign(d)}${fmt(d)} % ${g.label} ${g.emoji}` : `${sign(d)}${fmt(d)} ${g.emoji}`;
     chips.push({ key: g.field, text, positive: d > 0 });
   }
+  const gr = Math.round((after.granary ?? 0) - (before.granary ?? 0));
+  if (gr !== 0) chips.push({ key: 'granary', text: `${sign(gr)}${fmt(gr)} 🧺 grenier`, positive: gr > 0 });
   const w = Math.round(after.wealth - before.wealth);
   if (Math.abs(w) >= 1) chips.push({ key: 'wealth', text: `${sign(w)}${fmt(w)} € privés 👛`, positive: w > 0 });
   const shown = chips.slice(0, GAIN_MAX_CHIPS);

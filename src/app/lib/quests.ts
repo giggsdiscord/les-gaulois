@@ -51,12 +51,15 @@ export const ACT_UNLOCKS: Record<2 | 3, readonly { label: string; codes: readonl
     { label: 'Élections des portefeuilles', codes: ['run_for_office', 'vote_election'] },
     { label: 'Champ solaire et micro-barrage', codes: ['build_solar', 'build_dam'] },
     { label: 'Garde, douanes et contrebande', codes: ['guard_rounds', 'inspect_cargo', 'smuggling_run'] },
+    // Mon domaine (V6.5) : paliers débloqués dans les règles du domaine (pas d'action propre)
+    { label: 'Domaine : maïs et raisin, mas catalan et villa, champ jusqu’au niveau 7, 9 parcelles', codes: [] },
   ],
   3: [
     { label: 'Reconnaissance internationale', codes: ['international_recognition'] },
     { label: 'Poste-frontière', codes: ['border_control'] },
     { label: 'Banquets et concerts des BOR', codes: ['organize_banquet', 'bor_concert'] },
     { label: 'Ferme de minage et micro-réacteur', codes: ['connect_mining_farm', 'build_microreactor'] },
+    { label: 'Domaine : palais, champ jusqu’au niveau 10, 12 parcelles', codes: [] },
   ],
 };
 

@@ -51,6 +51,7 @@ import { processNeighbors } from './neighbors.ts';
 import { processVisitors } from './visitors.ts';
 import { closeWeekReview, recordMilestones } from './chronicle.ts';
 import { closeIncomeWeek, processIncome } from './income.ts';
+import { processDomains } from './domain.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
 import { pickPutschLeader, putschConditions, updateIdeologyAndFriction, updateSubstancesAndBlackMarket } from './society.ts';
 import type { CalendarSeason, EngineEffects, GameSnapshot } from './types.ts';
@@ -86,6 +87,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processSupply(s, fx, season);
   // Installations et commandes régulières (V6.1)
   processIncome(s, fx, season, endedKey);
+  // Mon domaine (V6.5) : loyers des chambres et confort des maisons privées
+  processDomains(s, fx, endedKey);
   // Personnalité des résidents (V5.7) : relations, humeur de la nuit, petite histoire
   processResidentLife(s, fx, workPlan, endedKey, createRng(`${v.id}:residents:${endedKey}`));
   updateToolsAndTrack(s, rng);

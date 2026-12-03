@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useRef, useState, type MouseEvent as ReactMo
 import { createPortal } from 'react-dom';
 import type { PublicVillage, Structure } from '../api/types.ts';
 import { buildingTypeOf, freeParcels, type constants } from '../engine.ts';
+import { ofName, type MapDomain } from '../lib/domain.ts';
 import { useBackToClose } from '../lib/backClose.ts';
 import { STRUCTURE_STATUS } from '../lib/labels.ts';
 import {
@@ -84,10 +85,61 @@ interface CanvasProps {
   showLabels: boolean;
   /** Parcelles libres (V5.4), touchables pour y bâtir. */
   parcels: readonly constants.ParcelDef[];
+  /** Champs privés des joueurs (V6.5), touchables pour ouvrir le domaine. */
+  domains: readonly MapDomain[];
 }
 
 /** Préfixe des parcelles dans data-sid (le reste est l'identifiant de la parcelle). */
 const PARCEL_SID = 'parcel:';
+/** Préfixe des champs privés dans data-sid (le reste est l'identifiant du joueur). */
+const DOMAIN_SID = 'domain:';
+const PLOT_FILL: Record<MapDomain['plots'][number], string> = { empty: '#e4d3ae', growing: '#8fb35a', ready: '#e0b040', spoiling: '#c0522d', lost: '#a89f90' };
+
+/** Champ privé d'un joueur (V6.5) : ses parcelles en damier, sa maison (ou son avatar), une corbeille si une récolte attend. */
+function DomainField({ d, ppu, pinPx, showLabels }: { d: MapDomain; ppu: number; pinPx: number; showLabels: boolean }) {
+  const { x, y, width: w, height: h } = d.site;
+  const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(d.plots.length * 1.4))));
+  const rows = Math.max(1, Math.ceil(d.plots.length / cols));
+  const pad = 2;
+  const cw = (w - pad * (cols + 1)) / cols;
+  const ch = (h - pad * (rows + 1)) / rows;
+  return (
+    <g data-sid={DOMAIN_SID + d.player_id} role="button" aria-label={(d.mine ? 'Votre champ' : 'Champ ' + ofName(d.name)) + (d.ready ? ', récolte à ramasser' : '')} className="cursor-pointer">
+      <rect x={x} y={y} width={w} height={h} rx={3} fill="#c9a66b" stroke={d.mine ? '#7a4f1d' : '#a07a45'} strokeWidth={d.mine ? 2 : 1} vectorEffect="non-scaling-stroke" />
+      {d.plots.map((t, i) => (
+        <rect key={i} x={x + pad + (i % cols) * (cw + pad)} y={y + pad + Math.floor(i / cols) * (ch + pad)} width={cw} height={ch} rx={1.5} fill={PLOT_FILL[t]} />
+      ))}
+      <g transform={'translate(' + (x + w / 2) + ' ' + (y + h / 2) + ') scale(' + 1 / ppu + ')'}>
+        <circle r={pinPx * 0.8 + 6} fill="transparent" />
+        {d.house ? (
+          <text y={pinPx * 0.38} fontSize={pinPx * 1.25} textAnchor="middle" style={{ pointerEvents: 'none' }}>
+            {d.house.icon}
+          </text>
+        ) : (
+          <>
+            <circle r={pinPx * 0.62} fill="#fffaf0" stroke={d.color} strokeWidth={2} />
+            <text y={pinPx * 0.25} fontSize={pinPx * 0.72} textAnchor="middle" style={{ pointerEvents: 'none' }}>
+              {d.emoji}
+            </text>
+          </>
+        )}
+        {d.ready && (
+          <g transform={'translate(' + pinPx * 0.85 + ' ' + -pinPx * 0.7 + ')'} className={d.mine ? 'map-pulse' : undefined}>
+            <circle r={pinPx * 0.5} fill={d.spoiling ? '#c0522d' : '#e0b040'} stroke="#fffaf0" strokeWidth={1.5} />
+            <text y={pinPx * 0.18} fontSize={pinPx * 0.5} textAnchor="middle" style={{ pointerEvents: 'none' }}>
+              🧺
+            </text>
+          </g>
+        )}
+        {showLabels && (
+          <text y={pinPx + 12} fontSize={11} fontWeight={600} textAnchor="middle" fill="#5a3d16" stroke="#fbf7ef" strokeWidth={3.5} style={{ paintOrder: 'stroke', pointerEvents: 'none' }}>
+            {d.mine ? 'Mon champ' : d.name}
+          </text>
+        )}
+      </g>
+    </g>
+  );
+}
 
 function Defs({ id }: { id: string }) {
   return (
@@ -353,7 +405,7 @@ function Pin({ s, ppu, r, selected, priority, label }: { s: Structure; ppu: numb
   );
 }
 
-function MapCanvas({ structures, village: v, view, aspect, ppu, layer, priorityIds, selectedId, pinPx, showLabels, parcels }: CanvasProps) {
+function MapCanvas({ structures, village: v, view, aspect, ppu, layer, priorityIds, selectedId, pinPx, showLabels, parcels, domains }: CanvasProps) {
   const id = `vm${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const visible = structures.filter((s) => s.status !== 'demolished');
   const dim = (s: Structure) => (inLayer(s, layer, priorityIds) ? 1 : 0.22);
@@ -441,6 +493,8 @@ function MapCanvas({ structures, village: v, view, aspect, ppu, layer, priorityI
           </g>
         ))}
 
+      {layer === 'all' && domains.map((d) => <DomainField key={d.player_id} d={d} ppu={ppu} pinPx={pinPx} showLabels={showLabels} />)}
+
       {v.real_snow_cm > 0 && <rect width={MAP_W} height={MAP_H} fill={`url(#${id}-snow)`} opacity={0.6} style={{ pointerEvents: 'none' }} />}
       {v.real_snow_cm <= 0 && v.real_precip_mm > 2 && <rect width={MAP_W} height={MAP_H} fill={`url(#${id}-rain)`} opacity={0.35} style={{ pointerEvents: 'none' }} />}
 
@@ -516,6 +570,8 @@ interface ExplorerProps {
   onLayer: (l: LayerId) => void;
   onSelect: (s: Structure) => void;
   onParcel: (parcelId: string) => void;
+  domains: readonly MapDomain[];
+  onDomain: (playerId: string) => void;
   onClose: () => void;
 }
 
@@ -581,7 +637,7 @@ function StructureList({ structures, priorityIds, onSelect, onLocate }: { struct
   );
 }
 
-function Explorer({ structures, village, priorityIds, selectedId, layer, onLayer, onSelect, onParcel, onClose }: ExplorerProps) {
+function Explorer({ structures, village, priorityIds, selectedId, layer, onLayer, onSelect, onParcel, domains, onDomain, onClose }: ExplorerProps) {
   const parcels = useMemo(() => freeParcels({ structures, village }), [structures, village]);
   useBackToClose(true, onClose);
   const [areaRef, size] = useSize<HTMLDivElement>();
@@ -691,6 +747,7 @@ function Explorer({ structures, village, priorityIds, selectedId, layer, onLayer
     gesture.current.lastTap = now;
     const sid = gesture.current.sid;
     if (sid?.startsWith(PARCEL_SID)) return onParcel(sid.slice(PARCEL_SID.length));
+    if (sid?.startsWith(DOMAIN_SID)) return onDomain(sid.slice(DOMAIN_SID.length));
     const s = structures.find((x) => x.id === sid);
     if (s) onSelect(s);
   };
@@ -743,6 +800,7 @@ function Explorer({ structures, village, priorityIds, selectedId, layer, onLayer
               pinPx={15}
               showLabels={ppu >= 0.55}
               parcels={parcels}
+              domains={domains}
             />
           )}
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-2">
@@ -788,9 +846,12 @@ export interface VillageMapProps {
   selectedId: string | null;
   onSelect: (s: Structure) => void;
   onParcel: (parcelId: string) => void;
+  /** Champs privés des joueurs (V6.5). */
+  domains?: readonly MapDomain[];
+  onDomain?: (playerId: string) => void;
 }
 
-export function VillageMap({ structures, village, priorityIds, selectedId, onSelect, onParcel }: VillageMapProps) {
+export function VillageMap({ structures, village, priorityIds, selectedId, onSelect, onParcel, domains = [], onDomain = () => {} }: VillageMapProps) {
   const parcels = useMemo(() => freeParcels({ structures, village }), [structures, village]);
   const [ref, size] = useSize<HTMLDivElement>();
   const [layer, setLayer] = useState<LayerId>('all');
@@ -805,6 +866,7 @@ export function VillageMap({ structures, village, priorityIds, selectedId, onSel
   const onClick = (e: ReactMouseEvent<HTMLDivElement>) => {
     const sid = (e.target as Element).closest('[data-sid]')?.getAttribute('data-sid');
     if (sid?.startsWith(PARCEL_SID)) return onParcel(sid.slice(PARCEL_SID.length));
+    if (sid?.startsWith(DOMAIN_SID)) return onDomain(sid.slice(DOMAIN_SID.length));
     const s = sid ? structures.find((x) => x.id === sid) : undefined;
     if (s && !LANDSCAPE_KINDS.includes(s.kind)) onSelect(s);
     else setExplore(true);
@@ -834,6 +896,7 @@ export function VillageMap({ structures, village, priorityIds, selectedId, onSel
           pinPx={11}
           showLabels={false}
           parcels={parcels}
+          domains={domains}
         />
         <div className="pointer-events-none absolute left-2 top-2 flex gap-1.5">
           <WeatherChip v={village} />
@@ -849,7 +912,7 @@ export function VillageMap({ structures, village, priorityIds, selectedId, onSel
           ⛶ Explorer
         </button>
       </div>
-      <p className="px-1 text-xs text-ink-soft">Touchez une pastille pour sa fiche, un « + » pour bâtir sur une parcelle libre, ou « Explorer » pour zoomer, vous déplacer et voir la liste.</p>
+      <p className="px-1 text-xs text-ink-soft">Touchez une pastille pour sa fiche, un « + » pour bâtir sur une parcelle libre, votre champ pour votre domaine, ou « Explorer » pour zoomer, vous déplacer et voir la liste.</p>
       {explore && (
         <Explorer
           structures={structures}
@@ -860,6 +923,8 @@ export function VillageMap({ structures, village, priorityIds, selectedId, onSel
           onLayer={setLayer}
           onSelect={onSelect}
           onParcel={onParcel}
+          domains={domains}
+          onDomain={onDomain}
           onClose={() => setExplore(false)}
         />
       )}

@@ -1,12 +1,12 @@
 ---
-version: 6.4
+version: 6.5
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
 # LES GAULOIS — Simulation Coopérative de Village & Micro-État
 
-**Game Design Document (GDD) & Spécification Technique Complète — Version 6.4**
+**Game Design Document (GDD) & Spécification Technique Complète — Version 6.5**
 
 Jeu de stratégie, de gestion démographique, économique et politique asynchrone persistant, ancré dans le monde réel (Pyrénées de Lleida), piloté par un moteur déterministe TypeScript et un Maître du Jeu IA.
 
@@ -407,6 +407,45 @@ Le **fonds souverain** a deux parts : ses **liquidités** (`sovereign_fund_eur`,
 Les conseils du fil « À faire » en tiennent compte (résident sans poste non signalé, bois et entretien moins pressants quand la nuit s'en charge). La fiche « Gestion automatique » dit ce que fera la nuit prochaine et ce qu'a fait la nuit dernière.
 
 > **Précisions V6.4 — simplification du jeu (deuxième série, demandée par l'utilisateur le 03/12/2026).** Ordre de la nuit : affectation des résidents avant leur travail, achat de bois juste avant le chauffage, entretien juste après l'usure. Bilan dans `village_state.life.auto_last` (`assigned`, `wood_bought`, `wood_eur`, `upkeep`, `missing`) ; réglage dans `life.auto` (domaine → `false` quand on gère soi-même, absent = automatique). Action `set_auto_management` (`params.domain` = `residents` | `heating` | `upkeep`, `params.on`), 0 PA, non délégable, événement public `auto_setting`. Achat de bois inscrit au grand livre (catégorie `supplies`, Gedimat). Actions passées à `minAct: 2` : `make_cheese`, `make_ratafia`, `upgrade_building`, `buy_etf`. Constantes `AUTO_*` (Annexe A). Aucune migration ; moteur `src/engine/autopilot.ts`, interface `src/app/lib/reserveGroups.ts`, `quests.ts`, `happenings.ts`, `autopilot.ts`.
+
+### 5.15 Mon domaine : champ privé, cultures à minuteur, maison
+
+Chaque joueur possède un **domaine privé** dessiné sur la carte du hameau (un emplacement par place, de 1 à 10) : un **champ** de 2 parcelles au départ, un **grenier** et, plus tard, **sa maison construite dans son champ**. Tout se paie et se gagne sur l'**argent privé** du joueur ; seuls semer, ramasser, vendre, donner, agrandir et améliorer le champ sont gratuits en énergie (la maison coûte 1 ⚡).
+
+**Cultures à minuteur réel.** On sème une culture sur toutes les parcelles libres d'un coup ; elle pousse en temps réel, à la vitesse fixée par la **météo réelle** au moment du semis :
+
+| Culture | Pousse | Récolte (niv. 1) | Prix | Graines | Acte |
+|---|---|---|---|---|---|
+| 🌱 Radis | 3 h | 6 bottes | 0,60 € | gratuites | I |
+| 🥬 Salades | 6 h | 8 têtes | 0,90 € | 1 € | I |
+| 🍅 Tomates | 1 j | 25 kg | 1 € | 4 € | I |
+| 🥔 Pommes de terre | 1 j 12 h | 40 kg | 0,70 € | 6 € | I |
+| 🌽 Maïs | 2 j | 30 épis | 1,40 € | 8 € | II |
+| 🍇 Raisin | 3 j | 30 kg | 3 € | 15 € | II |
+
+Froid (< 5 °C) : pousse ×1,6 plus longue ; frais (< 12 °C) ×1,25 ; neige ×1,8 ; chaleur (> 30 °C) ×1,2 ; pluie (≥ 1 mm) ×0,85. La **serre** (champ niveau 4) annule le froid et la neige. Les cultures courtes rapportent plus à l'heure à qui passe souvent ; les longues conviennent à qui passe peu.
+
+**Ramasser à temps.** Une récolte mûre attend au moins 8 h (ou sa durée de pousse si elle est plus longue) ; ensuite elle **s'abîme** (moitié perdue), puis, après autant de temps, elle est **perdue**. Le grenier a une capacité (80 unités sans maison) : au-delà, le surplus du ramassage est perdu.
+
+**Vendre ou donner.** « Tout vendre » paie le grenier au prix fixe des particuliers sur l'argent privé ; **10 %** de taxe communale vont à la caisse. « Donner au hameau » verse les tomates à la réserve de tomates et le reste en rations ; c'est un coup de main du bilan de la semaine (§5.11).
+
+**Agrandir et améliorer (courbe « idle »).** Chaque parcelle de plus coûte ≈ ×1,6 la précédente (3e parcelle : 120 €) ; 6 parcelles au plus à l'Acte I, 9 à l'Acte II, 12 à l'Acte III. Chaque niveau du champ coûte ≈ ×1,6 le précédent (niveau 2 : 150 €) et multiplie la récolte par **1,4** : outils neufs, irrigation, serre, puis motoculteur, goutte-à-goutte, tracteur (Acte II), serre chauffée, robot désherbeur, ferme verticale (Acte III).
+
+**La maison.** Construite dans le champ, elle s'améliore par niveaux :
+
+| Niveau | Prix | Acte | Grenier | Chambres louées | Confort | Prestige |
+|---|---|---|---|---|---|---|
+| 🛖 Cabane | 400 € | I | 150 | — | 1 | 1 |
+| 🏠 Maison de pierre | 1 200 € | I | 300 | 1 × 18 €/nuit | 2 | 3 |
+| 🏡 Mas catalan | 3 500 € | II | 600 | 2 × 22 €/nuit | 3 | 6 |
+| 🏛️ Villa | 9 000 € | II | 1 200 | 4 × 28 €/nuit | 4 | 10 |
+| 🏰 Palais | 24 000 € | III | 2 500 | 6 × 35 €/nuit | 5 | 15 |
+
+Chaque nuit, les **chambres louées** (résidents de passage, touristes) rapportent un **loyer automatique** sur l'argent privé (×1,5 les nuits de vendredi et samedi ; la moitié des chambres restent vides si le moral du hameau est sous 30 %), moins 1 € de **taxe de séjour** par chambre occupée, versée à la caisse. Le **confort** fait mieux récupérer la nuit : fatigue −2 par point de confort, santé +1 dès 2, santé mentale +1 dès 3. Le **prestige** (maison + niveaux du champ) classe « les plus beaux domaines » ; chaque nouvelle maison est annoncée à tous et entre dans la frise.
+
+**À l'écran.** Économie → « Mon domaine » (ouvert par défaut) : parcelles avec compte à rebours, boutons Ramasser / Semer, grenier, Tout vendre / Donner, améliorations, maison, classement. Sur la carte du hameau, chaque champ montre ses parcelles en damier, la maison (ou l'avatar) et une corbeille quand une récolte attend ; le toucher ouvre le domaine (en lecture pour celui d'un autre). Le fil « Aujourd'hui » propose de ramasser (urgent si ça s'abîme) ou de semer.
+
+> **Précisions V6.5 — Mon domaine (deuxième série, demandée par l'utilisateur le 03/12/2026).** État dans `village_state.life.domains` (joueur → `{ plots, field_level, crops[], granary, house_level, harvests, rent_total_eur }` ; `crops[i]` = `{ crop, planted_at, ready_at }` en horodatages ISO écrits avec `now`, état de la parcelle calculé à la lecture) et `life.domains_last` (loyers de la nuit, taxe de séjour). Coût d'agrandissement `120 × 1,6^(parcelles − 2)`, d'amélioration `150 × 1,6^(niveau − 1)`, arrondis à 10 € ; récolte `rendement × 1,4^(niveau − 1)` arrondie. Actions `plant_crop` (`params.crop`, `params.plot` facultatif), `harvest_field`, `sell_produce` / `give_produce` (`params.crop` = culture ou `all`), `expand_field`, `upgrade_field` (0 PA) et `build_house` (1 PA, physique), non délégables ; refus avant tout verrou (`precheck`). Nuit : `processDomains` dans `closeDay`, après les revenus automatiques. Événement `house_built` (frise). Grand livre : compte `private`, catégorie `domain`. Constantes `DOMAIN_*` et `HOUSE_*` (Annexe A). Aucune migration ; moteur `src/engine/domain.ts`, interface `src/app/lib/domain.ts`, `components/DomainCard.tsx`.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

@@ -35,6 +35,7 @@ export * from './visitors.ts';
 export * from './chronicle.ts';
 export * from './income.ts';
 export * from './autopilot.ts';
+export * from './domain.ts';
 export * from './funds.ts';
 export * from './collective.ts';
 export * from './goals.ts';

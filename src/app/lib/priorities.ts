@@ -37,6 +37,7 @@ import {
 import { actGoalsView, goalForPriority, type ActGoalsView } from './actGoals.ts';
 import { buildingsOverview } from './buildings.ts';
 import { collectiveView } from './collective.ts';
+import { domainTodo, domainView } from './domain.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { incomeView } from './income.ts';
@@ -366,6 +367,22 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       ],
       gain: ban ? '+10 stères par location' : `+${C.WOOD_CUT_BASE} stères par séance`,
     });
+  }
+  // Mon domaine (V6.5) : récolte mûre à ramasser (urgent si elle s'abîme), ou parcelles libres à semer — sans énergie
+  const dtodo = domainTodo(domainView(data, data.me.id, now));
+  if (dtodo) {
+    P.add({
+      key: dtodo.key, emoji: dtodo.emoji, title: dtodo.title, urgent: dtodo.urgent, score: dtodo.key === 'domain:harvest' ? (dtodo.urgent ? 72 : 58) : 50,
+      short: dtodo.detail.slice(0, 70),
+      why: dtodo.key === 'domain:harvest'
+        ? 'Votre champ privé : une récolte mûre attend au grenier ; trop tard, elle s’abîme (moitié perdue) puis se perd. Ensuite, vendez-la (argent privé) ou donnez-la au hameau.'
+        : 'Votre champ privé : les cultures poussent en temps réel selon la météo ; une parcelle vide ne rapporte rien.',
+      actionCode: dtodo.actionCode, ...(dtodo.params ? { preset: { params: dtodo.params } } : {}),
+      steps: ['Sans énergie (⚡).', 'Tout votre domaine : onglet Économie → Mon domaine, ou votre champ sur la carte du hameau.'],
+      gain: dtodo.key === 'domain:harvest' ? 'récolte au grenier' : 'une récolte à venir',
+    });
+    const item = P.items.find((x) => x.key === dtodo.key);
+    if (item) Object.assign(item, { who: 'vous', mine: true });
   }
   // Mission du jour (V5.2) : l'action conseillée au joueur aujourd'hui, petite récompense si elle est faite
   const mission = dailyMission(s, data.me as unknown as GameSnapshot['players'][number], now);

@@ -641,7 +641,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -653,6 +653,7 @@ export const TIMELINE_MAX = 60; // [GDD §5.11]
 export const TIMELINE_EVENTS: Record<string, string> = {
   structure_completed: '🏗️',
   install_started: '⚙️',
+  house_built: '🏡',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
   energy_tier: '⚡',
@@ -1203,3 +1204,108 @@ export const ETF_HISTORY_POINTS = 60; // [GDD §5.13]
 export const ETF_STALE_DAYS = 5; // [GDD §5.13]
 /** Conseil « À faire » : liquidités du fonds au-delà desquelles on propose de placer. */
 export const ETF_IDLE_CASH_EUR = 500; // [GDD §5.13]
+
+// ---------------------------------------------------------------------------
+// V6.5 — Mon domaine : champ privé, cultures à minuteur réel, maison du joueur [GDD §5.15]
+// ---------------------------------------------------------------------------
+export type DomainCropId = 'radis' | 'salade' | 'tomates' | 'pommes_de_terre' | 'mais' | 'vigne';
+export interface DomainCropDef {
+  id: DomainCropId;
+  label: string;
+  icon: string;
+  /** Unité de la récolte (« bottes », « kg »…). */
+  unit: string;
+  /** Heures de pousse par beau temps (la météo réelle allonge ou raccourcit). */
+  hours: number;
+  /** Récolte d'une parcelle au niveau 1 du champ. */
+  yield: number;
+  /** Prix de vente d'une unité (argent privé). */
+  unit_eur: number;
+  /** Graines d'une parcelle (argent privé). */
+  seed_eur: number;
+  /** Rations données au hameau par unité (les tomates vont à la réserve de tomates, 1 kg = 1 kg). */
+  rations: number;
+  minAct: 1 | 2 | 3;
+}
+export const DOMAIN_CROPS: readonly DomainCropDef[] = [
+  { id: 'radis', label: 'Radis', icon: '🌱', unit: 'bottes', hours: 3, yield: 6, unit_eur: 0.6, seed_eur: 0, rations: 0.2, minAct: 1 }, // [GDD §5.15]
+  { id: 'salade', label: 'Salades', icon: '🥬', unit: 'têtes', hours: 6, yield: 8, unit_eur: 0.9, seed_eur: 1, rations: 0.3, minAct: 1 }, // [GDD §5.15]
+  { id: 'tomates', label: 'Tomates', icon: '🍅', unit: 'kg', hours: 24, yield: 25, unit_eur: 1, seed_eur: 4, rations: 0.5, minAct: 1 }, // [GDD §5.15]
+  { id: 'pommes_de_terre', label: 'Pommes de terre', icon: '🥔', unit: 'kg', hours: 36, yield: 40, unit_eur: 0.7, seed_eur: 6, rations: 0.8, minAct: 1 }, // [GDD §5.15]
+  { id: 'mais', label: 'Maïs', icon: '🌽', unit: 'épis', hours: 48, yield: 30, unit_eur: 1.4, seed_eur: 8, rations: 0.6, minAct: 2 }, // [GDD §5.15]
+  { id: 'vigne', label: 'Raisin', icon: '🍇', unit: 'kg', hours: 72, yield: 30, unit_eur: 3, seed_eur: 15, rations: 0.3, minAct: 2 }, // [GDD §5.15]
+];
+/** Parcelles cultivables au départ, et maximum par Acte (I, II, III). */
+export const DOMAIN_START_PLOTS = 2; // [GDD §5.15]
+export const DOMAIN_MAX_PLOTS: readonly number[] = [6, 9, 12]; // [GDD §5.15]
+/** Agrandir : prix de la 3e parcelle, puis × DOMAIN_COST_GROWTH à chaque parcelle. */
+export const DOMAIN_EXPAND_BASE_EUR = 120; // [GDD §5.15]
+/** Améliorer le champ : prix du niveau 2, puis × DOMAIN_COST_GROWTH ; chaque niveau multiplie la récolte par DOMAIN_YIELD_GROWTH. */
+export const DOMAIN_UPGRADE_BASE_EUR = 150; // [GDD §5.15]
+export const DOMAIN_COST_GROWTH = 1.6; // [GDD §5.15]
+export const DOMAIN_YIELD_GROWTH = 1.4; // [GDD §5.15]
+/** Niveaux du champ (le niveau 4, la serre, supprime le ralentissement du froid et de la neige). */
+export const DOMAIN_FIELD_LEVELS: readonly { level: number; name: string; minAct: 1 | 2 | 3 }[] = [
+  { level: 1, name: 'Terre nue', minAct: 1 },
+  { level: 2, name: 'Outils neufs', minAct: 1 },
+  { level: 3, name: 'Irrigation', minAct: 1 },
+  { level: 4, name: 'Serre', minAct: 1 },
+  { level: 5, name: 'Motoculteur', minAct: 2 },
+  { level: 6, name: 'Goutte-à-goutte', minAct: 2 },
+  { level: 7, name: 'Tracteur', minAct: 2 },
+  { level: 8, name: 'Serre chauffée', minAct: 3 },
+  { level: 9, name: 'Robot désherbeur', minAct: 3 },
+  { level: 10, name: 'Ferme verticale', minAct: 3 },
+]; // [GDD §5.15]
+export const DOMAIN_GREENHOUSE_LEVEL = 4; // [GDD §5.15]
+/** Météo réelle : facteur sur le temps de pousse (froid, neige, chaleur, pluie). */
+export const DOMAIN_WEATHER = { cold_below_c: 5, cold: 1.6, cool_below_c: 12, cool: 1.25, hot_above_c: 30, hot: 1.2, snow: 1.8, rain_mm: 1, rain: 0.85 } as const; // [GDD §5.15]
+/** Une récolte mûre attend au moins ce nombre d'heures (ou sa durée de pousse) avant de s'abîmer (moitié perdue), puis autant avant d'être perdue. */
+export const DOMAIN_GRACE_MIN_H = 8; // [GDD §5.15]
+/** Grenier sans maison (unités, toutes cultures). */
+export const DOMAIN_GRANARY_BASE = 80; // [GDD §5.15]
+/** Taxe communale sur les ventes de récolte (pourcentage versé à la caisse commune). */
+export const DOMAIN_SALE_TAX_PCT = 10; // [GDD §5.15]
+export interface HouseLevelDef {
+  level: number;
+  name: string;
+  icon: string;
+  /** Prix de ce niveau (argent privé). */
+  cost_eur: number;
+  minAct: 1 | 2 | 3;
+  /** Grenier privé (unités). */
+  storage: number;
+  /** Chambres louées chaque nuit (loyer automatique). */
+  rooms: number;
+  /** Loyer d'une chambre par nuit. */
+  room_eur: number;
+  /** Confort : fatigue en moins chaque nuit (×2), santé +1 dès 2, santé mentale +1 dès 3. */
+  comfort: number;
+  prestige: number;
+}
+export const HOUSE_LEVELS: readonly HouseLevelDef[] = [
+  { level: 1, name: 'Cabane', icon: '🛖', cost_eur: 400, minAct: 1, storage: 150, rooms: 0, room_eur: 0, comfort: 1, prestige: 1 }, // [GDD §5.15]
+  { level: 2, name: 'Maison de pierre', icon: '🏠', cost_eur: 1200, minAct: 1, storage: 300, rooms: 1, room_eur: 18, comfort: 2, prestige: 3 }, // [GDD §5.15]
+  { level: 3, name: 'Mas catalan', icon: '🏡', cost_eur: 3500, minAct: 2, storage: 600, rooms: 2, room_eur: 22, comfort: 3, prestige: 6 }, // [GDD §5.15]
+  { level: 4, name: 'Villa', icon: '🏛️', cost_eur: 9000, minAct: 2, storage: 1200, rooms: 4, room_eur: 28, comfort: 4, prestige: 10 }, // [GDD §5.15]
+  { level: 5, name: 'Palais', icon: '🏰', cost_eur: 24000, minAct: 3, storage: 2500, rooms: 6, room_eur: 35, comfort: 5, prestige: 15 }, // [GDD §5.15]
+];
+/** Loyers des nuits de vendredi et samedi (touristes) : × ce facteur. */
+export const HOUSE_WEEKEND_FACTOR = 1.5; // [GDD §5.15]
+/** Moral du hameau sous ce seuil : la moitié des chambres restent vides (mauvaise réputation). */
+export const HOUSE_LOW_MORALE = 30; // [GDD §5.15]
+/** Taxe de séjour par chambre occupée, versée à la caisse commune. */
+export const HOUSE_TOURIST_TAX_EUR = 1; // [GDD §5.15]
+/** Emplacement du domaine de chaque joueur sur la carte (par numéro de place). */
+export const DOMAIN_SITES: readonly { slot: number; x: number; y: number; width: number; height: number }[] = [
+  { slot: 1, x: 140, y: 128, width: 44, height: 32 },
+  { slot: 2, x: 205, y: 126, width: 44, height: 32 },
+  { slot: 3, x: 350, y: 126, width: 44, height: 32 },
+  { slot: 4, x: 545, y: 124, width: 44, height: 32 },
+  { slot: 5, x: 280, y: 198, width: 44, height: 32 },
+  { slot: 6, x: 446, y: 252, width: 44, height: 32 },
+  { slot: 7, x: 600, y: 318, width: 44, height: 32 },
+  { slot: 8, x: 150, y: 440, width: 44, height: 32 },
+  { slot: 9, x: 506, y: 392, width: 44, height: 32 },
+  { slot: 10, x: 330, y: 515, width: 44, height: 32 },
+]; // [GDD §5.15]

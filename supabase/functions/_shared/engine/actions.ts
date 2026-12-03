@@ -18,6 +18,7 @@ import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
+import { buildHouse, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, plantBlocker, plantCrops, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
 import { recordWeekAction } from './chronicle.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
 import { buildingTypeOf, findBuildingType, findParcel, hasBuilding, planBlocker, planBuilding } from './buildings.ts';
@@ -492,6 +493,64 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const r = asAction(() => renderService(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.service));
       return `${r.def.icon} ${r.def.label} : +${r.eur} € dans la caisse (${r.def.extra}).`;
+    },
+  },
+  // Mon domaine (V6.5) [GDD §5.15] : champ privé, grenier, maison — argent privé, sans énergie sauf la maison
+  {
+    code: 'plant_crop', label: 'Semer dans mon champ', description: 'Semer une culture sur les parcelles libres de votre champ (graines payées sur votre épargne). La pousse suit la météo réelle ; revenez ramasser à temps, sinon la récolte s’abîme.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => plantBlocker(s, req.actor_id, req.params?.crop),
+    run: (ctx) => {
+      const r = asAction(() => plantCrops(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop, ctx.now, ctx.req.params?.plot));
+      const h = r.hours < 1 ? `${Math.round(r.hours * 60)} min` : `${Math.round(r.hours * 10) / 10} h`;
+      const n = r.planted > 1 ? 's' : '';
+      return `${r.crop.icon} ${r.crop.label} : ${r.planted} parcelle${n} semée${n}${r.cost > 0 ? ` (${r.cost} € de graines)` : ''}, récolte dans ${h}. ${r.weather.label}.`;
+    },
+  },
+  {
+    code: 'harvest_field', label: 'Ramasser ma récolte', description: 'Rentrer au grenier tout ce qui est mûr dans votre champ. Une récolte qui attend trop s’abîme (moitié perdue), puis se perd ; le grenier plein, le surplus est perdu.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => harvestField(ctx.s, ctx.actor, ctx.now));
+      const got = Object.entries(r.gathered).map(([k, n]) => `${C.DOMAIN_CROPS.find((c) => c.id === k)?.icon ?? ''} ${n}`).join(' · ');
+      const notes = [r.spoiled ? `${r.spoiled} parcelle${r.spoiled > 1 ? 's' : ''} abîmée${r.spoiled > 1 ? 's' : ''}` : '', r.lost ? `${r.lost} perdue${r.lost > 1 ? 's' : ''}` : '', r.overflow ? `${r.overflow} unités perdues, grenier plein` : ''].filter(Boolean);
+      return `${got ? `Au grenier : ${got}.` : 'Rien de bon à rentrer.'}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+    },
+  },
+  {
+    code: 'sell_produce', label: 'Vendre ma récolte', description: `Vendre le contenu de votre grenier (ou une culture) au prix fixe des particuliers ; ${C.DOMAIN_SALE_TAX_PCT} % de taxe communale vont à la caisse.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const q = asAction(() => sellProduce(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop));
+      return `+${q.net.toFixed(2)} € sur votre compte (${q.units} unités ; ${q.tax.toFixed(2)} € de taxe à la caisse).`;
+    },
+  },
+  {
+    code: 'give_produce', label: 'Donner ma récolte au hameau', description: 'Verser votre grenier (ou une culture) aux réserves communes : les tomates vont à la réserve de tomates, le reste en rations. Compte comme un coup de main dans le bilan de la semaine.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const g = asAction(() => giveProduce(ctx.s, ctx.actor, ctx.req.params?.crop));
+      return `Merci ! Le hameau reçoit ${[g.rations ? `${g.rations} rations` : '', g.tomatoes ? `${g.tomatoes} kg de tomates` : ''].filter(Boolean).join(' et ') || 'un petit panier'}.`;
+    },
+  },
+  {
+    code: 'expand_field', label: 'Agrandir mon champ', description: `Une parcelle de plus (${C.DOMAIN_MAX_PLOTS.join(' / ')} au plus aux Actes I / II / III) ; chaque parcelle coûte environ ×${C.DOMAIN_COST_GROWTH} de plus que la précédente.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => expandBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const r = asAction(() => expandField(ctx.s, ctx.fx, ctx.actor));
+      return `Votre champ compte maintenant ${r.plots} parcelles (${r.cost} €).`;
+    },
+  },
+  {
+    code: 'upgrade_field', label: 'Améliorer mon champ', description: `Outils, irrigation, serre (plus de ralentissement par le froid), machines… : chaque niveau coûte environ ×${C.DOMAIN_COST_GROWTH} et multiplie la récolte par ${C.DOMAIN_YIELD_GROWTH}.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => upgradeFieldBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const r = asAction(() => upgradeField(ctx.s, ctx.fx, ctx.actor));
+      return `Champ niveau ${r.level} : ${r.name} (${r.cost} €). Récoltes ×${C.DOMAIN_YIELD_GROWTH} dès les prochains semis.`;
+    },
+  },
+  {
+    code: 'build_house', label: 'Construire ou agrandir ma maison', description: 'Votre maison dans votre champ : cabane, maison de pierre, mas catalan, villa, palais. Plus de confort (on récupère mieux la nuit), un grenier plus grand, des chambres louées chaque nuit (loyer automatique) et du prestige.', anyone: true, apCost: 1, physical: true, delegable: false, target: 'none',
+    precheck: (s, req) => houseBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const h = asAction(() => buildHouse(ctx.s, ctx.fx, ctx.actor));
+      return `${h.icon} ${h.name} : ${h.cost_eur} € ; grenier ${h.storage} unités${h.rooms ? `, ${h.rooms} chambre${h.rooms > 1 ? 's' : ''} louée${h.rooms > 1 ? 's' : ''} chaque nuit (${h.room_eur} € la nuit)` : ''}.${physicalRisk(ctx)}`;
     },
   },
   {

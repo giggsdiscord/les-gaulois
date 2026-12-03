@@ -20,6 +20,12 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     codes: ['garden_tend', 'expand_garden', 'build_livestock_pen', 'buy_livestock', 'livestock_care', 'butcher_livestock', 'fish_hunt', 'repel_boars', 'make_preserves', 'make_cheese', 'make_ratafia'],
   },
   {
+    id: 'domaine',
+    emoji: '🏡',
+    label: 'Mon domaine',
+    codes: ['harvest_field', 'plant_crop', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house'],
+  },
+  {
     id: 'chantiers',
     emoji: '🏗️',
     label: 'Chantiers & bâti',
