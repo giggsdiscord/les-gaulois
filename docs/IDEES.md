@@ -129,7 +129,7 @@ L'utilisateur a demandé de **bien noter toutes ces idées** : rien ne doit êtr
 **Ajouts du 03/12/2026 (même jour, après la deuxième série)** — demandés par l'utilisateur : « un dashboard avec production, consommation et prévision des pénuries ; une vraie utilité pour chaque ressource ; des maisons privées, des avantages personnels et des services rémunérés entre joueurs ; des confessions quotidiennes avec des pénitences ; des événements extérieurs réalistes : tempêtes, maladies, sécheresses, avec des solutions à chaque fois ».
 - Tableau de bord & utilité des ressources [✅ V6.9 `b6b22de`] : à faire après la simplification (V6.4, 4 réserves visibles) — le tableau de bord en est le détail ; s'appuyer sur `reserves.ts` (rythmes déjà calculés avec les formules du moteur) et la météo réelle pour la prévision.
 - Maisons privées, avantages personnels, services entre joueurs [V7.0] : prolonge la maison du joueur de la V6.5 ; les services se paient sur l'argent **privé** (`private_wealth_eur`).
-- Confessions quotidiennes & pénitences [V7.1] : s'appuyer sur la confession de Brunel et les tentations déjà existantes (lendemain de tentation, scandales de la Gazette).
+- Confessions quotidiennes & pénitences [✅ V7.1 `6087a96`] : s'appuyer sur la confession de Brunel et les tentations déjà existantes (lendemain de tentation, scandales de la Gazette).
 - Événements extérieurs réalistes [V7.2] : comme les visiteurs (V5.9) et les voisins (V5.8), mais déclenchés par la météo réelle (Open-Meteo) et la saison, avec des choix de solution.
 
 ## Méthode pour chaque session
