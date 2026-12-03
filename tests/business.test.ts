@@ -45,9 +45,9 @@ describe('Courbes des entreprises', () => {
     expect(milestoneFactor(10)).toBe(2);
     expect(milestoneFactor(25)).toBe(4);
     expect(milestoneFactor(50)).toBe(8);
-    expect(businessRate(shop, 1)).toBe(0.6);
-    expect(businessRate(shop, 9)).toBe(5.4);
-    expect(businessRate(shop, 10)).toBe(12);
+    expect(businessRate(shop, 1)).toBe(2.4);
+    expect(businessRate(shop, 9)).toBe(21.6);
+    expect(businessRate(shop, 10)).toBe(48);
     expect(businessLevelCost(shop, 1)).toBe(138);
     expect(businessLevelCost(shop, 2)).toBe(159);
   });
@@ -75,16 +75,16 @@ describe('Ouvrir, remplir et relever le coffre', () => {
   it('le coffre se remplit à l’heure jusqu’au plafond de 12 h ; relevé : 10 % à la caisse', () => {
     const s = act(seedSnapshot(), 'open_business', { business: 'farm_shop' }).snapshot;
     const b = businessesOf(s.village, ELY);
-    expect(vaultAmount(b, at(5))).toBeCloseTo(3, 2);
-    expect(vaultCap(b)).toBeCloseTo(7.2, 2);
-    expect(vaultAmount(b, at(40))).toBeCloseTo(7.2, 2);
+    expect(vaultAmount(b, at(5))).toBeCloseTo(12, 2);
+    expect(vaultCap(b)).toBeCloseTo(28.8, 2);
+    expect(vaultAmount(b, at(40))).toBeCloseTo(28.8, 2);
     const cash = s.village.treasury_eur;
     const wealth = ely(s).private_wealth_eur;
     const r = act(s, 'collect_business', {}, at(40));
     expect(r.ok).toBe(true);
     expect(r.narrative).toMatch(/plein/);
-    expect(ely(r.snapshot).private_wealth_eur).toBeCloseTo(wealth + 6.48, 2);
-    expect(r.snapshot.village.treasury_eur).toBeCloseTo(cash + 0.72, 2);
+    expect(ely(r.snapshot).private_wealth_eur).toBeCloseTo(wealth + 25.92, 2);
+    expect(r.snapshot.village.treasury_eur).toBeCloseTo(cash + 2.88, 2);
     expect(act(r.snapshot, 'collect_business', {}, at(40)).error).toMatch(/vide/);
     expect(act(seedSnapshot(), 'collect_business').error).toMatch(/Ouvrez/);
   });
@@ -94,8 +94,8 @@ describe('Ouvrir, remplir et relever le coffre', () => {
     s = act(s, 'upgrade_business', { business: 'farm_shop' }, at(2)).snapshot;
     const b = businessesOf(s.village, ELY);
     expect(b.owned.farm_shop?.level).toBe(2);
-    expect(vaultAmount(b, at(2))).toBeCloseTo(1.2, 2);
-    expect(vaultAmount(b, at(3))).toBeCloseTo(1.2 + 1.2, 2);
+    expect(vaultAmount(b, at(2))).toBeCloseTo(4.8, 2);
+    expect(vaultAmount(b, at(3))).toBeCloseTo(4.8 + 4.8, 2);
     s.village.life!.businesses![ELY]!.owned.farm_shop!.level = 9;
     const r = act(s, 'upgrade_business', { business: 'farm_shop' }, at(3));
     expect(r.ok).toBe(true);
@@ -106,7 +106,7 @@ describe('Ouvrir, remplir et relever le coffre', () => {
   it('agrandir le coffre relève le plafond', () => {
     let s = act(seedSnapshot(), 'open_business', { business: 'farm_shop' }).snapshot;
     s = act(s, 'upgrade_vault').snapshot;
-    expect(vaultCap(businessesOf(s.village, ELY))).toBeCloseTo(0.6 * 18, 2);
+    expect(vaultCap(businessesOf(s.village, ELY))).toBeCloseTo(2.4 * 18, 2);
   });
 });
 

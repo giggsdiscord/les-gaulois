@@ -10,7 +10,7 @@
  * L'argent est privé (`private_wealth_eur`) ; une taxe communale part à la caisse sur les ventes
  * et une taxe de séjour sur les chambres louées.
  */
-import { weekdayOfKey } from './calendar.ts';
+import { dayKey, weekdayOfKey } from './calendar.ts';
 import * as C from './constants.ts';
 import { pushEvent, pushLedger } from './effects.ts';
 import { ensureLife, lifeOf, sovereignAct } from './life.ts';
@@ -442,10 +442,10 @@ export interface RentNight {
   weekend: boolean;
 }
 
-/** Loyers d'une nuit (pur) : chambres de la maison, ×1,5 le vendredi et le samedi, moitié vides si le moral du hameau est bas. */
-export function rentForNight(houseLevel: number, v: Pick<VillageState, 'morale_pct'>, endedKey: string): RentNight {
+/** Loyers d'une nuit (pur) : chambres de la maison, ×1,5 le vendredi et le samedi, moitié vides si le moral du hameau est bas ; la chambre d'ami occupée n'est pas louée (V7.0). */
+export function rentForNight(houseLevel: number, v: Pick<VillageState, 'morale_pct'>, endedKey: string, guest = false): RentNight {
   const h = houseDef(houseLevel);
-  const rooms = h?.rooms ?? 0;
+  const rooms = Math.max(0, (h?.rooms ?? 0) - (guest ? 1 : 0));
   const wd = weekdayOfKey(endedKey);
   const weekend = wd === 5 || wd === 6;
   const occupied = v.morale_pct < C.HOUSE_LOW_MORALE ? Math.floor(rooms / 2) : rooms;
@@ -454,22 +454,88 @@ export function rentForNight(houseLevel: number, v: Pick<VillageState, 'morale_p
   return { rooms, occupied, rent: money(Math.max(0, gross - tax)), tax: money(tax), weekend };
 }
 
-/** Chaque nuit : loyers des chambres (argent privé, taxe de séjour à la caisse) et confort de la maison. */
+// ---------------------------------------------------------------------------
+// Avantages de la maison (V7.0) : énergie du matin, chambre d'ami
+// ---------------------------------------------------------------------------
+/** ⚡ d'énergie en plus chaque matin grâce à la maison. */
+export function houseEnergyBonus(v: DomainVillage, playerId: string): number {
+  return houseDef(domainOf(v, playerId).house_level)?.energy ?? 0;
+}
+
+/** Applique le bonus d'énergie de la maison après le calcul de l'énergie du jour (joueur présent seulement). */
+export function applyHouseEnergy(v: DomainVillage, p: Player): void {
+  const bonus = houseEnergyBonus(v, p.id);
+  if (bonus > 0 && p.action_points > 0) p.action_points = Math.min(C.HOUSE_ENERGY_CAP, p.action_points + bonus);
+}
+
+/** Invitation de l'hôte pour la nuit du jour `day` (null si aucune). */
+export function guestOf(v: DomainVillage, hostId: string, day: string): string | null {
+  const g = lifeOf(v).guests?.[hostId];
+  return g && g.day === day ? g.guest_id : null;
+}
+
+export function guestBlocker(s: Pick<GameSnapshot, 'village' | 'players'>, hostId: string, guestId: unknown, now: Date): string | null {
+  const h = houseDef(domainOf(s.village, hostId).house_level);
+  if (!h?.guest) return 'Il faut une maison avec une chambre d’ami (maison de pierre ou mieux).';
+  if (typeof guestId !== 'string' || !guestId) return 'Choisissez qui inviter.';
+  if (guestId === hostId) return 'Vous dormez déjà chez vous.';
+  const guest = s.players.find((p) => p.id === guestId && p.is_active_slot && (p.status === 'active' || p.status === 'forced_labor'));
+  if (!guest) return 'Ce joueur ne peut pas être invité.';
+  const day = dayKey(now);
+  if (guestOf(s.village, hostId, day)) return 'Votre chambre d’ami est déjà prise cette nuit.';
+  for (const [host, g] of Object.entries(lifeOf(s.village).guests ?? {})) if (host !== hostId && g.day === day && g.guest_id === guestId) return 'Quelqu’un l’a déjà invité cette nuit.';
+  return null;
+}
+
+/** Invite un joueur dans la chambre d'ami pour la nuit qui vient. */
+export function inviteGuest(s: GameSnapshot, fx: EngineEffects, host: Player, guestId: unknown, now: Date): Player {
+  const why = guestBlocker(s, host.id, guestId, now);
+  if (why) throw new Error(why);
+  const guest = s.players.find((p) => p.id === guestId)!;
+  const life = ensureLife(s.village);
+  life.guests = { ...(life.guests ?? {}), [host.id]: { guest_id: guest.id, day: dayKey(now) } };
+  pushEvent(fx, s, {
+    event_type: 'guest_invited',
+    title: `${host.display_name} offre sa chambre d’ami à ${guest.display_name} ce soir`,
+    body: 'La chambre d’ami est prête : une bonne nuit de repos au chaud.',
+    data: { host_id: host.id, guest_id: guest.id },
+  });
+  return guest;
+}
+
+/** Chaque nuit : loyers des chambres (argent privé, taxe de séjour à la caisse), confort de la maison et chambre d'ami (V7.0). */
 export function processDomains(s: GameSnapshot, fx: EngineEffects, endedKey: string): void {
   const v = s.village;
-  const domains = lifeOf(v).domains;
+  const life0 = lifeOf(v);
+  const domains = life0.domains;
+  // Chambre d'ami : invités de la nuit écoulée (les invitations plus anciennes sont effacées)
+  const guestsTonight: Record<string, string> = {};
+  if (life0.guests) {
+    for (const [host, g] of Object.entries(life0.guests)) if (g.day === endedKey) guestsTonight[host] = g.guest_id;
+    ensureLife(v).guests = {};
+  }
   if (!domains) return;
   const night: DomainNight = { day: endedKey, rent: {}, tax_eur: 0 };
+  const G = C.HOUSE_GUEST;
   for (const p of activePlayers(s)) {
     if (!domains[p.id]) continue;
     const d = ensureDomain(v, p.id);
     const h = houseDef(d.house_level);
     if (!h) continue;
+    const guestId = h.guest ? guestsTonight[p.id] : undefined;
+    const guest = guestId ? activePlayers(s).find((x) => x.id === guestId) : undefined;
+    if (guest) {
+      guest.fatigue_pct = Math.round(clamp(guest.fatigue_pct - G.fatigue, 0, 100));
+      guest.health_pct = Math.round(clamp(guest.health_pct + G.health, 0, 100));
+      guest.mental_health_pct = Math.round(clamp(guest.mental_health_pct + G.mental, 0, 100));
+      p.mental_health_pct = Math.round(clamp(p.mental_health_pct + G.host_mental, 0, 100));
+      night.guests = { ...(night.guests ?? {}), [p.id]: guest.id };
+    }
     // Confort : on récupère mieux chez soi
     p.fatigue_pct = Math.round(clamp(p.fatigue_pct - 2 * h.comfort, 0, 100));
     if (h.comfort >= 2) p.health_pct = Math.round(clamp(p.health_pct + 1, 0, 100));
     if (h.comfort >= 3) p.mental_health_pct = Math.round(clamp(p.mental_health_pct + 1, 0, 100));
-    const r = rentForNight(d.house_level, v, endedKey);
+    const r = rentForNight(d.house_level, v, endedKey, !!guest);
     if (r.rent > 0) {
       p.private_wealth_eur = money(p.private_wealth_eur + r.rent);
       d.rent_total_eur = money((d.rent_total_eur ?? 0) + r.rent);

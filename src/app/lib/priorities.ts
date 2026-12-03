@@ -9,6 +9,7 @@
  * Pur (aucun DOM) : testé dans tests/app/priorities.test.ts.
  */
 import {
+  dailyBonusQuote,
   autoEnabled,
   autoWoodPrice,
   calendarSeasonOfKey,
@@ -40,6 +41,7 @@ import { collectiveView } from './collective.ts';
 import { domainTodo, domainView } from './domain.ts';
 import { businessTodo, businessView } from './business.ts';
 import { companiesView, companyTodo } from './companies.ts';
+import { servicesTodo, servicesView } from './services.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { incomeView } from './income.ts';
@@ -414,6 +416,36 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       gain: btodo.key === 'business:collect' ? 'argent privé' : 'une recette à l’heure',
     });
     const item = P.items.find((x) => x.key === btodo.key);
+    if (item) Object.assign(item, { who: 'vous', mine: true });
+  }
+  // Prime du jour (V7.0) : revenir chaque jour, la série fait monter la prime
+  const bonus = dailyBonusQuote(v as never, data.me.id, dayKey(now));
+  if (!bonus.claimed) {
+    P.add({
+      key: 'bonus:daily', emoji: '🎁', title: `Toucher votre prime du jour : +${eur(bonus.eur)}`, urgent: true, score: 82,
+      short: `Série de ${bonus.streak} jour${bonus.streak > 1 ? 's' : ''} ; demain ${eur(bonus.tomorrowEur)}.`,
+      why: `Chaque jour où vous passez, une prime tombe sur votre épargne : ${C.DAILY_BONUS_BASE_EUR} € le premier jour, +${C.DAILY_BONUS_STEP_EUR} € par jour d’affilée (jusqu’à ${C.DAILY_BONUS_MAX_STREAK} jours), multipliée par l’Acte. Un jour manqué remet la série à zéro.`,
+      actionCode: 'claim_daily_bonus',
+      steps: ['Sans énergie (⚡).', 'Onglet Économie → Mes entreprises.'],
+      gain: 'argent privé',
+    });
+    const item = P.items.find((x) => x.key === 'bonus:daily');
+    if (item) Object.assign(item, { who: 'vous', mine: true });
+  }
+  // Services entre joueurs (V7.0) : un service vendu à rendre (urgent avant le remboursement), sinon une note à donner
+  const stodo = servicesTodo(servicesView(data, now));
+  if (stodo) {
+    P.add({
+      key: stodo.key, emoji: stodo.emoji, title: stodo.title, urgent: stodo.urgent, score: stodo.key === 'service:perform' ? (stodo.urgent ? 74 : 60) : 30,
+      short: stodo.detail.slice(0, 70),
+      why: stodo.key === 'service:perform'
+        ? `Un joueur vous a payé d’avance : rendez le service pour toucher le prix (${C.SERVICE_TAX_PCT} % de taxe communale). Passé ${C.SERVICE_DUE_HOURS} h, il est remboursé et votre réputation en pâtit.`
+        : 'Une note de 1 à 5 étoiles : elle fait la réputation du prestataire au marché des services.',
+      actionCode: stodo.actionCode, ...(stodo.params ? { preset: { params: stodo.params } } : {}),
+      steps: [stodo.key === 'service:perform' ? '1 ⚡ d’énergie.' : 'Sans énergie (⚡).', 'Onglet Économie → Services entre joueurs.'],
+      gain: stodo.key === 'service:perform' ? 'argent privé' : 'réputation',
+    });
+    const item = P.items.find((x) => x.key === stodo.key);
     if (item) Object.assign(item, { who: 'vous', mine: true });
   }
   // Mission du jour (V5.2) : l'action conseillée au joueur aujourd'hui, petite récompense si elle est faite

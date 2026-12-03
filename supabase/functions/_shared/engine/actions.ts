@@ -18,8 +18,9 @@ import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
-import { buildHouse, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, plantBlocker, plantCrops, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
-import { businessRate, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
+import { buyService, buyServiceBlocker, findPlayerService, serviceOfferBlocker, offerService, performBlocker, performService, rateBlocker, rateService, withdrawService } from './services.ts';
+import { buildHouse, domainOf, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, houseDef, inviteGuest, plantBlocker, plantCrops, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
+import { businessRate, claimDailyBonus, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
 import { corpTaxBlocker, findCompany, installInternet, internetBlocker, nextInternet, offerBlocker, voteCompanyOffer, voteCorpTax } from './companies.ts';
 import { recordWeekAction } from './chronicle.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
@@ -561,6 +562,64 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const h = asAction(() => buildHouse(ctx.s, ctx.fx, ctx.actor));
       return `${h.icon} ${h.name} : ${h.cost_eur} € ; grenier ${h.storage} unités${h.rooms ? `, ${h.rooms} chambre${h.rooms > 1 ? 's' : ''} louée${h.rooms > 1 ? 's' : ''} chaque nuit (${h.room_eur} € la nuit)` : ''}.${physicalRisk(ctx)}`;
+    },
+  },
+  {
+    code: 'claim_daily_bonus', label: 'Toucher ma prime du jour', description: `Chaque jour, une prime sur votre épargne : ${C.DAILY_BONUS_BASE_EUR} € le premier jour, +${C.DAILY_BONUS_STEP_EUR} € par jour d’affilée (jusqu’à ${C.DAILY_BONUS_MAX_STREAK} jours), multipliée par l’Acte. Un jour manqué remet la série à zéro.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const q = asAction(() => claimDailyBonus(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return `🎁 +${q.eur} € (série de ${q.streak} jour${q.streak > 1 ? 's' : ''}). Demain : ${q.tomorrowEur} € si vous revenez !`;
+    },
+  },
+  // Maison & services entre joueurs (V7.0) [GDD §5.15, §5.20] : chambre d'ami, services payés sur l'argent privé
+  {
+    code: 'invite_guest', label: 'Inviter dans ma chambre d’ami', description: `Offrir une nuit chez vous à un autre joueur (maison de pierre ou mieux) : cette nuit, fatigue −${C.HOUSE_GUEST.fatigue}, santé +${C.HOUSE_GUEST.health}, santé mentale +${C.HOUSE_GUEST.mental} pour l’invité, +${C.HOUSE_GUEST.host_mental} pour vous ; la chambre n’est pas louée ce soir-là. Compte comme un coup de main.`, anyone: true, apCost: 0, delegable: false, target: 'player',
+    precheck: (s, req) => (houseDef(domainOf(s.village, req.actor_id).house_level)?.guest ? null : 'Il faut une maison avec une chambre d’ami (maison de pierre ou mieux).'),
+    run: (ctx) => {
+      const g = asAction(() => inviteGuest(ctx.s, ctx.fx, ctx.actor, ctx.req.target_player_id, ctx.now));
+      return `🛏️ ${g.display_name} dormira chez vous cette nuit.`;
+    },
+  },
+  {
+    code: 'offer_service', label: 'Proposer un service', description: `Proposer aux autres joueurs un service payé sur leur épargne : soins, écoute, corvée (+1 ⚡ pour eux), cours, travaux au champ, transport au marché, bois de chauffage. Vous fixez le prix ; ${C.SERVICE_TAX_PCT} % de taxe communale à la livraison. ${C.SERVICE_MAX_OFFERS} offres au plus.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => serviceOfferBlocker(s, req.actor_id, req.params?.kind, req.params?.price ?? req.amount_eur ?? undefined),
+    run: (ctx) => {
+      const o = asAction(() => offerService(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.kind, ctx.req.params?.price ?? ctx.req.amount_eur, ctx.now));
+      const def = findPlayerService(o.kind)!;
+      return `${def.icon} Offre publiée : ${def.label} à ${o.price_eur} €. Les autres joueurs la voient dans Économie → Services.`;
+    },
+  },
+  {
+    code: 'withdraw_service', label: 'Retirer une offre de service', description: 'Retirer une de vos offres (les services déjà achetés restent à rendre).', anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const o = asAction(() => withdrawService(ctx.s, ctx.actor, ctx.req.params?.offer));
+      return `Offre retirée : ${findPlayerService(o.kind)?.label ?? o.kind}.`;
+    },
+  },
+  {
+    code: 'buy_service', label: 'Acheter un service', description: `Acheter le service d’un autre joueur sur votre épargne. Le prix est payé d’avance et versé au prestataire quand il rend le service ; s’il ne le fait pas sous ${C.SERVICE_DUE_HOURS} h, vous êtes remboursé la nuit.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => buyServiceBlocker(s, req.actor_id, req.params?.offer),
+    run: (ctx) => {
+      const c = asAction(() => buyService(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.offer, ctx.now));
+      const def = findPlayerService(c.kind)!;
+      const who = ctx.s.players.find((p) => p.id === c.provider_id)?.display_name ?? '?';
+      return `${def.icon} ${def.label} acheté à ${who} (${c.price_eur} € payés d’avance).`;
+    },
+  },
+  {
+    code: 'perform_service', label: 'Rendre un service vendu', description: `Rendre un service qu’un joueur vous a acheté : son effet s’applique et vous touchez le prix (moins ${C.SERVICE_TAX_PCT} % de taxe communale).`, anyone: true, apCost: 1, delegable: false, target: 'none',
+    precheck: (s, req) => performBlocker(s, req.actor_id, req.params?.contract),
+    run: (ctx) => {
+      const r = asAction(() => performService(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.contract, ctx.now));
+      return `${r.def.icon} ${r.def.label} pour ${r.buyer.display_name} : ${r.effect}. +${r.paid.toFixed(2)} € pour vous (${r.tax.toFixed(2)} € de taxe).`;
+    },
+  },
+  {
+    code: 'rate_service', label: 'Noter un service', description: 'Donner de 1 à 5 étoiles (et un avis court) à un service rendu : c’est la réputation du prestataire.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => rateBlocker(s, req.actor_id, req.params?.contract, req.params?.stars),
+    run: (ctx) => {
+      const c = asAction(() => rateService(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.contract, ctx.req.params?.stars, ctx.req.params?.review));
+      return `Merci : ${'⭐'.repeat(c.stars ?? 0)} enregistrées.`;
     },
   },
   // Argent facile & automatisation (V6.6) [GDD §5.16] : entreprises privées, coffre, intendant — sans énergie

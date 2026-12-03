@@ -14,6 +14,7 @@ import { FundCard } from '../components/FundCard.tsx';
 import { GdpCard } from '../components/GdpCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
 import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
+import { ServicesCard } from '../components/ServicesCard.tsx';
 import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from '../components/ui.tsx';
 import { eur, num, dateTime } from '../lib/format.ts';
 import { ACCOUNT_LABEL } from '../lib/labels.ts';
@@ -25,6 +26,7 @@ import { gdpSummary, gdpView } from '../lib/gdp.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
 import { residentWorkView } from '../lib/residentWork.ts';
+import { servicesView } from '../lib/services.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
 /** Marché d'Organyà : un lot par produit au prix du jour, « Vendre » ouvre l'action pré-remplie. */
@@ -89,6 +91,8 @@ export function EconomyScreen() {
   const board = useMemo(() => marketBoard(v, now), [v, now]);
   const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
   const biz = useMemo(() => businessView(data, data.me.id, now), [data, now]);
+  const services = useMemo(() => servicesView(data, now), [data, now]);
+  const serviceBadge = services.toDeliver.length + services.toRate.length;
   const gdp = useMemo(() => gdpView(data), [data]);
   const idle = work.tonight.unassigned;
   return (
@@ -122,6 +126,15 @@ export function EconomyScreen() {
         badge={biz.owned.length > 0 && biz.vault.pct >= 0.5 ? <Badge tone={biz.vault.full ? 'ember' : 'gold'}>💰</Badge> : undefined}
       >
         <BusinessCard />
+      </Fold>
+      <Fold
+        id="eco-services"
+        emoji="🤝"
+        title="Services entre joueurs"
+        summary={services.toDeliver.length > 0 ? `${services.toDeliver.length} service${services.toDeliver.length > 1 ? 's' : ''} à rendre` : services.market.length > 0 ? `${services.market.length} offre${services.market.length > 1 ? 's' : ''} au marché des services` : 'Proposez vos talents aux autres joueurs'}
+        badge={serviceBadge > 0 ? <Badge tone={services.toDeliver.some((c) => c.hoursLeft <= 12) ? 'ember' : 'gold'}>{serviceBadge}</Badge> : undefined}
+      >
+        <ServicesCard />
       </Fold>
       <Fold id="eco-market" emoji="🧺" title="Marché d'Organyà" summary={board.bestLot ? `Meilleur lot du jour : ${board.bestLot.item.label}, ${eur(board.bestLot.lotPrice)}` : 'Rien à vendre pour l’instant'}>
         <MarketCard />

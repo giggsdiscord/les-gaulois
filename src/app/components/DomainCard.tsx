@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react';
 import { constants as C } from '../engine.ts';
 import { countdown, eur, num } from '../lib/format.ts';
+import { guestView, housePerks } from '../lib/services.ts';
 import { bestCrop, domainBoard, domainView, giftText, hoursText, ofName, type DomainView, type PlotView } from '../lib/domain.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 import { Badge, Button, ConfirmButton, Sheet, cx } from './ui.tsx';
@@ -82,10 +83,10 @@ export function DomainCard({ playerId }: { playerId?: string }) {
   const [picking, setPicking] = useState(false);
   const owner = data.players.find((p) => p.id === id);
 
-  async function run(action_code: string, params: Record<string, string> = {}) {
+  async function run(action_code: string, params: Record<string, string> = {}, target_player_id?: string) {
     setBusy(true);
     const r = await perform(
-      () => api.action({ action_code, params }),
+      () => api.action({ action_code, params, ...(target_player_id ? { target_player_id } : {}) }),
       (res) => (res.ok ? res.narrative ?? 'C’est fait.' : undefined),
     );
     setBusy(false);
@@ -173,6 +174,9 @@ export function DomainCard({ playerId }: { playerId?: string }) {
         )}
       </section>
 
+      {/* Avantages de la maison (V7.0) */}
+      {mine && <HousePerks level={dv.domain.house_level} busy={busy} onInvite={(pid) => void run('invite_guest', {}, pid)} />}
+
       {/* Améliorations */}
       {mine && (
         <section aria-label="Améliorer" className="space-y-2 border-t border-parchment-200 pt-3">
@@ -221,7 +225,6 @@ export function DomainCard({ playerId }: { playerId?: string }) {
               Cette nuit : ≈ {eur(dv.rentTonight.rent)} de loyers ({dv.rentTonight.occupied}/{dv.rentTonight.rooms} chambres{dv.rentTonight.weekend ? ', tarif du week-end' : ''}) · déjà touché {eur(dv.domain.rent_total_eur ?? 0)}.
             </p>
           )}
-          {house && <p className="text-xs text-ink-soft">Confort {house.comfort} : chaque nuit, fatigue −{2 * house.comfort}{house.comfort >= 2 ? ', santé +1' : ''}{house.comfort >= 3 ? ', santé mentale +1' : ''}.</p>}
         </section>
       )}
 
@@ -255,6 +258,45 @@ export function DomainCard({ playerId }: { playerId?: string }) {
         </Sheet>
       )}
     </div>
+  );
+}
+
+/** Avantages personnels de la maison (V7.0) et chambre d'ami. */
+function HousePerks({ level, busy, onInvite }: { level: number; busy: boolean; onInvite: (playerId: string) => void }) {
+  const data = useData();
+  const now = useNow(60_000);
+  const perks = housePerks(level);
+  const guest = useMemo(() => guestView(data, now), [data, now]);
+  return (
+    <section aria-label="Avantages de la maison" className="border-t border-parchment-200 pt-3">
+      <h3 className="mb-1 text-sm font-semibold">Avantages de la maison</h3>
+      <ul className="space-y-0.5 text-sm">
+        {perks.map((p) => (
+          <li key={p.icon} className={cx('flex gap-2', !p.on && 'text-ink-soft opacity-70')}>
+            <span aria-hidden>{p.on ? p.icon : '🔒'}</span>
+            <span>{p.label}</span>
+          </li>
+        ))}
+      </ul>
+      {guest.available && (
+        <div className="mt-2 rounded-lg border border-river-600/30 bg-river-100/50 p-2" data-guest-room>
+          {guest.tonight ? (
+            <p className="text-sm">🛏️ Ce soir, {guest.tonight.name} dort dans votre chambre d’ami.</p>
+          ) : (
+            <>
+              <p className="mb-1 text-sm font-semibold">🛏️ Inviter quelqu’un ce soir (sans énergie)</p>
+              <div className="flex flex-wrap gap-1">
+                {guest.options.map((o) => (
+                  <Button key={o.id} size="sm" variant="secondary" disabled={busy || o.blocked !== null} title={o.blocked ?? undefined} onClick={() => onInvite(o.id)}>
+                    {o.emoji} {o.name}
+                  </Button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

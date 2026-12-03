@@ -98,7 +98,7 @@ describe('Mon domaine (interface + démo)', () => {
     data = { ...data, village: { ...data.village, life: { ...(data.village.life ?? {}), domains: { [data.me.id]: { plots: 2, field_level: 1, crops: [null, null], granary: { tomates: 10 }, house_level: 0 } } } } } as GameData;
     const sell = domainChoices('sell_produce', data)!;
     expect(sell.options.map((o) => o.id)).toEqual(['all', 'tomates']);
-    expect(sell.options[0]!.hint).toMatch(/9,00 €/);
+    expect(sell.options[0]!.hint).toMatch(/27,00 €/);
     expect(domainChoices('give_produce', data)!.options[1]!.hint).toMatch(/10 kg de tomates/);
     expect(domainChoices('market_sale', data)).toBeNull();
   });

@@ -23,13 +23,19 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     id: 'domaine',
     emoji: '🏡',
     label: 'Mon domaine',
-    codes: ['harvest_field', 'plant_crop', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house'],
+    codes: ['harvest_field', 'plant_crop', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house', 'invite_guest'],
+  },
+  {
+    id: 'services',
+    emoji: '🤝',
+    label: 'Services entre joueurs',
+    codes: ['perform_service', 'buy_service', 'rate_service', 'offer_service', 'withdraw_service'],
   },
   {
     id: 'entreprises',
     emoji: '🏪',
     label: 'Mes entreprises',
-    codes: ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward'],
+    codes: ['claim_daily_bonus', 'collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward'],
   },
   {
     id: 'societes',

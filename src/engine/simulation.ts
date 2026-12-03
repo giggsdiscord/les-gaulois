@@ -51,8 +51,9 @@ import { processNeighbors } from './neighbors.ts';
 import { processVisitors } from './visitors.ts';
 import { closeWeekReview, recordMilestones } from './chronicle.ts';
 import { closeIncomeWeek, processIncome } from './income.ts';
-import { processDomains } from './domain.ts';
+import { applyHouseEnergy, processDomains } from './domain.ts';
 import { closeBusinessWeek, processStewards } from './business.ts';
+import { closeServicesWeek, processServices } from './services.ts';
 import { closeCorpTaxWeek, processCompanies } from './companies.ts';
 import { processGdp } from './gdp.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
@@ -94,6 +95,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processDomains(s, fx, endedKey);
   // Intendants (V6.6) : coffre des entreprises, champ ramassé et ressemé, grenier vendu, réinvestissement
   processStewards(s, fx, endedKey, midnight);
+  // Services entre joueurs (V7.0) : remboursement des services non rendus à temps
+  processServices(s, fx, midnight);
   // Personnalité des résidents (V5.7) : relations, humeur de la nuit, petite histoire
   processResidentLife(s, fx, workPlan, endedKey, createRng(`${v.id}:residents:${endedKey}`));
   updateToolsAndTrack(s, rng);
@@ -377,6 +380,7 @@ function processNight(s: GameSnapshot, fx: EngineEffects, newKey: string, midnig
     p.morale_pct = Math.round(clamp(stepToward(p.morale_pct, v.morale_pct, 2), 0, 100));
 
     p.action_points = computeDailyAp(p, v, rng, midnight);
+    applyHouseEnergy(v, p); // maison (V7.0) : ⚡ en plus chaque matin
     p.pending_ap_penalty = 0;
   }
 
@@ -473,6 +477,7 @@ function closeSeason(s: GameSnapshot, fx: EngineEffects, midnight: Date): void {
   closeIncomeWeek(s, fx, dayKey(midnight));
   // Salaire des intendants (V6.6)
   closeBusinessWeek(s, fx);
+  closeServicesWeek(v);
   // Impôt sur les sociétés voté dans la semaine (V6.7)
   closeCorpTaxWeek(s, fx);
 

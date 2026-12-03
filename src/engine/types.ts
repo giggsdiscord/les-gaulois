@@ -249,6 +249,15 @@ export interface VillageLife {
   domains?: Record<string, PlayerDomain>;
   /** Loyers et confort de la nuit dernière (V6.5). */
   domains_last?: DomainNight | null;
+  /** Chambre d'ami (V7.0) : hôte → invitation pour la nuit du jour local `day`. */
+  guests?: Record<string, GuestInvite>;
+  /** Services entre joueurs (V7.0) : offres, contrats, réputation. */
+  services?: ServicesState;
+  /** Volume des services payés cette semaine et la semaine écoulée (V7.0, repris par le PIB). */
+  services_week_eur?: number;
+  services_last_week_eur?: number;
+  /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
+  daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
   businesses?: Record<string, PlayerBusinesses>;
   /** Ce que les intendants ont fait la nuit dernière (V6.6) : joueur → bilan. */
@@ -412,6 +421,59 @@ export interface DomainNight {
   rent: Record<string, number>;
   /** Taxe de séjour versée à la caisse. */
   tax_eur: number;
+  /** Invités de la nuit (V7.0) : hôte → invité. */
+  guests?: Record<string, string>;
+}
+
+/** Invitation dans la chambre d'ami (V7.0). */
+export interface GuestInvite {
+  guest_id: string;
+  /** Jour local (AAAA-MM-JJ) dont la nuit est offerte. */
+  day: string;
+}
+
+/** Offre de service d'un joueur (V7.0). */
+export interface ServiceOffer {
+  id: string;
+  provider_id: string;
+  kind: string;
+  price_eur: number;
+  created_at: ISODate;
+  /** Contrats vendus sur cette offre. */
+  sold: number;
+}
+
+/** Contrat de service entre deux joueurs (V7.0) : prix payé à l'achat, versé au prestataire à la livraison. */
+export interface ServiceContract {
+  id: string;
+  offer_id: string;
+  kind: string;
+  provider_id: string;
+  buyer_id: string;
+  price_eur: number;
+  bought_at: ISODate;
+  due_at: ISODate;
+  status: 'pending' | 'done' | 'refunded';
+  done_at?: ISODate | null;
+  /** Note de l'acheteur (1 à 5) et avis. */
+  stars?: number | null;
+  review?: string | null;
+}
+
+/** Réputation d'un prestataire (V7.0). */
+export interface ServiceRating {
+  sum: number;
+  count: number;
+  done: number;
+  missed: number;
+  earned_eur: number;
+}
+
+export interface ServicesState {
+  offers: ServiceOffer[];
+  contracts: ServiceContract[];
+  ratings: Record<string, ServiceRating>;
+  next_id: number;
 }
 
 /** Bilan de la gestion automatique d'une nuit (V6.4). */

@@ -61,8 +61,8 @@ describe('Mes entreprises (interface + démo)', () => {
     expect(bestUpgrade(bv)?.def.id).toBe('honey');
     const full = businessView(data, data.me.id, later(now, 30));
     expect(full.vault.full).toBe(true);
-    expect(full.vault.amount).toBeCloseTo(1.1 * 12, 2);
-    expect(full.vault.net).toBeCloseTo(1.1 * 12 * 0.9, 2);
+    expect(full.vault.amount).toBeCloseTo(4.4 * 12, 2);
+    expect(full.vault.net).toBeCloseTo(4.4 * 12 * 0.9, 2);
     expect(businessTodo(full, data.me.private_wealth_eur)).toMatchObject({ key: 'business:collect', urgent: true });
     expect(businessTodo(bv, data.me.private_wealth_eur)).toBeNull();
     // Le joueur voit sa recette dans la tuile Argent

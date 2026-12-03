@@ -17,7 +17,7 @@
  * État : `village_state.life.businesses` (joueur → entreprises) et `life.stewards_last`. Aucune migration.
  * Le coffre se calcule à la lecture depuis l'horodatage `vault_at` (jamais `Date.now()`).
  */
-import { dayKey } from './calendar.ts';
+import { addDaysToKey, dayKey } from './calendar.ts';
 import * as C from './constants.ts';
 import { domainOf, findCrop, granaryCapacity, granaryUsed, harvestField, planHarvest, plantCrops, produceDayFactor, sellProduce } from './domain.ts';
 import { pushEvent, pushLedger } from './effects.ts';
@@ -44,6 +44,43 @@ function actOf(s: Pick<GameSnapshot, 'village'>): number {
 }
 
 /** Entreprises d'un joueur, normalisées (rien si absent). */
+// ---------------------------------------------------------------------------
+// Prime du jour (V7.0) : revenir chaque jour rapporte de plus en plus
+// ---------------------------------------------------------------------------
+export interface DailyBonusQuote {
+  /** Déjà réclamée aujourd'hui. */
+  claimed: boolean;
+  /** Série si on la réclame maintenant (ou série actuelle si déjà réclamée). */
+  streak: number;
+  eur: number;
+  /** Prime de demain si la série continue. */
+  tomorrowEur: number;
+}
+
+function bonusFor(streak: number, act: number): number {
+  const n = Math.min(C.DAILY_BONUS_MAX_STREAK, Math.max(1, streak));
+  return money((C.DAILY_BONUS_BASE_EUR + (n - 1) * C.DAILY_BONUS_STEP_EUR) * Math.max(1, act));
+}
+
+export function dailyBonusQuote(v: Pick<VillageState, 'life' | 'act_number'>, playerId: string, day: string): DailyBonusQuote {
+  const last = lifeOf(v).daily_bonus?.[playerId];
+  const act = sovereignAct(v);
+  if (last?.day === day) return { claimed: true, streak: last.streak, eur: bonusFor(last.streak, act), tomorrowEur: bonusFor(last.streak + 1, act) };
+  const streak = last && last.day === addDaysToKey(day, -1) ? last.streak + 1 : 1;
+  return { claimed: false, streak, eur: bonusFor(streak, act), tomorrowEur: bonusFor(streak + 1, act) };
+}
+
+export function claimDailyBonus(s: GameSnapshot, fx: EngineEffects, player: Player, now: Date): DailyBonusQuote {
+  const day = dayKey(now);
+  const q = dailyBonusQuote(s.village, player.id, day);
+  if (q.claimed) throw new Error('Prime du jour déjà touchée : revenez demain !');
+  const life = ensureLife(s.village);
+  life.daily_bonus = { ...(life.daily_bonus ?? {}), [player.id]: { day, streak: q.streak } };
+  player.private_wealth_eur = money(player.private_wealth_eur + q.eur);
+  pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: q.eur, label: `Prime du jour (série de ${q.streak} jour${q.streak > 1 ? 's' : ''})`, category: 'business', created_by: player.id });
+  return q;
+}
+
 export function businessesOf(v: BizVillage, playerId: string): PlayerBusinesses {
   const raw = lifeOf(v).businesses?.[playerId];
   const owned: PlayerBusinesses['owned'] = {};

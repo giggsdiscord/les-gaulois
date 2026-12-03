@@ -1,5 +1,11 @@
 # Historique des versions du GDD
 
+### V7.0 — 03/12/2026 — Maisons privées, services entre joueurs & revalorisation des gains
+- **Avantages de la maison** (§5.15) : +1 ⚡ chaque matin dès le mas catalan (+2 au palais, plafond 5), **chambre d'ami** dès la maison de pierre (inviter un joueur pour la nuit : fatigue −20, santé +3, santé mentale +5 ; l'hôte +2 ; la chambre n'est pas louée ce soir-là), liste « Avantages de la maison » dans la fiche du domaine.
+- **Services entre joueurs** (§5.20) : 7 services (soins, écoute, corvée = +1 ⚡, cours = +40 XP, travaux au champ, transport au marché à +10 %, bois de chauffage) proposés à son prix, payés d'avance sur l'épargne, versés à la livraison (5 % de taxe communale), remboursés sous 48 h sinon ; notes 1 à 5 étoiles et réputation ; carte Économie → « Services entre joueurs » ; composante « Services entre joueurs » du PIB.
+- **Revalorisation demandée par l'utilisateur** (« ça rapporte clairement pas assez ») : récoltes ×3, loyers ×2, recettes des entreprises ×4 ; **prime du jour** avec série (25 € + 15 € par jour d'affilée jusqu'à 7 jours, × l'Acte), en tête du fil « Aujourd'hui ».
+- Aucune migration (`village_state.life.services`, `guests`, `daily_bonus`, `services_week_eur`) ; nouveaux tests `services` (moteur) et `app/services` (interface + démo à deux joueurs).
+
 ### V6.9 — 03/12/2026 — Tableau de bord & utilité des ressources
 - **Tableau de bord des ressources** (§5.19, onglet Hameau → « Ressources & prévisions ») : pour chaque ressource, réserve, entrées et sorties de la nuit, solde du jour et des 7 prochaines nuits, petite courbe ; fiche détaillée (chaque flux, courbe datée, usages, débouchés, comment s’en procurer).
 - **Prévision des pénuries** sur 7 nuits avec la **météo prévue** (Open-Meteo, relevée chaque nuit ; simulée en démo) : chauffage, potager, chantiers des résidents, commandes, achat automatique de bois compris. Alertes « Plus de bois dans 4 jours », en rouge à 3 nuits.

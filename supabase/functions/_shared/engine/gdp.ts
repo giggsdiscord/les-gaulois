@@ -27,7 +27,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -70,6 +70,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   installs: { label: 'Installations & commandes', icon: '⚙️' },
   rents: { label: 'Loyers & tourisme', icon: '🏡' },
   market: { label: 'Ventes au marché', icon: '🧺' },
+  services: { label: 'Services entre joueurs', icon: '🤝' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -123,7 +124,9 @@ export function gdpParts(s: View): GdpPart[] {
   // Débouchés des ressources (V6.9) : la meilleure des deux dernières semaines de marché, × 52
   const life = lifeOf(v);
   const market = Math.max(0, Number(life.market_last_week_eur) || 0, Number(life.market_week_eur) || 0) * 52;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market };
+  // Services entre joueurs (V7.0) : même règle que le marché
+  const services = Math.max(0, Number(life.services_last_week_eur) || 0, Number(life.services_week_eur) || 0) * 52;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 

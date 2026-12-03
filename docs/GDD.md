@@ -1,12 +1,12 @@
 ---
-version: 6.9
+version: 7.0
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
 # LES GAULOIS — Simulation Coopérative de Village & Micro-État
 
-**Game Design Document (GDD) & Spécification Technique Complète — Version 6.8**
+**Game Design Document (GDD) & Spécification Technique Complète — Version 7.0**
 
 Jeu de stratégie, de gestion démographique, économique et politique asynchrone persistant, ancré dans le monde réel (Pyrénées de Lleida), piloté par un moteur déterministe TypeScript et un Maître du Jeu IA.
 
@@ -15,7 +15,9 @@ Jeu de stratégie, de gestion démographique, économique et politique asynchron
 | **Cadre réel :** hameau abandonné des Pyrénées de Lleida (Catalogne, Espagne), domaine de 30 ha situé à 18 km de la frontière d'Andorre. | **Achat & travaux :** 295 000 € (PLU 2013 validé). Rénovation globale estimée entre 600 000 € et 900 000 €. |
 | **Effectif & rythme :** 7 joueurs fondateurs (10 joueurs max) + population résidente dynamique (migrants accueillis, naturalisés, lignées et apprentis). 1 jour réel = 1 jour de jeu (3 PA/jour). | **Enjeux :** autonomie totale puis Micro-État souverain, pérennité démographique, équilibre idéologique (Droite vs Gauche), propriété privée vs collectivisation, contrebande, justice publique et dissuasion. Hébergement 0 € + API IA < 1 $/mois (Claude Haiku 5.5). |
 
-> **Nouveautés V6.7 :** **les grandes sociétés s'installent chez nous** (§5.17) : tech, défense, énergie, finance, luxe et pharmacie (noms pastiches : Capgémeaux, Perroquet Drones, Hydrogaule, Mistrail IA, Dassaut Aviation, LVMHameau…) viennent selon l'**attractivité** du hameau (impôt sur les sociétés voté par les joueurs, électricité, internet à installer, lits libres, sécurité, stabilité politique, Acte). Chaque arrivée est une **proposition à voter** (Agora → Sociétés) ; une société installée paie un droit d'implantation puis l'**impôt chaque nuit**, **embauche des résidents** et ajoute de la **puissance** (innovation, dissuasion, énergie, finance, prestige, santé). Si le hameau se dégrade, elle **menace de partir**, puis s'en va (titre dans la Gazette).
+> **Nouveautés V7.0 :** **ça rapporte enfin** : récoltes ×3, loyers ×2, entreprises ×4, et une **prime du jour** qui monte chaque jour d'affilée (25 € → 115 €, × l'Acte). La **maison** donne des **avantages personnels** (⚡ en plus chaque matin, **chambre d'ami** pour inviter un joueur à se reposer) (§5.15). **Services entre joueurs** (§5.20) : soins, écoute, corvée, cours, travaux au champ, transport au marché, bois de chauffage, au prix fixé par chacun, payés d'avance sur l'épargne, notés de 1 à 5 étoiles.
+
+> **Rappel V6.7 :** **les grandes sociétés s'installent chez nous** (§5.17) : tech, défense, énergie, finance, luxe et pharmacie (noms pastiches : Capgémeaux, Perroquet Drones, Hydrogaule, Mistrail IA, Dassaut Aviation, LVMHameau…) viennent selon l'**attractivité** du hameau (impôt sur les sociétés voté par les joueurs, électricité, internet à installer, lits libres, sécurité, stabilité politique, Acte). Chaque arrivée est une **proposition à voter** (Agora → Sociétés) ; une société installée paie un droit d'implantation puis l'**impôt chaque nuit**, **embauche des résidents** et ajoute de la **puissance** (innovation, dissuasion, énergie, finance, prestige, santé). Si le hameau se dégrade, elle **menace de partir**, puis s'en va (titre dans la Gazette).
 
 > **Rappel V6.6 :** **de l'argent facile et qui tombe tout seul** (§5.16) : chaque joueur peut ouvrir ses **entreprises privées** (boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l'Andorre, et à l'Acte III les revenus des vrais micro-États : pièces de collection comme Saint-Marin, musée comme le Vatican, nom de domaine « .gx » comme le « .tv » de Tuvalu, banque privée comme le Liechtenstein, casino comme Monaco). Elles remplissent un **coffre** chaque heure, **même pendant l'absence**, jusqu'à un **plafond** (12 h, agrandi en améliorant le coffre) : il faut revenir le **relever**. Niveaux à ×1,15, recettes **×2 aux paliers** 10, 25 et 50. Un **intendant** relève le coffre, ramasse, ressème et vend chaque nuit, et peut **réinvestir**. Les **commandes se renouvellent seules**, « **Tout vendre** » au marché d'Organyà en un geste, et le grenier privé se vend **au cours du jour**. Pas de Bourse du hameau.
 
@@ -419,14 +421,14 @@ Chaque joueur possède un **domaine privé** dessiné sur la carte du hameau (un
 
 **Cultures à minuteur réel.** On sème une culture sur toutes les parcelles libres d'un coup ; elle pousse en temps réel, à la vitesse fixée par la **météo réelle** au moment du semis :
 
-| Culture | Pousse | Récolte (niv. 1) | Prix | Graines | Acte |
+| Culture | Pousse | Récolte (niv. 1) | Prix (V7.0 : ×3) | Graines | Acte |
 |---|---|---|---|---|---|
-| 🌱 Radis | 3 h | 6 bottes | 0,60 € | gratuites | I |
-| 🥬 Salades | 6 h | 8 têtes | 0,90 € | 1 € | I |
-| 🍅 Tomates | 1 j | 25 kg | 1 € | 4 € | I |
-| 🥔 Pommes de terre | 1 j 12 h | 40 kg | 0,70 € | 6 € | I |
-| 🌽 Maïs | 2 j | 30 épis | 1,40 € | 8 € | II |
-| 🍇 Raisin | 3 j | 30 kg | 3 € | 15 € | II |
+| 🌱 Radis | 3 h | 6 bottes | 1,80 € | gratuites | I |
+| 🥬 Salades | 6 h | 8 têtes | 2,70 € | 1 € | I |
+| 🍅 Tomates | 1 j | 25 kg | 3 € | 4 € | I |
+| 🥔 Pommes de terre | 1 j 12 h | 40 kg | 2,10 € | 6 € | I |
+| 🌽 Maïs | 2 j | 30 épis | 4,20 € | 8 € | II |
+| 🍇 Raisin | 3 j | 30 kg | 9 € | 15 € | II |
 
 Froid (< 5 °C) : pousse ×1,6 plus longue ; frais (< 12 °C) ×1,25 ; neige ×1,8 ; chaleur (> 30 °C) ×1,2 ; pluie (≥ 1 mm) ×0,85. La **serre** (champ niveau 4) annule le froid et la neige. Les cultures courtes rapportent plus à l'heure à qui passe souvent ; les longues conviennent à qui passe peu.
 
@@ -438,17 +440,19 @@ Froid (< 5 °C) : pousse ×1,6 plus longue ; frais (< 12 °C) ×1,25 ; neige ×1
 
 **La maison.** Construite dans le champ, elle s'améliore par niveaux :
 
-| Niveau | Prix | Acte | Grenier | Chambres louées | Confort | Prestige |
-|---|---|---|---|---|---|---|
-| 🛖 Cabane | 400 € | I | 150 | — | 1 | 1 |
-| 🏠 Maison de pierre | 1 200 € | I | 300 | 1 × 18 €/nuit | 2 | 3 |
-| 🏡 Mas catalan | 3 500 € | II | 600 | 2 × 22 €/nuit | 3 | 6 |
-| 🏛️ Villa | 9 000 € | II | 1 200 | 4 × 28 €/nuit | 4 | 10 |
-| 🏰 Palais | 24 000 € | III | 2 500 | 6 × 35 €/nuit | 5 | 15 |
+| Niveau | Prix | Acte | Grenier | Chambres louées | Confort | Prestige | ⚡ / matin | Chambre d’ami |
+|---|---|---|---|---|---|---|---|---|
+| 🛖 Cabane | 400 € | I | 150 | — | 1 | 1 | — | — |
+| 🏠 Maison de pierre | 1 200 € | I | 300 | 1 × 36 €/nuit | 2 | 3 | — | oui |
+| 🏡 Mas catalan | 3 500 € | II | 600 | 2 × 44 €/nuit | 3 | 6 | +1 | oui |
+| 🏛️ Villa | 9 000 € | II | 1 200 | 4 × 56 €/nuit | 4 | 10 | +1 | oui |
+| 🏰 Palais | 24 000 € | III | 2 500 | 6 × 70 €/nuit | 5 | 15 | +2 | oui |
 
 Chaque nuit, les **chambres louées** (résidents de passage, touristes) rapportent un **loyer automatique** sur l'argent privé (×1,5 les nuits de vendredi et samedi ; la moitié des chambres restent vides si le moral du hameau est sous 30 %), moins 1 € de **taxe de séjour** par chambre occupée, versée à la caisse. Le **confort** fait mieux récupérer la nuit : fatigue −2 par point de confort, santé +1 dès 2, santé mentale +1 dès 3. Le **prestige** (maison + niveaux du champ) classe « les plus beaux domaines » ; chaque nouvelle maison est annoncée à tous et entre dans la frise.
 
 **À l'écran.** Économie → « Mon domaine » (ouvert par défaut) : parcelles avec compte à rebours, boutons Ramasser / Semer, grenier, Tout vendre / Donner, améliorations, maison, classement. Sur la carte du hameau, chaque champ montre ses parcelles en damier, la maison (ou l'avatar) et une corbeille quand une récolte attend ; le toucher ouvre le domaine (en lecture pour celui d'un autre). Le fil « Aujourd'hui » propose de ramasser (urgent si ça s'abîme) ou de semer.
+
+> **Précisions V7.0 — Avantages de la maison & revalorisation (demandés par l'utilisateur le 03/12/2026 : « ça rapporte clairement pas assez d'argent… faut que ce soit addictif »).** Chaque maison donne des **avantages personnels**, résumés dans « Avantages de la maison » de la fiche du domaine : confort (déjà là), grenier, prestige, **énergie** (`HouseLevelDef.energy` : +1 ⚡ chaque matin dès le mas catalan, +2 au palais, appliqué après `computeDailyAp` par `applyHouseEnergy`, plafond `HOUSE_ENERGY_CAP` = 5) et **chambre d'ami** (`guest`, dès la maison de pierre) : action `invite_guest` (0 PA, cible = joueur, non délégable, un invité par hôte et par nuit, un joueur invité une fois par nuit ; état `life.guests` hôte → `{ guest_id, day }`, effacé la nuit). La nuit de l'invitation, `processDomains` donne à l'invité fatigue −20, santé +3, santé mentale +5 (`HOUSE_GUEST`), à l'hôte santé mentale +2, et la chambre d'ami n'est pas louée (une chambre de moins dans `rentForNight(…, guest)`) ; `domains_last.guests`. Événement `guest_invited` ; geste compté dans `WEEK_HELP_ACTIONS`. **Revalorisation :** prix des récoltes **×3** (`DOMAIN_CROPS.unit_eur`), loyers des chambres **×2** (`room_eur`). Aucune migration.
 
 > **Précisions V6.6 (vente du grenier).** Depuis la V6.6, « Tout vendre » paie le grenier **au cours du jour** : prix fixe × (1 ± 15 %), tiré de la date, et +30 % le samedi (§5.16).
 
@@ -460,20 +464,20 @@ Demandé par l'utilisateur le 03/12/2026 : « des manières plus faciles de gagn
 
 **Entreprises privées.** Chaque joueur peut ouvrir une fois chacune des entreprises du catalogue, payée sur son épargne, sans énergie :
 
-| Entreprise | Acte | Ouverture | Recette (niv. 1) | Inspirée de |
+| Entreprise | Acte | Ouverture | Recette (niv. 1, V7.0 : ×4) | Inspirée de |
 |---|---|---|---|---|
-| 🥚 Boutique de la ferme | I | 120 € | 0,60 €/h | — |
-| 🍯 Miellerie des Pyrénées | I | 250 € | 1,10 €/h | — |
-| 🥐 Boulangerie-pâtisserie | I | 450 € | 1,80 €/h | — |
-| 🍻 Bar-restaurant | II | 900 € | 3,20 €/h | — |
-| 🥃 Distillerie de ratafia | II | 1 500 € | 5 €/h | — |
-| 🧭 Agence de tourisme de montagne | II | 2 200 € | 7 €/h | — |
-| 🚚 Comptoir d'export vers l'Andorre | II | 3 000 € | 9 €/h | Andorre |
-| 🪙 Pièces & médailles de collection | III | 6 000 € | 16 €/h | Saint-Marin |
-| 🖼️ Musée & billetterie | III | 9 000 € | 22 €/h | Vatican |
-| 🌐 Nom de domaine national « .gx » | III | 14 000 € | 32 €/h | Tuvalu (« .tv ») |
-| 🏦 Banque privée & sociétés domiciliées | III | 22 000 € | 48 €/h | Liechtenstein |
-| 🎰 Casino du hameau | III | 35 000 € | 72 €/h | Monaco |
+| 🥚 Boutique de la ferme | I | 120 € | 2,40 €/h | — |
+| 🍯 Miellerie des Pyrénées | I | 250 € | 4,40 €/h | — |
+| 🥐 Boulangerie-pâtisserie | I | 450 € | 7,20 €/h | — |
+| 🍻 Bar-restaurant | II | 900 € | 12,80 €/h | — |
+| 🥃 Distillerie de ratafia | II | 1 500 € | 20 €/h | — |
+| 🧭 Agence de tourisme de montagne | II | 2 200 € | 28 €/h | — |
+| 🚚 Comptoir d'export vers l'Andorre | II | 3 000 € | 36 €/h | Andorre |
+| 🪙 Pièces & médailles de collection | III | 6 000 € | 64 €/h | Saint-Marin |
+| 🖼️ Musée & billetterie | III | 9 000 € | 88 €/h | Vatican |
+| 🌐 Nom de domaine national « .gx » | III | 14 000 € | 128 €/h | Tuvalu (« .tv ») |
+| 🏦 Banque privée & sociétés domiciliées | III | 22 000 € | 192 €/h | Liechtenstein |
+| 🎰 Casino du hameau | III | 35 000 € | 288 €/h | Monaco |
 
 **Niveaux et paliers (courbe « idle »).** Le niveau suivant coûte le prix d'ouverture × 1,15^niveau ; la recette vaut recette de base × niveau, **doublée** à chaque palier atteint (niveaux **10, 25 et 50** : ×2, ×4, ×8). Niveau 10 au plus à l'Acte I, 25 à l'Acte II, 50 à l'Acte III. Chaque palier est annoncé à tous.
 
@@ -484,6 +488,10 @@ Demandé par l'utilisateur le 03/12/2026 : « des manières plus faciles de gagn
 **Gestes simples pour le hameau.** Les **commandes régulières** (§5.12) se **renouvellent seules** chaque lundi tant qu'elles ne sont pas rompues ; on peut les **résilier** (sans pénalité si aucune livraison n'a été manquée dans la semaine). « **Tout vendre au marché** » (1 ⚡) descend à Organyà avec tous les surplus d'un coup, au prix du jour (+30 % le samedi), dans la limite de ce que le marché prend dans la semaine ; le hameau garde 14 jours de rations (au moins 20) et 15 stères de bois. Le **grenier privé** se vend **au cours du jour** (prix fixe ± 15 %, +30 % le samedi).
 
 **À l'écran.** Économie → « Mes entreprises » (ouvert par défaut, juste sous « Mon domaine ») : le coffre (montant qui monte, barre jusqu'au plafond, « plein dans… », gros bouton **Relever**), les entreprises avec leur palier et le bouton d'amélioration (« conseillé » sur la plus rentable), le catalogue (verrouillé par Acte, avec le micro-État d'inspiration), l'intendant (embaucher, réinvestir, renvoyer, bilan de la nuit) et le classement des entrepreneurs. Le fil « Aujourd'hui » propose de **relever le coffre** (urgent s'il est plein) ou d'ouvrir une première entreprise. Le marché d'Organyà a son bouton **Tout vendre**. La tuile Argent montre la recette par jour des entreprises.
+
+**La prime du jour (V7.0).** Chaque jour, « Toucher ma prime du jour » (0 ⚡, en tête de « Mes entreprises » et du fil « Aujourd'hui ») verse **25 €** sur l'épargne, puis **+15 € par jour d'affilée** jusqu'à 7 jours (115 €), le tout **× l'Acte** (jusqu'à 460 € à l'Acte IV). Un jour manqué remet la série à 1. L'écran montre la série (🔥) et la prime de demain.
+
+> **Précisions V7.0 — Revalorisation & prime du jour (demandées par l'utilisateur le 03/12/2026 : gagner plus, plus vite, et donner envie de revenir).** Recettes des entreprises **×4** (`BUSINESSES.eur_per_hour` : la boutique de la ferme se rembourse en 50 h au lieu de 200 h). Prime du jour : action `claim_daily_bonus` (0 PA, non délégable, catégorie « Mes entreprises ») ; `dailyBonusQuote(v, joueur, jour)` = `(DAILY_BONUS_BASE_EUR + (série − 1) × DAILY_BONUS_STEP_EUR) × acte effectif`, série plafonnée à `DAILY_BONUS_MAX_STREAK`, continuée si la dernière prime date de la veille (jour local) ; état `life.daily_bonus` (joueur → `{ day, streak }`) ; grand livre `private`, catégorie `business`. Priorité `bonus:daily` (score 82, « vous »). Aucune migration.
 
 > **Précisions V6.6 — Argent facile & automatisation (deuxième série, demandée par l'utilisateur le 03/12/2026).** État dans `village_state.life.businesses` (joueur → `{ owned: { id → { level, since } }, vault_eur, vault_at, vault_level, collected_total_eur, steward: { since, reinvest } | null }`) et `life.stewards_last` (joueur → bilan de la nuit : coffre, parcelles ramassées / fanées / ressemées, vente, réinvestissement). Le coffre se calcule à la lecture : `min(plafond, vault_eur + recette × heures depuis vault_at)` ; toute ouverture, amélioration ou relève arrête d'abord le compte (`vault_at` = maintenant). Recette `base × niveau × 2^(paliers atteints)`, coût du niveau suivant `ouverture × 1,15^niveau` arrondi à l'euro. Actions sans énergie et non délégables : `open_business`, `upgrade_business` (`params.business`), `collect_business`, `upgrade_vault`, `hire_steward` (`params.reinvest` = `on`/`off`), `set_steward_reinvest` (`params.on`), `dismiss_steward`, `cancel_order` (`params.order`) ; `market_sell_all` (1 PA) ; `sign_order` accepte `params.renew` (vrai par défaut, champ `renew` de la commande). Nuit : `processStewards` dans `closeDay` juste après `processDomains` (heure = minuit) ; lundi : `closeIncomeWeek` renouvelle les commandes puis `closeBusinessWeek` paie les intendants. Cours du jour `produceDayFactor(jour)`. Événements `business_opened`, `business_milestone`, `steward_left`, `order_cancelled`. Grand livre : compte `private` (et `treasury` pour la taxe), catégorie `business`. Constantes `BUSINESS_*`, `VAULT_LEVELS`, `STEWARD_*`, `PRODUCE_PRICE_SWING`, `MARKET_SELL_ALL_*` (Annexe A). Aucune migration ; moteur `src/engine/business.ts`, interface `src/app/lib/business.ts`, `components/BusinessCard.tsx`.
 
@@ -579,6 +587,26 @@ Demandé par l'utilisateur le 03/12/2026 : « des sociétés qui viennent s'inst
 **Le marché entre dans le PIB.** La recette du marché de la semaine est comptée ; le PIB (§5.18) prend la meilleure des deux dernières semaines × 52 (composante « Ventes au marché »).
 
 > **Précisions V6.9 — Tableau de bord & utilité des ressources (demandé par l'utilisateur le 03/12/2026).** Moteur `src/engine/resources.ts` : `RESOURCES` (13 ressources), `resourceNight` (flux d'une nuit, ordre de `closeDay`), `forecastResources` (7 nuits sur copie : séries, totaux, `shortageNight` = première nuit dont le besoin n'est pas couvert ; outils : moins d'un outil par travailleur), `sanitizeForecast` / `applyWeatherForecast` / `simulateDemoForecast` / `forecastWeather` (ce soir = météo du jour ; prévision ignorée au-delà de `FORECAST_STALE_DAYS` = 2 jours). Rien n'est écrit la nuit pour la prévision. État dans `village_state.life` : `weather_forecast` (`{ updated_day, days[{ day, tmin, tmax, precip_mm, snow_cm }], demo? }`), `market_week_eur` / `market_last_week_eur` (roulement par `resetSeasonLife`), `pantry.honey_kg`, `supply_last.honey`. Constantes `HONEY_PER_NIGHT`, `CHAINSAW_FUEL_L` = 5, `CHAINSAW_WOOD_BONUS` = 4, `FORECAST_DAYS` = 7, `FORECAST_STALE_DAYS`, `SHORTAGE_SOON_DAYS` = 3 ; `MARKET_ITEMS` + miel, pierre, fer, remèdes, gasoil ; `MARKET_SELL_ALL_KEEP` étendu ; `STORAGE_BASE.honey_kg` = 30. Fonctions : `openMeteoUrl` demande 8 jours, `parseOpenMeteo` renvoie `forecast`, `GameSession.applyWorld` la pose. **Aucune migration.** La ferraille (`scrap_stock`) étant un indicateur caché, elle n'a pas de débouché au marché et n'apparaît que si l'état la montre.
+
+### 5.20 Services entre joueurs
+
+Demandé par l'utilisateur le 03/12/2026 : des **services rémunérés entre joueurs**. Un joueur **propose** un service à son prix ; un autre l'**achète** sur son argent privé. Le prix est payé **d'avance** et gardé dans le contrat ; il est versé au prestataire **quand le service est rendu** (1 ⚡ pour le prestataire), moins **5 % de taxe communale** pour la caisse. Sans service sous **48 h**, l'acheteur est **remboursé** la nuit et le prestataire compte un service manqué. L'acheteur **note** ensuite le service (1 à 5 étoiles et un avis court) : c'est la **réputation** du prestataire (moyenne, services rendus, manqués, argent gagné).
+
+| Service | Effet pour l'acheteur | Prix conseillé |
+|---|---|---|
+| 🩺 Soins | santé +12 (×1,5 par le kiné ou l'apothicaire) | 15 € |
+| 🫂 Écoute & conseils | santé mentale +12 (×1,5 par le druide ou le curé) | 10 € |
+| 🧹 Corvée à votre place | +1 ⚡ (le prestataire dépense la sienne) | 25 € |
+| 📚 Cours particulier | +40 points d'expérience de métier | 20 € |
+| 🧺 Travaux au champ | ramasse ses récoltes mûres et les range au grenier | 12 € |
+| 🛻 Transport au marché | vend son grenier à Organyà au cours du jour +10 % | 15 € |
+| 🪵 Bois de chauffage | fatigue −15, santé +3 | 18 € |
+
+Trois offres au plus par joueur (une par service), trois services à rendre au plus en même temps. Les services payés de la semaine entrent dans le **PIB** (composante « Services entre joueurs », meilleure des deux dernières semaines × 52).
+
+**À l'écran.** Économie → « Services entre joueurs » : réputation et volume de la semaine, services **à rendre** (bouton « Rendre · 1 ⚡ », rouge sous 12 h), **à noter** (étoiles), en attente, **marché des services** (prestataire, étoiles, badge « métier », bouton prix à double appui), mes offres (retirer, proposer : choix du service, prix conseillé, ce que je touche), avis reçus. Le fil « Aujourd'hui » propose de rendre un service vendu (urgent sous 12 h) ou d'en noter un.
+
+> **Précisions V7.0 — Services entre joueurs.** Moteur `src/engine/services.ts` ; état `village_state.life.services` = `{ offers[{ id, provider_id, kind, price_eur, created_at, sold }], contracts[{ id, offer_id, kind, provider_id, buyer_id, price_eur, bought_at, due_at, status: pending | done | refunded, done_at, stars, review }], ratings: joueur → { sum, count, done, missed, earned_eur }, next_id }`, `life.services_week_eur` / `services_last_week_eur` (roulement par `closeServicesWeek` le lundi). Actions non délégables : `offer_service` (`params.kind`, `params.price` ou `amount_eur`, borné 1–300 €), `withdraw_service` (`params.offer`), `buy_service` (`params.offer`), `perform_service` (1 PA, `params.contract` ; refus si rien de mûr, grenier vide, ou énergie déjà pleine pour la corvée), `rate_service` (`params.contract` + `params.stars`, ou « contrat@étoiles » ; avis ≤ 140 caractères ; 5 étoiles = santé mentale +2 au prestataire). Nuit : `processServices` après `processStewards` (remboursements, offres des joueurs partis retirées) ; 40 contrats terminés gardés. Événements `service_offered`, `service_bought`, `service_rated`, `service_missed`. Grand livre catégorie `service`. Constantes `PLAYER_SERVICES`, `SERVICE_*` (Annexe A). Aucune migration ; interface `src/app/lib/services.ts`, `components/ServicesCard.tsx` (Fold `eco-services`), catégorie d'actions « Services entre joueurs ».
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

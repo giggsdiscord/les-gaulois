@@ -4,7 +4,7 @@
  * l'Acte III), le coffre à agrandir et l'intendant. Onglet Économie (carte unique).
  */
 import { useMemo, useState } from 'react';
-import { constants as C } from '../engine.ts';
+import { constants as C, dailyBonusQuote, dayKey } from '../engine.ts';
 import { countdown, eur } from '../lib/format.ts';
 import { bestOpening, bestUpgrade, businessBoard, businessView, type CatalogRow, type OwnedRow } from '../lib/business.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
@@ -91,6 +91,7 @@ export function BusinessCard() {
   const locked = bv.catalog.filter((c) => c.locked);
   return (
     <div className="space-y-4" data-business-card>
+      <DailyBonus busy={busy} onClaim={() => void run('claim_daily_bonus')} />
       {/* Coffre */}
       {bv.owned.length > 0 && (
         <section aria-label="Coffre" className={cx('rounded-xl border p-3', bv.vault.full ? 'border-ember-600 bg-ember-100' : 'border-gold-500/50 bg-gold-100/60')}>
@@ -215,6 +216,33 @@ export function BusinessCard() {
           </ol>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Prime du jour (V7.0) : un gros bouton, la série de jours d'affilée et la prime de demain. */
+function DailyBonus({ busy, onClaim }: { busy: boolean; onClaim: () => void }) {
+  const data = useData();
+  const now = useNow(60_000);
+  const q = dailyBonusQuote(data.village as never, data.me.id, dayKey(now));
+  return (
+    <div data-daily-bonus className={cx('rounded-xl border p-3', q.claimed ? 'border-parchment-200 bg-parchment-50' : 'border-gold-500 bg-gold-100 ring-2 ring-gold-500/50')}>
+      <div className="flex items-center gap-3">
+        <span className={cx('text-3xl', !q.claimed && 'map-pulse')} aria-hidden>
+          🎁
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold leading-snug">{q.claimed ? `Prime touchée : +${eur(q.eur)}` : `Prime du jour : +${eur(q.eur)}`}</p>
+          <p className="text-xs text-ink-soft">
+            Série : {'🔥'.repeat(Math.min(q.streak, C.DAILY_BONUS_MAX_STREAK))} {q.streak} jour{q.streak > 1 ? 's' : ''} · demain {eur(q.tomorrowEur)} si vous revenez
+          </p>
+        </div>
+        {!q.claimed && (
+          <Button size="sm" disabled={busy} onClick={onClaim}>
+            Toucher
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

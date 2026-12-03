@@ -651,7 +651,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -1245,12 +1245,12 @@ export interface DomainCropDef {
   minAct: 1 | 2 | 3;
 }
 export const DOMAIN_CROPS: readonly DomainCropDef[] = [
-  { id: 'radis', label: 'Radis', icon: '🌱', unit: 'bottes', hours: 3, yield: 6, unit_eur: 0.6, seed_eur: 0, rations: 0.2, minAct: 1 }, // [GDD §5.15]
-  { id: 'salade', label: 'Salades', icon: '🥬', unit: 'têtes', hours: 6, yield: 8, unit_eur: 0.9, seed_eur: 1, rations: 0.3, minAct: 1 }, // [GDD §5.15]
-  { id: 'tomates', label: 'Tomates', icon: '🍅', unit: 'kg', hours: 24, yield: 25, unit_eur: 1, seed_eur: 4, rations: 0.5, minAct: 1 }, // [GDD §5.15]
-  { id: 'pommes_de_terre', label: 'Pommes de terre', icon: '🥔', unit: 'kg', hours: 36, yield: 40, unit_eur: 0.7, seed_eur: 6, rations: 0.8, minAct: 1 }, // [GDD §5.15]
-  { id: 'mais', label: 'Maïs', icon: '🌽', unit: 'épis', hours: 48, yield: 30, unit_eur: 1.4, seed_eur: 8, rations: 0.6, minAct: 2 }, // [GDD §5.15]
-  { id: 'vigne', label: 'Raisin', icon: '🍇', unit: 'kg', hours: 72, yield: 30, unit_eur: 3, seed_eur: 15, rations: 0.3, minAct: 2 }, // [GDD §5.15]
+  { id: 'radis', label: 'Radis', icon: '🌱', unit: 'bottes', hours: 3, yield: 6, unit_eur: 1.8, seed_eur: 0, rations: 0.2, minAct: 1 }, // [GDD §5.15]
+  { id: 'salade', label: 'Salades', icon: '🥬', unit: 'têtes', hours: 6, yield: 8, unit_eur: 2.7, seed_eur: 1, rations: 0.3, minAct: 1 }, // [GDD §5.15]
+  { id: 'tomates', label: 'Tomates', icon: '🍅', unit: 'kg', hours: 24, yield: 25, unit_eur: 3, seed_eur: 4, rations: 0.5, minAct: 1 }, // [GDD §5.15]
+  { id: 'pommes_de_terre', label: 'Pommes de terre', icon: '🥔', unit: 'kg', hours: 36, yield: 40, unit_eur: 2.1, seed_eur: 6, rations: 0.8, minAct: 1 }, // [GDD §5.15]
+  { id: 'mais', label: 'Maïs', icon: '🌽', unit: 'épis', hours: 48, yield: 30, unit_eur: 4.2, seed_eur: 8, rations: 0.6, minAct: 2 }, // [GDD §5.15]
+  { id: 'vigne', label: 'Raisin', icon: '🍇', unit: 'kg', hours: 72, yield: 30, unit_eur: 9, seed_eur: 15, rations: 0.3, minAct: 2 }, // [GDD §5.15]
 ];
 /** Parcelles cultivables au départ, et maximum par Acte (I, II, III, IV — V6.8). */
 export const DOMAIN_START_PLOTS = 2; // [GDD §5.15]
@@ -1299,14 +1299,22 @@ export interface HouseLevelDef {
   /** Confort : fatigue en moins chaque nuit (×2), santé +1 dès 2, santé mentale +1 dès 3. */
   comfort: number;
   prestige: number;
+  /** Avantage V7.0 : énergie (⚡) en plus chaque matin. */
+  energy: number;
+  /** Avantage V7.0 : chambre d'ami (inviter un joueur pour la nuit). */
+  guest: boolean;
 }
 export const HOUSE_LEVELS: readonly HouseLevelDef[] = [
-  { level: 1, name: 'Cabane', icon: '🛖', cost_eur: 400, minAct: 1, storage: 150, rooms: 0, room_eur: 0, comfort: 1, prestige: 1 }, // [GDD §5.15]
-  { level: 2, name: 'Maison de pierre', icon: '🏠', cost_eur: 1200, minAct: 1, storage: 300, rooms: 1, room_eur: 18, comfort: 2, prestige: 3 }, // [GDD §5.15]
-  { level: 3, name: 'Mas catalan', icon: '🏡', cost_eur: 3500, minAct: 2, storage: 600, rooms: 2, room_eur: 22, comfort: 3, prestige: 6 }, // [GDD §5.15]
-  { level: 4, name: 'Villa', icon: '🏛️', cost_eur: 9000, minAct: 2, storage: 1200, rooms: 4, room_eur: 28, comfort: 4, prestige: 10 }, // [GDD §5.15]
-  { level: 5, name: 'Palais', icon: '🏰', cost_eur: 24000, minAct: 3, storage: 2500, rooms: 6, room_eur: 35, comfort: 5, prestige: 15 }, // [GDD §5.15]
+  { level: 1, name: 'Cabane', icon: '🛖', cost_eur: 400, minAct: 1, storage: 150, rooms: 0, room_eur: 0, comfort: 1, prestige: 1, energy: 0, guest: false }, // [GDD §5.15]
+  { level: 2, name: 'Maison de pierre', icon: '🏠', cost_eur: 1200, minAct: 1, storage: 300, rooms: 1, room_eur: 36, comfort: 2, prestige: 3, energy: 0, guest: true }, // [GDD §5.15]
+  { level: 3, name: 'Mas catalan', icon: '🏡', cost_eur: 3500, minAct: 2, storage: 600, rooms: 2, room_eur: 44, comfort: 3, prestige: 6, energy: 1, guest: true }, // [GDD §5.15]
+  { level: 4, name: 'Villa', icon: '🏛️', cost_eur: 9000, minAct: 2, storage: 1200, rooms: 4, room_eur: 56, comfort: 4, prestige: 10, energy: 1, guest: true }, // [GDD §5.15]
+  { level: 5, name: 'Palais', icon: '🏰', cost_eur: 24000, minAct: 3, storage: 2500, rooms: 6, room_eur: 70, comfort: 5, prestige: 15, energy: 2, guest: true }, // [GDD §5.15]
 ];
+/** Chambre d'ami (V7.0) : l'invité dort chez l'hôte (fatigue, santé, santé mentale) ; l'hôte gagne en santé mentale ; la chambre n'est pas louée cette nuit-là. */
+export const HOUSE_GUEST = { fatigue: 20, health: 3, mental: 5, host_mental: 2 } as const; // [GDD §5.15]
+/** Énergie (⚡) au plus après le bonus de la maison (V7.0). */
+export const HOUSE_ENERGY_CAP = 5; // [GDD §5.15]
 /** Loyers des nuits de vendredi et samedi (touristes) : × ce facteur. */
 export const HOUSE_WEEKEND_FACTOR = 1.5; // [GDD §5.15]
 /** Moral du hameau sous ce seuil : la moitié des chambres restent vides (mauvaise réputation). */
@@ -1350,20 +1358,20 @@ export interface BusinessDef {
 }
 export const BUSINESSES: readonly BusinessDef[] = [
   // Acte I — la ferme
-  { id: 'farm_shop', act: 1, label: 'Boutique de la ferme', icon: '🥚', cost_eur: 120, eur_per_hour: 0.6, model: null, summary: 'Légumes, œufs et confitures vendus aux randonneurs.' }, // [GDD §5.16]
-  { id: 'honey', act: 1, label: 'Miellerie des Pyrénées', icon: '🍯', cost_eur: 250, eur_per_hour: 1.1, model: null, summary: 'Ruches sur les pentes, miel de montagne en pots.' }, // [GDD §5.16]
-  { id: 'bakery', act: 1, label: 'Boulangerie-pâtisserie', icon: '🥐', cost_eur: 450, eur_per_hour: 1.8, model: null, summary: 'Pain au feu de bois et coques catalanes pour la vallée.' }, // [GDD §5.16]
+  { id: 'farm_shop', act: 1, label: 'Boutique de la ferme', icon: '🥚', cost_eur: 120, eur_per_hour: 2.4, model: null, summary: 'Légumes, œufs et confitures vendus aux randonneurs.' }, // [GDD §5.16]
+  { id: 'honey', act: 1, label: 'Miellerie des Pyrénées', icon: '🍯', cost_eur: 250, eur_per_hour: 4.4, model: null, summary: 'Ruches sur les pentes, miel de montagne en pots.' }, // [GDD §5.16]
+  { id: 'bakery', act: 1, label: 'Boulangerie-pâtisserie', icon: '🥐', cost_eur: 450, eur_per_hour: 7.2, model: null, summary: 'Pain au feu de bois et coques catalanes pour la vallée.' }, // [GDD §5.16]
   // Acte II — la modernisation
-  { id: 'bar', act: 2, label: 'Bar-restaurant', icon: '🍻', cost_eur: 900, eur_per_hour: 3.2, model: null, summary: 'Terrasse, tapas et soirées : randonneurs et voisins s’y arrêtent.' }, // [GDD §5.16]
-  { id: 'distillery', act: 2, label: 'Distillerie de ratafia', icon: '🥃', cost_eur: 1500, eur_per_hour: 5, model: null, summary: 'Ratafia légal en bouteilles numérotées, vendu aux caves de la région.' }, // [GDD §5.16]
-  { id: 'travel_agency', act: 2, label: 'Agence de tourisme de montagne', icon: '🧭', cost_eur: 2200, eur_per_hour: 7, model: null, summary: 'Randonnées, canyoning et nuits en refuge vendues en ligne.' }, // [GDD §5.16]
-  { id: 'andorra_export', act: 2, label: 'Comptoir d’export vers l’Andorre', icon: '🚚', cost_eur: 3000, eur_per_hour: 9, model: 'Andorre', summary: 'Le commerce frontalier qui fait vivre l’Andorre : fromages, vins et produits du hameau.' }, // [GDD §5.16]
+  { id: 'bar', act: 2, label: 'Bar-restaurant', icon: '🍻', cost_eur: 900, eur_per_hour: 12.8, model: null, summary: 'Terrasse, tapas et soirées : randonneurs et voisins s’y arrêtent.' }, // [GDD §5.16]
+  { id: 'distillery', act: 2, label: 'Distillerie de ratafia', icon: '🥃', cost_eur: 1500, eur_per_hour: 20, model: null, summary: 'Ratafia légal en bouteilles numérotées, vendu aux caves de la région.' }, // [GDD §5.16]
+  { id: 'travel_agency', act: 2, label: 'Agence de tourisme de montagne', icon: '🧭', cost_eur: 2200, eur_per_hour: 28, model: null, summary: 'Randonnées, canyoning et nuits en refuge vendues en ligne.' }, // [GDD §5.16]
+  { id: 'andorra_export', act: 2, label: 'Comptoir d’export vers l’Andorre', icon: '🚚', cost_eur: 3000, eur_per_hour: 36, model: 'Andorre', summary: 'Le commerce frontalier qui fait vivre l’Andorre : fromages, vins et produits du hameau.' }, // [GDD §5.16]
   // Acte III — le micro-État
-  { id: 'coins', act: 3, label: 'Pièces & médailles de collection', icon: '🪙', cost_eur: 6000, eur_per_hour: 16, model: 'Saint-Marin', summary: 'Comme Saint-Marin et le Vatican : des pièces frappées pour les collectionneurs du monde entier.' }, // [GDD §5.16]
-  { id: 'museum', act: 3, label: 'Musée & billetterie', icon: '🖼️', cost_eur: 9000, eur_per_hour: 22, model: 'Vatican', summary: 'Comme les musées du Vatican : l’histoire du hameau, billets et boutique.' }, // [GDD §5.16]
-  { id: 'dot_domain', act: 3, label: 'Nom de domaine national « .gx »', icon: '🌐', cost_eur: 14000, eur_per_hour: 32, model: 'Tuvalu', summary: 'Comme le « .tv » de Tuvalu : les entreprises du monde louent notre extension internet.' }, // [GDD §5.16]
-  { id: 'private_bank', act: 3, label: 'Banque privée & sociétés domiciliées', icon: '🏦', cost_eur: 22000, eur_per_hour: 48, model: 'Liechtenstein', summary: 'Comme le Liechtenstein : comptes discrets et sièges sociaux domiciliés au hameau.' }, // [GDD §5.16]
-  { id: 'casino', act: 3, label: 'Casino du hameau', icon: '🎰', cost_eur: 35000, eur_per_hour: 72, model: 'Monaco', summary: 'Comme Monte-Carlo : tables de jeu, soirées de gala et taxes sur les mises.' }, // [GDD §5.16]
+  { id: 'coins', act: 3, label: 'Pièces & médailles de collection', icon: '🪙', cost_eur: 6000, eur_per_hour: 64, model: 'Saint-Marin', summary: 'Comme Saint-Marin et le Vatican : des pièces frappées pour les collectionneurs du monde entier.' }, // [GDD §5.16]
+  { id: 'museum', act: 3, label: 'Musée & billetterie', icon: '🖼️', cost_eur: 9000, eur_per_hour: 88, model: 'Vatican', summary: 'Comme les musées du Vatican : l’histoire du hameau, billets et boutique.' }, // [GDD §5.16]
+  { id: 'dot_domain', act: 3, label: 'Nom de domaine national « .gx »', icon: '🌐', cost_eur: 14000, eur_per_hour: 128, model: 'Tuvalu', summary: 'Comme le « .tv » de Tuvalu : les entreprises du monde louent notre extension internet.' }, // [GDD §5.16]
+  { id: 'private_bank', act: 3, label: 'Banque privée & sociétés domiciliées', icon: '🏦', cost_eur: 22000, eur_per_hour: 192, model: 'Liechtenstein', summary: 'Comme le Liechtenstein : comptes discrets et sièges sociaux domiciliés au hameau.' }, // [GDD §5.16]
+  { id: 'casino', act: 3, label: 'Casino du hameau', icon: '🎰', cost_eur: 35000, eur_per_hour: 288, model: 'Monaco', summary: 'Comme Monte-Carlo : tables de jeu, soirées de gala et taxes sur les mises.' }, // [GDD §5.16]
 ];
 /** Coût du niveau suivant : prix d'ouverture × ce facteur puissance le niveau actuel. */
 export const BUSINESS_LEVEL_COST_GROWTH = 1.15; // [GDD §5.16]
@@ -1596,3 +1604,48 @@ export const FORECAST_DAYS = 7; // [GDD §5.19]
 export const FORECAST_STALE_DAYS = 2; // [GDD §5.19]
 /** Pénurie « bientôt » (alerte rouge) quand une réserve tombe à zéro dans ce nombre de nuits. */
 export const SHORTAGE_SOON_DAYS = 3; // [GDD §5.19]
+
+/** Prime du jour (V7.0) : à réclamer chaque jour ; chaque jour d'affilée ajoute STEP, jusqu'à MAX_STREAK jours ; × l'Acte. */
+export const DAILY_BONUS_BASE_EUR = 25; // [GDD §5.16]
+export const DAILY_BONUS_STEP_EUR = 15; // [GDD §5.16]
+export const DAILY_BONUS_MAX_STREAK = 7; // [GDD §5.16]
+
+// ---------------------------------------------------------------------------
+// Services entre joueurs (V7.0) [GDD §5.20]
+// ---------------------------------------------------------------------------
+export type PlayerServiceKind = 'soin' | 'ecoute' | 'corvee' | 'cours' | 'champ' | 'transport' | 'bois';
+export interface PlayerServiceDef {
+  id: PlayerServiceKind;
+  label: string;
+  icon: string;
+  /** Effet pour l'acheteur, en clair. */
+  effect: string;
+  /** Prix conseillé (le prestataire fixe le sien). */
+  suggested_eur: number;
+  /** Rôles qui rendent ce service mieux (effet × SERVICE_ROLE_BONUS). */
+  roles?: readonly RoleCode[];
+}
+export const PLAYER_SERVICES: readonly PlayerServiceDef[] = [
+  { id: 'soin', label: 'Soins', icon: '🩺', effect: 'Santé +12 (×1,5 par le kiné ou l’apothicaire).', suggested_eur: 15, roles: ['treasurer_physio', 'priest_apoth'] }, // [GDD §5.20]
+  { id: 'ecoute', label: 'Écoute & conseils', icon: '🫂', effect: 'Santé mentale +12 (×1,5 par le druide ou le curé).', suggested_eur: 10, roles: ['druid', 'priest_apoth'] }, // [GDD §5.20]
+  { id: 'corvee', label: 'Corvée à votre place', icon: '🧹', effect: '+1 ⚡ d’énergie pour l’acheteur (le prestataire dépense la sienne).', suggested_eur: 25 }, // [GDD §5.20]
+  { id: 'cours', label: 'Cours particulier', icon: '📚', effect: '+40 points d’expérience dans son métier.', suggested_eur: 20 }, // [GDD §5.20]
+  { id: 'champ', label: 'Travaux au champ', icon: '🧺', effect: 'Ramasse les récoltes mûres de l’acheteur et les range dans son grenier.', suggested_eur: 12 }, // [GDD §5.20]
+  { id: 'transport', label: 'Transport au marché', icon: '🛻', effect: 'Vend le grenier de l’acheteur à Organyà, au cours du jour +10 %.', suggested_eur: 15 }, // [GDD §5.20]
+  { id: 'bois', label: 'Bois de chauffage', icon: '🪵', effect: 'Maison bien chauffée : fatigue −15, santé +3.', suggested_eur: 18 }, // [GDD §5.20]
+];
+export const SERVICE_EFFECT = { health: 12, mental: 12, energy: 1, xp: 40, wood_fatigue: 15, wood_health: 3, transport_bonus: 0.1 } as const; // [GDD §5.20]
+export const SERVICE_ROLE_BONUS = 1.5; // [GDD §5.20]
+export const SERVICE_PRICE_MIN_EUR = 1; // [GDD §5.20]
+export const SERVICE_PRICE_MAX_EUR = 300; // [GDD §5.20]
+/** Offres ouvertes au plus par joueur (une par type de service). */
+export const SERVICE_MAX_OFFERS = 3; // [GDD §5.20]
+/** Contrats à rendre au plus en même temps par prestataire. */
+export const SERVICE_MAX_PENDING = 3; // [GDD §5.20]
+/** Délai pour rendre le service ; passé ce délai, l'acheteur est remboursé la nuit. */
+export const SERVICE_DUE_HOURS = 48; // [GDD §5.20]
+/** Taxe communale prélevée sur le prix, versée à la caisse à la livraison. */
+export const SERVICE_TAX_PCT = 5; // [GDD §5.20]
+/** Contrats terminés gardés dans l'historique. */
+export const SERVICE_HISTORY = 40; // [GDD §5.20]
+export const SERVICE_REVIEW_MAX = 140; // [GDD §5.20]
