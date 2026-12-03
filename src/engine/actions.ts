@@ -22,6 +22,7 @@ import { buildHouse, domainOf, expandBlocker, expandField, giveProduce, harvestF
 import { businessRate, claimDailyBonus, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
 import { corpTaxBlocker, findCompany, installInternet, internetBlocker, nextInternet, offerBlocker, voteCompanyOffer, voteCorpTax } from './companies.ts';
 import { recordWeekAction } from './chronicle.ts';
+import { confess, confessionQuote, doPenance, findPenance, penanceBlocker, pendingPenance, recordSin, sinLabel } from './confession.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
 import { buildingTypeOf, findBuildingType, findParcel, hasBuilding, planBlocker, planBuilding } from './buildings.ts';
 import { applyUpgrade, maintainBlocker, nextUpgrade, UPGRADABLE_KINDS, upgradeBlocker, upgradeGains, WEARING_KINDS } from './upkeep.ts';
@@ -568,6 +569,29 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const q = asAction(() => claimDailyBonus(ctx.s, ctx.fx, ctx.actor, ctx.now));
       return `🎁 +${q.eur} € (série de ${q.streak} jour${q.streak > 1 ? 's' : ''}). Demain : ${q.tomorrowEur} € si vous revenez !`;
+    },
+  },
+  // Confessions quotidiennes & pénitences (V7.1) [GDD §6.2 bis]
+  {
+    code: 'confess', label: 'Me confesser', description: `Chaque jour, avouer ses écarts au confessionnal (tentations cédées, coups bas) : culpabilité −${C.CONFESSION_GUILT_SELF} %, plus de scandale dans La Gazette. Avec des écarts, une pénitence à faire avant demain soir ; sinon, ou une fois la pénitence faite, la grâce du jour tombe sur votre épargne : ${C.CONFESSION_GRACE_BASE_EUR} € +${C.CONFESSION_GRACE_STEP_EUR} € par jour d’affilée (jusqu’à ${C.CONFESSION_GRACE_MAX_STREAK} jours), × Acte.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    // Sans l'heure : seule la pénitence en attente se voit ici (le « déjà confessé aujourd'hui » est vérifié par `confess`)
+    precheck: (s, req) => (pendingPenance(s.village, req.actor_id) ? 'Faites d’abord votre pénitence (Taverne → Confessionnal).' : null),
+    run: (ctx) => {
+      const r = asAction(() => confess(ctx.s, ctx.fx, ctx.actor, ctx.now, {}));
+      const pen = findPenance(r.record.penance);
+      if (pen) {
+        const what = r.record.sins.map((x) => sinLabel(x.code).toLowerCase()).join(', ');
+        return `🕯️ Écarts avoués (${what}). Pénitence : ${pen.icon} ${pen.label}${r.record.donation_eur ? ` (${r.record.donation_eur} €)` : ''}, d’ici demain soir. Faites-la pour toucher la grâce : +${confessionQuote(ctx.s, ctx.actor.id, dayKeyOf(ctx.now)).graceEur} €.`;
+      }
+      return `🕊️ Conscience tranquille. Grâce du jour : +${r.graceEur} € (série de ${r.streak} jour${r.streak > 1 ? 's' : ''}).`;
+    },
+  },
+  {
+    code: 'do_penance', label: 'Faire ma pénitence', description: 'Accomplir la pénitence imposée à la confession (corvée : 1 ⚡ ; jeûne ; don à la caisse ; prière publique) : culpabilité en baisse, santé mentale +5, et la grâce du jour tombe sur votre épargne. Négligée, elle finit dans La Gazette.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => penanceBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const r = asAction(() => doPenance(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return `${r.def.icon} ${r.def.label} accomplie${r.paidEur ? ` (${r.paidEur} € à la caisse)` : ''}. 🙏 Grâce du jour : +${r.graceEur} € (série de ${r.streak} jour${r.streak > 1 ? 's' : ''}).`;
     },
   },
   // Maison & services entre joueurs (V7.0) [GDD §5.15, §5.20] : chambre d'ami, services payés sur l'argent privé
@@ -1629,16 +1653,25 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'hear_confession', label: 'Recueillir une confession', description: 'Culpabilité −40 % ; étouffe le scandale avant La Gazette.', roles: ['priest_apoth'], apCost: 1, delegable: false, target: 'player',
+    code: 'hear_confession', label: 'Recueillir une confession', description: `Confesser un joueur : culpabilité −${C.CONFESSION_GUILT_BRUNEL} %, ses écarts ne paraîtront pas dans La Gazette ; vous choisissez sa pénitence et touchez une offrande de ${C.CONFESSION_OFFERING_EUR} € (× Acte). Compte comme sa confession du jour.`, roles: ['priest_apoth'], apCost: 1, delegable: false, target: 'player',
     run: (ctx) => {
       const t = targetPlayer(ctx, false);
+      const q = confessionQuote(ctx.s, t.id, dayKeyOf(ctx.now));
+      if (!q.blocked) {
+        const r = asAction(() => confess(ctx.s, ctx.fx, t, ctx.now, { confessor: ctx.actor, penance: ctx.req.params?.penance }));
+        const pen = findPenance(r.record.penance);
+        return pen
+          ? `${t.display_name} a avoué ${r.record.sins.length} écart(s) : pénitence « ${pen.icon} ${pen.label} » d’ici demain soir. Offrande : +${r.offeringEur} €.`
+          : `${t.display_name} a la conscience tranquille : grâce du jour +${r.graceEur} €. Offrande : +${r.offeringEur} €.`;
+      }
+      // Déjà confessé aujourd'hui : on écoute quand même (anciens écarts étouffés, culpabilité)
       const pending = ctx.s.temptations.filter((x) => x.player_id === t.id && x.choice === 'yielded' && !x.confessed && !x.published);
       for (const temptation of pending) {
         temptation.confessed = true;
         temptation.confessed_at = ctx.now.toISOString();
       }
-      t.temptation_guilt_pct = Math.round(clamp(t.temptation_guilt_pct - 40, 0, 100));
-      t.mental_health_pct = Math.round(clamp(t.mental_health_pct + 5, 0, 100));
+      t.temptation_guilt_pct = Math.round(clamp(t.temptation_guilt_pct - C.CONFESSION_GUILT_BRUNEL, 0, 100));
+      t.mental_health_pct = Math.round(clamp(t.mental_health_pct + C.CONFESSION_MENTAL_BRUNEL, 0, 100));
       return pending.length > 0
         ? `${t.display_name} s'est confessé(e) : ${pending.length} écart(s) ne paraîtront pas dans La Gazette.`
         : `${t.display_name} s'est confié(e). Rien de publiable.`;
@@ -2055,6 +2088,9 @@ export function performAction(input: GameSnapshot, request: ActionRequest, now: 
     mission: !missionBefore && ensureLife(v).missions_done?.[actor.id]?.day === today,
     duo: duo.length > 0,
   }, today);
+
+  // Confessions (V7.1) : un coup bas reste à confesser
+  recordSin(v, actor.id, def.code, today);
 
   const p = localParts(now);
   refreshDerived(s, now, calendarSeasonOf(p.month, p.day), fx);

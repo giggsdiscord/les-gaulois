@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V7.1 — 03/12/2026 — Confessions quotidiennes & pénitences
+- **Confessionnal chaque jour** (§6.2 bis, Taverne → Confessionnal) : avouer ses écarts (tentations cédées, coups bas : contrebande, montage fiscal, tomates, renvois, cachot, commande résiliée) ; les tentations avouées ne paraissent plus dans La Gazette.
+- **Pénitences** imposées par le moteur ou choisies par Brunel : corvée (1 ⚡), jeûne, don à la caisse, prière publique ; à faire avant le lendemain soir, sinon **scandale** dans La Gazette (section « Au confessionnal »).
+- **Grâce du jour** avec série (20 € + 10 € par jour d'affilée, × Acte) à la clôture de la journée ; **offrande** de 15 € × Acte pour Brunel à chaque confession recueillie ; part « Paroisse » du PIB.
+- Correctif signalé par l'utilisateur : dans le menu Agir, la **prime du jour** déjà touchée est grisée (« revenez demain ») au lieu d'échouer à l'appui.
+- Aucune migration (`village_state.life.confessions`, `sins`, `confession_streak`, `parish_week_eur`) ; nouveaux tests `confession` (moteur) et `app/confession` (interface + démo).
+
 ### V7.0 — 03/12/2026 — Maisons privées, services entre joueurs & revalorisation des gains
 - **Avantages de la maison** (§5.15) : +1 ⚡ chaque matin dès le mas catalan (+2 au palais, plafond 5), **chambre d'ami** dès la maison de pierre (inviter un joueur pour la nuit : fatigue −20, santé +3, santé mentale +5 ; l'hôte +2 ; la chambre n'est pas louée ce soir-là), liste « Avantages de la maison » dans la fiche du domaine.
 - **Services entre joueurs** (§5.20) : 7 services (soins, écoute, corvée = +1 ⚡, cours = +40 XP, travaux au champ, transport au marché à +10 %, bois de chauffage) proposés à son prix, payés d'avance sur l'épargne, versés à la livraison (5 % de taxe communale), remboursés sous 48 h sinon ; notes 1 à 5 étoiles et réputation ; carte Économie → « Services entre joueurs » ; composante « Services entre joueurs » du PIB.

@@ -40,6 +40,7 @@ export * from './domain.ts';
 export * from './business.ts';
 export * from './companies.ts';
 export * from './services.ts';
+export * from './confession.ts';
 export * from './funds.ts';
 export * from './gdp.ts';
 export * from './resources.ts';

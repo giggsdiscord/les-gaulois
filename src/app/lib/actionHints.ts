@@ -4,7 +4,7 @@
  * La validation qui fait foi reste celle du moteur (performAction).
  */
 import { incomeChoices } from './income.ts';
-import { constants as C, currentCollective, forestBan, neighborHelpBlocker, permitBlocker, visitorBlocker, freeParcels, openBuildingProjects, getAction, isAfter, isSunday, lifeOf, pantryAmount, type ActionDef } from '../engine.ts';
+import { constants as C, confessionQuote, dailyBonusQuote, dayKey, penanceBlocker, currentCollective, forestBan, neighborHelpBlocker, permitBlocker, visitorBlocker, freeParcels, openBuildingProjects, getAction, isAfter, isSunday, lifeOf, pantryAmount, type ActionDef } from '../engine.ts';
 import type { GameData, PublicPlayer } from '../api/types.ts';
 import { electionView } from './election.ts';
 
@@ -31,12 +31,14 @@ export interface ActionSituation {
   visitor?: string | null;
   /** Revenus (V6.1) : pourquoi aucune option n'est possible, par action (null = au moins une possible). */
   income?: Partial<Record<'setup_install' | 'stop_install' | 'sign_order' | 'paid_service' | 'buy_etf' | 'sell_etf', string | null>>;
+  /** Gestes du jour (V7.0, V7.1) : pourquoi la prime, la confession ou la pénitence sont impossibles (null = possible). */
+  daily?: Partial<Record<'claim_daily_bonus' | 'confess' | 'do_penance', string | null>>;
   /** Élection vivante (V5.3) : gestes possibles maintenant. */
   election?: { open: boolean; canStand: boolean; canSpeak: boolean; canVote: boolean; phase: string | null };
 }
 
 /** Situation du joueur qui agit, pour lui-même (`holderId` null) ou pour un poste délégué. */
-export function situationFor(data: Pick<GameData, 'me' | 'players' | 'village'> & Partial<Pick<GameData, 'structures'>>, holderId: string | null, now: Date): ActionSituation {
+export function situationFor(data: Pick<GameData, 'me' | 'players' | 'village'> & Partial<Pick<GameData, 'structures' | 'temptations'>>, holderId: string | null, now: Date): ActionSituation {
   const me = data.me;
   const holder = (holderId ? data.players.find((p) => p.id === holderId) : undefined) ?? me;
   return {
@@ -64,7 +66,19 @@ export function situationFor(data: Pick<GameData, 'me' | 'players' | 'village'> 
     visitor: visitorBlocker(data.village, now),
     income: incomeBlockers({ village: data.village, structures: data.structures ?? [] }),
     election: electionSituation(data, holder.id === me.id, now),
+    daily: dailySituation(data, now),
     supply: { livestock: data.village.livestock_count, rations: data.village.food_rations, plums: pantryAmount(data.village, 'plums_kg') },
+  };
+}
+
+/** Prime du jour (V7.0), confession et pénitence (V7.1) du joueur lui-même. */
+function dailySituation(data: Pick<GameData, 'me' | 'players' | 'village'> & Partial<Pick<GameData, 'temptations'>>, now: Date): ActionSituation['daily'] {
+  const day = dayKey(now);
+  const q = confessionQuote({ village: data.village, temptations: data.temptations ?? [] }, data.me.id, day);
+  return {
+    claim_daily_bonus: dailyBonusQuote(data.village, data.me.id, day).claimed ? 'Prime déjà touchée aujourd’hui : revenez demain !' : null,
+    confess: q.blocked,
+    do_penance: penanceBlocker({ village: data.village, players: [data.me] }, data.me.id),
   };
 }
 
@@ -86,6 +100,7 @@ export function actionBlockReason(def: ActionDef, s: ActionSituation): string | 
   if (def.code === 'plan_building' && s.buildBlocked) return s.buildBlocked;
   if (def.code === 'help_neighbors' && s.neighborHelp) return s.neighborHelp;
   if (def.code === 'answer_visitor' && s.visitor) return s.visitor;
+  if (s.daily && def.code in s.daily && s.daily[def.code as keyof typeof s.daily]) return s.daily[def.code as keyof typeof s.daily]!;
   if (s.income && def.code in s.income && s.income[def.code as keyof typeof s.income]) return s.income[def.code as keyof typeof s.income]!;
   // Filières (V5.6)
   if (s.supply && def.code === 'make_cheese' && s.supply.livestock < C.CHEESE_MIN_LIVESTOCK) return `Il faut au moins ${C.CHEESE_MIN_LIVESTOCK} bêtes à l’enclos.`;

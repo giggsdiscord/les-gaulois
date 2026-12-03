@@ -42,6 +42,7 @@ import { domainTodo, domainView } from './domain.ts';
 import { businessTodo, businessView } from './business.ts';
 import { companiesView, companyTodo } from './companies.ts';
 import { servicesTodo, servicesView } from './services.ts';
+import { confessionTodo, confessionView } from './confession.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { incomeView } from './income.ts';
@@ -106,7 +107,7 @@ export interface PriorityPlan {
 /** Une priorité qui fait avancer un objectif d'Acte restant passe un peu devant. */
 const GOAL_PRIORITY_BONUS = 6;
 
-export type PriorityData = Pick<GameData, 'me' | 'village' | 'players' | 'migrants' | 'children' | 'structures' | 'constitution'>;
+export type PriorityData = Pick<GameData, 'me' | 'village' | 'players' | 'migrants' | 'children' | 'structures' | 'constitution'> & Partial<Pick<GameData, 'temptations'>>;
 
 /** Adapte l'état public au format du moteur (les champs cachés ne servent pas au calcul d'autonomie). */
 function snapshotOf(data: PriorityData): GameSnapshot {
@@ -430,6 +431,20 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       gain: 'argent privé',
     });
     const item = P.items.find((x) => x.key === 'bonus:daily');
+    if (item) Object.assign(item, { who: 'vous', mine: true });
+  }
+  // Confessionnal (V7.1) : pénitence à faire (grâce à la clé), sinon la confession du jour
+  const confTodo = confessionTodo(confessionView(data, now));
+  if (confTodo) {
+    P.add({
+      key: confTodo.key, emoji: confTodo.emoji, title: confTodo.title, urgent: confTodo.urgent, score: confTodo.key === 'confession:penance' ? (confTodo.urgent ? 78 : 64) : confTodo.urgent ? 70 : 48,
+      short: confTodo.detail.slice(0, 70),
+      why: `Chaque jour, le confessionnal : avouez vos écarts (tentations cédées, coups bas) et ils ne paraîtront pas dans La Gazette. Avec des écarts, une pénitence à faire avant le lendemain soir ; une fois faite (ou sans écart), la grâce du jour tombe sur votre épargne : ${C.CONFESSION_GRACE_BASE_EUR} € +${C.CONFESSION_GRACE_STEP_EUR} € par jour d’affilée (jusqu’à ${C.CONFESSION_GRACE_MAX_STREAK} jours), × Acte. Pénitence négligée = scandale.`,
+      actionCode: confTodo.actionCode,
+      steps: ['Sans énergie (⚡), sauf la corvée (1 ⚡).', 'Onglet Taverne → Confessionnal.'],
+      gain: 'argent privé, culpabilité en baisse',
+    });
+    const item = P.items.find((x) => x.key === confTodo.key);
     if (item) Object.assign(item, { who: 'vous', mine: true });
   }
   // Services entre joueurs (V7.0) : un service vendu à rendre (urgent avant le remboursement), sinon une note à donner

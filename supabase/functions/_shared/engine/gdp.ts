@@ -27,7 +27,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -71,6 +71,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   rents: { label: 'Loyers & tourisme', icon: '🏡' },
   market: { label: 'Ventes au marché', icon: '🧺' },
   services: { label: 'Services entre joueurs', icon: '🤝' },
+  parish: { label: 'Paroisse (grâces & offrandes)', icon: '⛪' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -126,7 +127,9 @@ export function gdpParts(s: View): GdpPart[] {
   const market = Math.max(0, Number(life.market_last_week_eur) || 0, Number(life.market_week_eur) || 0) * 52;
   // Services entre joueurs (V7.0) : même règle que le marché
   const services = Math.max(0, Number(life.services_last_week_eur) || 0, Number(life.services_week_eur) || 0) * 52;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services };
+  // Paroisse (V7.1) : grâces du jour et offrandes, même règle
+  const parish = Math.max(0, Number(life.parish_last_week_eur) || 0, Number(life.parish_week_eur) || 0) * 52;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 

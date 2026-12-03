@@ -112,6 +112,8 @@ const COMPANY_PREFIX = 'Sociétés : ';
 /** Titre des événements du PIB et de l’Acte IV (V6.8, `GDP_EVENT_PREFIX` du moteur). */
 const GDP_PREFIX = 'PIB : ';
 const SOVEREIGN_PREFIX = 'Acte IV';
+/** Titre des événements du confessionnal (V7.1, `CONFESSION_EVENT_PREFIX` du moteur). */
+const CONFESSION_PREFIX = 'Confessionnal : ';
 const fail = (error: string): OpResult => ({ ok: false, error });
 
 const ACTION_INPUT_KEYS = [
@@ -698,6 +700,8 @@ export class GameSession {
         { title: 'Grandes sociétés', items: events.filter((e) => e.title.startsWith(COMPANY_PREFIX)).slice(-3).map((e) => `${e.title.slice(COMPANY_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // PIB du hameau (V6.8) : pays dépassés, paliers de l’Acte IV
         { title: 'Le hameau dans le monde', items: events.filter((e) => e.title.startsWith(GDP_PREFIX) || e.title.startsWith(SOVEREIGN_PREFIX)).slice(-3).map((e) => `${e.title.startsWith(GDP_PREFIX) ? e.title.slice(GDP_PREFIX.length) : e.title} — ${e.body}`) },
+        // Confessions (V7.1) : prières publiques et pénitences négligées
+        { title: 'Au confessionnal', items: events.filter((e) => e.title.startsWith(CONFESSION_PREFIX)).slice(-3).map((e) => `${e.title.slice(CONFESSION_PREFIX.length)} — ${e.body}`) },
         { title: 'Météo réelle', items: [v.real_weather_summary] },
         { title: 'Actualité réelle', items: this.news.slice(0, 5) },
         { title: 'Scandales', items: scandals },

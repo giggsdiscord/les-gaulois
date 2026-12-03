@@ -6,6 +6,8 @@ import { useUnread } from '../state/UnreadContext.tsx';
 import { Avatar, Badge, Button, Card, Empty, Fold, SectionTitle, Segmented, TextArea, cx } from '../components/ui.tsx';
 import { ElectionCard } from '../components/ElectionCard.tsx';
 import { TimelineCard, WeekReviewCard } from '../components/ChronicleCard.tsx';
+import { ConfessionCard } from '../components/ConfessionCard.tsx';
+import { confessionView } from '../lib/confession.ts';
 import { isMajorEvent, splitPublicEvents } from '../lib/events.ts';
 import { dateLong, relative, timeShort } from '../lib/format.ts';
 import { CHANNEL_LABEL } from '../lib/labels.ts';
@@ -336,6 +338,8 @@ function Pinned() {
   const data = useData();
   const { counts } = useUnread();
   const latest = data.gazette[0];
+  const now = useNow(60_000);
+  const confession = confessionView(data, now);
   return (
     <div className="mb-3 space-y-2">
       <button onClick={() => navigate('gazette')} className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-gold-500/40 bg-gold-100 px-4 py-2 text-left active:brightness-95">
@@ -350,6 +354,16 @@ function Pinned() {
           ›
         </span>
       </button>
+      <Fold
+        id="tavern-confession"
+        emoji="⛪"
+        title="Confessionnal"
+        summary={confession.status === 'penance' ? 'Une pénitence vous attend' : confession.status === 'confess' ? 'Confessez-vous : la grâce du jour vous attend' : 'Absous pour aujourd’hui'}
+        badge={confession.status !== 'done' ? <Badge tone="ember">1</Badge> : undefined}
+        defaultOpen
+      >
+        <ConfessionCard />
+      </Fold>
       <Fold id="tavern-week" emoji="🏆" title="Bilan de la semaine" summary="Classement en cours, habitant de la semaine, records">
         <WeekReviewCard />
       </Fold>

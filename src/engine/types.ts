@@ -256,6 +256,15 @@ export interface VillageLife {
   /** Volume des services payés cette semaine et la semaine écoulée (V7.0, repris par le PIB). */
   services_week_eur?: number;
   services_last_week_eur?: number;
+  /** Confessions & pénitences (V7.1) : joueur → dernière confession (jour, écarts, pénitence). */
+  confessions?: Record<string, ConfessionRecord>;
+  /** Écarts d'action pas encore confessés (V7.1) : joueur → liste. */
+  sins?: Record<string, SinRecord[]>;
+  /** Série de journées de confession closes (V7.1) : joueur → dernier jour clos et série. */
+  confession_streak?: Record<string, { day: string; streak: number }>;
+  /** Grâces versées cette semaine et la semaine écoulée (V7.1, reprises par le PIB). */
+  parish_week_eur?: number;
+  parish_last_week_eur?: number;
   /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
   daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
@@ -1171,4 +1180,31 @@ export interface ActionOutcome extends EngineEffects {
   narrative: string;
   snapshot: GameSnapshot;
   ap_spent: number;
+}
+
+/** Un écart à confesser (V7.1) [GDD §6.2 bis]. Les tentations restent dans `temptations` (titre privé). */
+export interface SinRecord {
+  /** Code de l'action, ou `temptation`. */
+  code: string;
+  day: string;
+  weight: number;
+}
+
+/** Dernière confession d'un joueur (V7.1) [GDD §6.2 bis]. */
+export interface ConfessionRecord {
+  /** Jour local de la confession. */
+  day: string;
+  /** Brunel (id du confesseur) ou confession seule (null). */
+  confessor_id: string | null;
+  /** Écarts confessés (codes et gravité ; les tentations sont anonymes). */
+  sins: SinRecord[];
+  weight: number;
+  /** Pénitence imposée (null : conscience tranquille). */
+  penance: 'chore' | 'fast' | 'donation' | 'prayer' | null;
+  /** Dernier jour pour la faire. */
+  due_day: string | null;
+  done_at: string | null;
+  neglected: boolean;
+  /** Don exigé (pénitence « don »), en €. */
+  donation_eur: number;
 }

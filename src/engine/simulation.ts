@@ -54,6 +54,7 @@ import { closeIncomeWeek, processIncome } from './income.ts';
 import { applyHouseEnergy, processDomains } from './domain.ts';
 import { closeBusinessWeek, processStewards } from './business.ts';
 import { closeServicesWeek, processServices } from './services.ts';
+import { closeParishWeek, processConfessions } from './confession.ts';
 import { closeCorpTaxWeek, processCompanies } from './companies.ts';
 import { processGdp } from './gdp.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
@@ -97,6 +98,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processStewards(s, fx, endedKey, midnight);
   // Services entre joueurs (V7.0) : remboursement des services non rendus à temps
   processServices(s, fx, midnight);
+  // Confessions (V7.1) : pénitences négligées → scandale ; vieux écarts effacés
+  processConfessions(s, fx, endedKey);
   // Personnalité des résidents (V5.7) : relations, humeur de la nuit, petite histoire
   processResidentLife(s, fx, workPlan, endedKey, createRng(`${v.id}:residents:${endedKey}`));
   updateToolsAndTrack(s, rng);
@@ -478,6 +481,7 @@ function closeSeason(s: GameSnapshot, fx: EngineEffects, midnight: Date): void {
   // Salaire des intendants (V6.6)
   closeBusinessWeek(s, fx);
   closeServicesWeek(v);
+  closeParishWeek(v);
   // Impôt sur les sociétés voté dans la semaine (V6.7)
   closeCorpTaxWeek(s, fx);
 

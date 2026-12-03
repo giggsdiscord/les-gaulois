@@ -14,6 +14,7 @@ import { domainChoices } from '../lib/domain.ts';
 import { businessChoices } from '../lib/business.ts';
 import { companyChoices } from '../lib/companies.ts';
 import { servicesChoices } from '../lib/services.ts';
+import { confessionChoices } from '../lib/confession.ts';
 import { MIGRANT_STATUS, SPECIALTY_LABEL, STRUCTURE_STATUS } from '../lib/labels.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 import { Avatar, Badge, Button, Field, Input, Segmented, Select, Sheet, Stepper, TextArea, cx } from './ui.tsx';
@@ -107,7 +108,7 @@ export function ActionSheet({
   const [visitorChoice, setVisitorChoice] = useState(typeof preset?.params?.choice === 'string' ? preset.params.choice : '');
   const [freeText, setFreeText] = useState('');
   // Revenus (V6.1) : installation, commande ou service choisi
-  const incomePick = incomeChoices(def.code, data) ?? domainChoices(def.code, data) ?? businessChoices(def.code, data) ?? companyChoices(def.code, data) ?? servicesChoices(def.code, data, now);
+  const incomePick = incomeChoices(def.code, data) ?? domainChoices(def.code, data) ?? businessChoices(def.code, data) ?? companyChoices(def.code, data) ?? servicesChoices(def.code, data, now) ?? confessionChoices(def.code);
   const [incomeChoice, setIncomeChoice] = useState(incomePick ? String(preset?.params?.[incomePick.param] ?? '') : '');
   const incomeValue = incomePick ? incomeChoice || defaultChoice(incomePick) : '';
   const [partnerA, setPartnerA] = useState('');

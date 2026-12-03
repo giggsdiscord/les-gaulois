@@ -1,5 +1,5 @@
 ---
-version: 7.0
+version: 7.1
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -658,6 +658,20 @@ Le Carlage exige que les deux adversaires soient connectés en même temps. Pour
 > - **Historique :** la nuit et lors d'un envoi par l'administrateur, les Edge Functions relisent les dilemmes des `TEMPTATION_HISTORY_DAYS` = 120 derniers jours, tous statuts (titre, catégorie, texte) ; en mode démo, l'historique complet est dans l'instantané. Le thème d'un dilemme écrit par l'IA est reconnu par mots-clés.
 > - **Maître du Jeu IA :** la session choisit le thème (même règle) et l'impose dans la tâche, avec ses pistes et la catégorie attendue ; elle cite les 8 derniers titres reçus par le joueur en demandant de n'en reprendre ni la situation, ni le ressort, ni le titre. Le system prompt (mis en cache) demande des dilemmes variés, un titre court et inédit et 2 à 4 phrases concrètes ancrées dans le hameau et ses voisins. Les effets restent bornés par le moteur (Précisions V3.8).
 > - **Catégories inchangées :** la table `temptations` garde sa contrainte `CHECK` à trois catégories (l'élargir exigerait un `DROP CONSTRAINT`) ; les thèmes ne sont pas stockés et aucune migration SQL n'est nécessaire.
+
+### 6.2 bis Confessions quotidiennes & pénitences (V7.1)
+
+Chaque jour, chaque joueur passe au confessionnal (onglet **Taverne → Confessionnal**, ou auprès de Brunel). Il avoue ses **écarts** : tentations cédées et « coups bas » (contrebande, montage fiscal andorran, tomates sur les BOR, résident ou intendant renvoyé, mise au cachot, commande résiliée). Les tentations avouées ne paraissent plus dans La Gazette. Avec des écarts, le moteur (ou Brunel) impose une **pénitence** à faire avant la fin du lendemain : corvée au lavoir, jeûne, don à la caisse commune ou prière publique. La journée est **close** quand la pénitence est faite, ou tout de suite si la conscience est tranquille : la **grâce du jour** tombe alors sur l'épargne, et grossit avec la **série** de jours d'affilée — la même mécanique que la prime du jour, pour donner une raison de revenir chaque jour. Une pénitence négligée devient un **scandale** (section « Au confessionnal » de La Gazette) et rompt la série.
+
+> **Précisions V7.1.**
+> - **Gravité des écarts** (`SIN_ACTIONS`) : tentation cédée 3 ; contrebande et montage fiscal 2 ; tomates, résident ou intendant renvoyé, cachot, commande résiliée 1. Un coup bas non confessé s'efface après 3 jours ; une tentation non avouée paraît dans La Gazette de la nuit (règle V3.8 inchangée).
+> - **Confession seule** (`confess`, 0 ⚡, une fois par jour) : culpabilité −30 %, santé mentale +3. **Auprès de Brunel** (`hear_confession`, 1 ⚡ pour Brunel) : culpabilité −40 %, santé mentale +5, Brunel **choisit la pénitence** et touche une **offrande de 15 € × Acte** ; cela compte comme la confession du jour du pénitent.
+> - **Pénitences** (`do_penance`, à faire avant la fin du lendemain) : 🧹 corvée au lavoir (1 ⚡, moral du hameau +1, culpabilité −25) ; 🍞 jeûne (santé −3, culpabilité −25) ; 🪙 don à la caisse (12 € × gravité × Acte, culpabilité −30) ; 🙏 prière publique (moral du hameau +2, moral personnel −5, culpabilité −35, annoncée dans La Gazette). Toutes : santé mentale +5. Le moteur tire la pénitence selon la gravité (gravité ≥ 3 : don ou prière ; sinon corvée ou jeûne ; tirage déterministe par joueur et par jour).
+> - **Grâce du jour** : 20 € + 10 € par jour d'affilée (jusqu'à 7 jours, soit 80 €), × Acte, versée à la clôture de la journée de confession (une fois par jour). Un jour sans confession close remet la série à 1.
+> - **Pénitence négligée** (nuit qui suit l'échéance) : culpabilité +15, moral −8, santé mentale −5, pression administrative +1, événement « Confessionnal : X a négligé sa pénitence » (scandale public). On peut ensuite se reconfesser.
+> - **PIB** : grâces et offrandes de la semaine forment la part « Paroisse » (meilleure des deux dernières semaines × 52, comme le marché et les services).
+> - **Données** : `village_state.life.confessions`, `sins`, `confession_streak`, `parish_week_eur` / `parish_last_week_eur` ; aucune migration. `life` étant public, les tentations y restent anonymes (« Tentation cédée »).
+> - **Interface** : Fold « Confessionnal » de la Taverne (gros bouton, série 🔥, pénitence et échéance, écarts, ouailles de Brunel avec choix de pénitence), conseils « À faire » `confession:confess` / `confession:penance`. Le menu Agir grise désormais la prime du jour déjà touchée, la confession déjà faite et la pénitence absente.
 
 ### 6.3 Connecteurs Monde Réel & Architecture des 5 Écrans Mobile-First
 

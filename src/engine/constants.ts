@@ -1649,3 +1649,68 @@ export const SERVICE_TAX_PCT = 5; // [GDD §5.20]
 /** Contrats terminés gardés dans l'historique. */
 export const SERVICE_HISTORY = 40; // [GDD §5.20]
 export const SERVICE_REVIEW_MAX = 140; // [GDD §5.20]
+
+// ---------------------------------------------------------------------------
+// Confessions quotidiennes & pénitences (V7.1) [GDD §6.2 bis]
+// ---------------------------------------------------------------------------
+/** Écarts reprochables : actions « coups bas » et leur gravité (une tentation cédée pèse SIN_TEMPTATION_WEIGHT). */
+export const SIN_ACTIONS: Readonly<Record<string, { label: string; weight: number }>> = {
+  smuggling_run: { label: 'Contrebande en Andorre', weight: 2 }, // [GDD §6.2 bis]
+  andorra_fiscal_scheme: { label: 'Montage fiscal andorran', weight: 2 }, // [GDD §6.2 bis]
+  throw_tomatoes: { label: 'Tomates lancées sur les BOR', weight: 1 }, // [GDD §6.2 bis]
+  fire_resident: { label: 'Résident renvoyé', weight: 1 }, // [GDD §6.2 bis]
+  dismiss_steward: { label: 'Intendant renvoyé', weight: 1 }, // [GDD §6.2 bis]
+  detain_cachot: { label: 'Mise au cachot', weight: 1 }, // [GDD §6.2 bis]
+  cancel_order: { label: 'Commande résiliée', weight: 1 }, // [GDD §6.2 bis]
+};
+export const SIN_TEMPTATION_WEIGHT = 3; // [GDD §6.2 bis]
+/** Les écarts d'action non confessés s'effacent après ce nombre de jours (les tentations, elles, finissent dans La Gazette). */
+export const SIN_MEMORY_DAYS = 3; // [GDD §6.2 bis]
+
+export type PenanceKind = 'chore' | 'fast' | 'donation' | 'prayer';
+export interface PenanceDef {
+  id: PenanceKind;
+  icon: string;
+  label: string;
+  /** Ce qu'il faut faire, en clair. */
+  text: string;
+  /** Énergie (⚡) dépensée en faisant la pénitence. */
+  energy: number;
+  /** Culpabilité retirée. */
+  guilt: number;
+  /** Moral du hameau. */
+  village_morale: number;
+  /** Santé du pénitent. */
+  health: number;
+  /** Moral du pénitent (prière publique : un peu d'humiliation). */
+  morale: number;
+  /** Gravité minimale des écarts pour que le moteur l'impose. */
+  min_weight: number;
+}
+export const PENANCES: readonly PenanceDef[] = [
+  { id: 'chore', icon: '🧹', label: 'Corvée au lavoir', text: 'Récurer le lavoir et la place : 1 ⚡, moral du hameau +1.', energy: 1, guilt: 25, village_morale: 1, health: 0, morale: 0, min_weight: 1 }, // [GDD §6.2 bis]
+  { id: 'fast', icon: '🍞', label: 'Jeûne d’un jour', text: 'Pain sec et eau : santé −3, sans énergie.', energy: 0, guilt: 25, village_morale: 0, health: -3, morale: 0, min_weight: 1 }, // [GDD §6.2 bis]
+  { id: 'donation', icon: '🪙', label: 'Don à la caisse commune', text: 'Un don de votre épargne à la caisse commune (selon la gravité).', energy: 0, guilt: 30, village_morale: 0, health: 0, morale: 0, min_weight: 2 }, // [GDD §6.2 bis]
+  { id: 'prayer', icon: '🙏', label: 'Prière publique', text: 'Demander pardon sur la place, devant tout le monde : moral du hameau +2, votre moral −5, La Gazette en parle.', energy: 0, guilt: 35, village_morale: 2, health: 0, morale: -5, min_weight: 2 }, // [GDD §6.2 bis]
+];
+/** Don à la caisse : par point de gravité, × Acte. */
+export const PENANCE_DONATION_EUR = 12; // [GDD §6.2 bis]
+/** Culpabilité retirée par la confession elle-même (seul / auprès de Brunel). */
+export const CONFESSION_GUILT_SELF = 30; // [GDD §6.2 bis]
+export const CONFESSION_GUILT_BRUNEL = 40; // [GDD §6.2 bis]
+export const CONFESSION_MENTAL_SELF = 3; // [GDD §6.2 bis]
+export const CONFESSION_MENTAL_BRUNEL = 5; // [GDD §6.2 bis]
+/** Santé mentale rendue par la pénitence accomplie. */
+export const PENANCE_MENTAL = 5; // [GDD §6.2 bis]
+/** Grâce du jour (argent privé) : base + pas par jour d'affilée, × Acte ; versée quand la journée de confession est close. */
+export const CONFESSION_GRACE_BASE_EUR = 20; // [GDD §6.2 bis]
+export const CONFESSION_GRACE_STEP_EUR = 10; // [GDD §6.2 bis]
+export const CONFESSION_GRACE_MAX_STREAK = 7; // [GDD §6.2 bis]
+/** Offrande versée à Brunel pour chaque confession recueillie, × Acte. */
+export const CONFESSION_OFFERING_EUR = 15; // [GDD §6.2 bis]
+/** Pénitence à faire avant la fin du lendemain de la confession. */
+export const PENANCE_DUE_DAYS = 1; // [GDD §6.2 bis]
+/** Pénitence négligée : scandale dans La Gazette. */
+export const PENANCE_NEGLECT = { guilt: 15, morale: 8, mental: 5, admin_pressure: 1 } as const; // [GDD §6.2 bis]
+/** Titre des événements du confessionnal (section « Au confessionnal » de La Gazette). */
+export const CONFESSION_EVENT_PREFIX = 'Confessionnal : '; // [GDD §6.2 bis]
