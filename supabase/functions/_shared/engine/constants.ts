@@ -361,14 +361,24 @@ export interface MarketItem {
   /** Unités achetées au plus par le marché sur une saison (semaine) : au-delà, il est saturé. */
   weekly_cap: number;
   /** Réserve du village d'où part la marchandise. */
-  stock: 'tomatoes_stock' | 'wood_stock' | 'food_rations' | 'cheese_kg' | 'ratafia_bottles';
+  stock: MarketStockKey;
 }
+/** Réserves vendables au marché (V6.9 : pierre, fer, remèdes, gasoil et miel s'ajoutent ; la ferraille, indicateur caché, reste au recyclage). */
+export type MarketStockKey =
+  | 'tomatoes_stock' | 'wood_stock' | 'food_rations' | 'cheese_kg' | 'ratafia_bottles'
+  | 'honey_kg' | 'stone_stock' | 'iron_stock' | 'medicine_stock' | 'fuel_stock_l';
 export const MARKET_ITEMS: readonly MarketItem[] = [
   { id: 'tomatoes', label: 'Tomates du potager', unit: 'kg', lot: 10, price_eur: 3, weekly_cap: 150, stock: 'tomatoes_stock' }, // [GDD §5.5]
   { id: 'wood', label: 'Bois de chauffage', unit: 'stère', lot: 5, price_eur: 7, weekly_cap: 60, stock: 'wood_stock' }, // [GDD §5.5]
   { id: 'rations', label: 'Conserves & légumes', unit: 'ration', lot: 5, price_eur: 4, weekly_cap: 60, stock: 'food_rations' }, // [GDD §5.5]
   { id: 'cheese', label: 'Fromage du hameau', unit: 'kg', lot: 2, price_eur: 14, weekly_cap: 30, stock: 'cheese_kg' }, // [GDD §5.8]
   { id: 'ratafia', label: 'Ratafia (légal)', unit: 'bouteille', lot: 2, price_eur: 11, weekly_cap: 24, stock: 'ratafia_bottles' }, // [GDD §5.8]
+  // Débouchés de la V6.9 : aucune ressource ne dort [GDD §5.19]
+  { id: 'honey', label: 'Miel de montagne', unit: 'kg', lot: 2, price_eur: 12, weekly_cap: 20, stock: 'honey_kg' }, // [GDD §5.19]
+  { id: 'stone', label: 'Pierre de taille', unit: 'pierre', lot: 5, price_eur: 6, weekly_cap: 40, stock: 'stone_stock' }, // [GDD §5.19]
+  { id: 'iron', label: 'Fer forgé', unit: 'barre', lot: 2, price_eur: 9, weekly_cap: 20, stock: 'iron_stock' }, // [GDD §5.19]
+  { id: 'medicine', label: 'Remèdes & décoctions (pharmacie)', unit: 'remède', lot: 1, price_eur: 15, weekly_cap: 8, stock: 'medicine_stock' }, // [GDD §5.19]
+  { id: 'fuel', label: 'Gasoil (coopérative agricole)', unit: 'L', lot: 20, price_eur: 0.9, weekly_cap: 200, stock: 'fuel_stock_l' }, // [GDD §5.19]
 ];
 /** Jour de marché à Organyà : le samedi, prix +30 %. */
 export const MARKET_SATURDAY_BONUS = 0.3; // [GDD §5.5]
@@ -883,7 +893,7 @@ export const BUILDING_TYPES: readonly BuildingTypeDef[] = [
   { id: 'washhouse', label: 'Lavoir', icon: '🧺', price_eur: 400, ease: 1.5, power: false, river: true, effect: 'Risque d\'épidémie divisé par deux (départ et contagion). Bord de rivière.' },
   { id: 'infirmary', label: 'Infirmerie', icon: '🩺', price_eur: 1300, ease: 1, power: false, river: false, effect: '+3 de santé par nuit pour chaque joueur blessé ou malade.' },
   { id: 'henhouse', label: 'Poulailler', icon: '🐔', price_eur: 250, ease: 2.5, power: false, river: false, effect: '+3 rations par nuit (œufs).' },
-  { id: 'beehives', label: 'Ruches', icon: '🐝', price_eur: 200, ease: 3, power: false, river: false, effect: '+1 ration par nuit (miel) et écologie +0,2 par nuit.' },
+  { id: 'beehives', label: 'Ruches', icon: '🐝', price_eur: 200, ease: 3, power: false, river: false, effect: '+1 ration par nuit, du miel à vendre (printemps à automne) et écologie +0,2 par nuit.' },
   { id: 'greenhouse', label: 'Serre', icon: '🪴', price_eur: 700, ease: 1.5, power: false, river: false, effect: '+4 rations par nuit en automne et en hiver (légumes d\'hiver), +1 le reste de l\'année.' },
   { id: 'village_bar', label: 'Bar du hameau', icon: '🍺', price_eur: 800, ease: 1.2, power: false, river: false, effect: 'Moral +1 par nuit (jusqu\'à 85 %), +12 € de recettes, consommation d\'alcool +0,3 %.' },
   { id: 'shed', label: 'Hangar', icon: '🏚️', price_eur: 500, ease: 1.5, power: false, river: false, effect: 'Capacités de stockage ×1,5 (×2, ×2,5 aux niveaux 2 et 3) ; outils à l\'abri : usure −1 par nuit.' },
@@ -1007,7 +1017,7 @@ export const UPGRADE_OUTPUT_BONUS = 0.5; // [GDD §5.7] +50 % de production par 
 // Filières, péremption & stockage (V5.6) [GDD §5.8]
 // ---------------------------------------------------------------------------
 /** Produits de garde des filières, stockés dans `village_state.life.pantry`. */
-export type PantryGood = 'cheese_kg' | 'ratafia_bottles' | 'plums_kg';
+export type PantryGood = 'cheese_kg' | 'ratafia_bottles' | 'plums_kg' | 'honey_kg';
 /** Réserves soumises à une capacité de stockage (au-delà, le surplus se perd la nuit). */
 export type StorageKey = 'food_rations' | 'tomatoes_stock' | 'wood_stock' | 'stone_stock' | 'iron_stock' | PantryGood;
 export const STORAGE_BASE: Record<StorageKey, number> = {
@@ -1019,6 +1029,7 @@ export const STORAGE_BASE: Record<StorageKey, number> = {
   cheese_kg: 40,
   ratafia_bottles: 40,
   plums_kg: 60,
+  honey_kg: 30, // V6.9
 }; // [GDD §5.8]
 export const STORAGE_LABEL: Record<StorageKey, { label: string; unit: string; icon: string }> = {
   food_rations: { label: 'Rations', unit: 'rations', icon: '🥫' },
@@ -1029,6 +1040,7 @@ export const STORAGE_LABEL: Record<StorageKey, { label: string; unit: string; ic
   cheese_kg: { label: 'Fromage', unit: 'kg', icon: '🧀' },
   ratafia_bottles: { label: 'Ratafia', unit: 'bouteilles', icon: '🍶' },
   plums_kg: { label: 'Prunes', unit: 'kg', icon: '🫐' },
+  honey_kg: { label: 'Miel', unit: 'kg', icon: '🍯' },
 };
 /** Le hangar multiplie toutes les capacités : niveau 1, 2, 3 (V5.5). */
 export const SHED_STORAGE_FACTOR: readonly number[] = [1.5, 2, 2.5]; // [GDD §5.8]
@@ -1383,7 +1395,11 @@ export const PRODUCE_PRICE_SWING = 0.15; // [GDD §5.16]
 /** « Tout vendre » au marché d'Organyà : ce que le hameau garde de chaque réserve. */
 /** … et pour les rations, au moins ce nombre de jours de consommation du hameau. */
 export const MARKET_SELL_ALL_FOOD_DAYS = 14; // [GDD §5.16]
-export const MARKET_SELL_ALL_KEEP: Readonly<Record<'tomatoes' | 'wood' | 'rations' | 'cheese' | 'ratafia', number>> = { tomatoes: 0, wood: 15, rations: 20, cheese: 0, ratafia: 0 }; // [GDD §5.16]
+export const MARKET_SELL_ALL_KEEP: Readonly<Record<'tomatoes' | 'wood' | 'rations' | 'cheese' | 'ratafia' | 'honey' | 'stone' | 'iron' | 'medicine' | 'fuel', number>> = {
+  tomatoes: 0, wood: 15, rations: 20, cheese: 0, ratafia: 0,
+  // V6.9 : on garde de quoi entretenir les bâtisses, forger, soigner et faire tourner la tronçonneuse
+  honey: 0, stone: 15, iron: 8, medicine: 3, fuel: 40,
+}; // [GDD §5.16, §5.19]
 
 // ---------------------------------------------------------------------------
 // Grandes sociétés qui s'installent (V6.7) [GDD §5.17]
@@ -1566,3 +1582,18 @@ export const SOVEREIGN_TIERS: readonly SovereignTierDef[] = [
   { tier: 2, name: 'Paradis fiscal', icon: '🏦', pass_pc: 'LUX', finance: true, power: 0, bonus_eur: 50_000, morale: 5, summary: 'Devant le Luxembourg, avec une banque ou un assureur installé : les capitaux affluent.' },
   { tier: 3, name: 'Puissance régionale', icon: '🦅', pass_pc: 'MCO', finance: false, power: 80, bonus_eur: 100_000, morale: 8, summary: 'Devant Monaco, avec 80 points de puissance : le hameau pèse dans les Pyrénées et au-delà.' },
 ]; // [GDD §5.18]
+
+// ---------------------------------------------------------------------------
+// Tableau de bord & utilité des ressources (V6.9) [GDD §5.19]
+// ---------------------------------------------------------------------------
+/** Miel des ruches, chaque nuit, selon la saison (kg ; × niveau du bâtiment). */
+export const HONEY_PER_NIGHT: Record<CalendarSeason, number> = { spring: 1, summer: 1.5, autumn: 0.5, winter: 0 }; // [GDD §5.19]
+/** Tronçonneuse : une coupe de bois brûle ce gasoil (s'il y en a) et rapporte des stères en plus. */
+export const CHAINSAW_FUEL_L = 5; // [GDD §5.19]
+export const CHAINSAW_WOOD_BONUS = 4; // [GDD §5.19]
+/** Prévision des réserves : nombre de nuits simulées (météo prévue d'Open-Meteo). */
+export const FORECAST_DAYS = 7; // [GDD §5.19]
+/** Une prévision météo plus vieille que ce nombre de jours est ignorée (météo du jour reconduite). */
+export const FORECAST_STALE_DAYS = 2; // [GDD §5.19]
+/** Pénurie « bientôt » (alerte rouge) quand une réserve tombe à zéro dans ce nombre de nuits. */
+export const SHORTAGE_SOON_DAYS = 3; // [GDD §5.19]

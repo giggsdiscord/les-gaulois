@@ -9,6 +9,7 @@ import {
   applyAiDeltas,
   applyMarketQuotes,
   applyWorldGdp,
+  applyWeatherForecast,
   dayKey,
   applyDuelConsequences,
   applyElapsedTime,
@@ -640,6 +641,8 @@ export class GameSession {
     if (quotes) applyMarketQuotes(this.snapshot, quotes, dayKey(this.now));
     if (worldGdp) applyWorldGdp(this.snapshot, worldGdp, dayKey(this.now));
     if (weather) {
+      // Prévision des 7 prochains jours (V6.9) : lue par le tableau de bord des ressources
+      if (weather.forecast?.length) applyWeatherForecast(this.snapshot, weather.forecast, dayKey(this.now));
       v.real_weather_summary = weather.summary;
       v.real_temp_c = weather.temp_max_c;
       v.real_temp_min_c = weather.temp_min_c;

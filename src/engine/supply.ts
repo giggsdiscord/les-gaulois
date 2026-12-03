@@ -23,7 +23,7 @@ import type { CalendarSeason, EngineEffects, GameSnapshot, MapStructure, SupplyN
 type SupplyView = { structures: readonly MapStructure[]; village: VillageState };
 
 export const STORAGE_KEYS: readonly C.StorageKey[] = Object.keys(C.STORAGE_BASE) as C.StorageKey[];
-const PANTRY_KEYS: readonly C.PantryGood[] = ['cheese_kg', 'ratafia_bottles', 'plums_kg'];
+const PANTRY_KEYS: readonly C.PantryGood[] = ['cheese_kg', 'ratafia_bottles', 'plums_kg', 'honey_kg'];
 
 export function isPantryGood(key: string): key is C.PantryGood {
   return (PANTRY_KEYS as readonly string[]).includes(key);
@@ -48,7 +48,7 @@ export function storageAmount(v: VillageState, key: C.StorageKey): number {
   return isPantryGood(key) ? pantryAmount(v, key) : Number(v[key]) || 0;
 }
 
-function setStorage(v: VillageState, key: C.StorageKey, value: number): void {
+export function setStorage(v: VillageState, key: C.StorageKey, value: number): void {
   if (isPantryGood(key)) {
     const life = ensureLife(v);
     life.pantry = { ...(life.pantry ?? {}), [key]: round2(Math.max(0, value)) };
@@ -87,12 +87,19 @@ export function dairyCheese(s: SupplyView): number {
   return round2(C.CHEESE_DAIRY_KG * outputFactor(existingBuilding(s, 'cheese_dairy')));
 }
 
+/** Miel des ruches cette nuit (V6.9 ; saison × niveau des ruches). */
+export function hivesHoney(s: Pick<SupplyView, 'structures'>, season: CalendarSeason): number {
+  if (!hasBuilding(s, 'beehives')) return 0;
+  return round2((C.HONEY_PER_NIGHT[season] ?? 0) * outputFactor(existingBuilding(s, 'beehives')));
+}
+
 /** Ce que la nuit donnerait (calcul pur sur les réserves actuelles). */
-export function planSupplyNight(s: SupplyView, season: CalendarSeason): SupplyNight & { caps: Record<C.StorageKey, number>; hot: boolean } {
+export function planSupplyNight(s: SupplyView, season: CalendarSeason): SupplyNight & { honey: number; caps: Record<C.StorageKey, number>; hot: boolean } {
   const v = s.village;
   const cheese = dairyCheese(s);
   const plums = C.PLUMS_PER_NIGHT[season] ?? 0;
-  const after = (key: C.StorageKey) => storageAmount(v, key) + (key === 'cheese_kg' ? cheese : key === 'plums_kg' ? plums : 0);
+  const honey = hivesHoney(s, season);
+  const after = (key: C.StorageKey) => storageAmount(v, key) + (key === 'cheese_kg' ? cheese : key === 'plums_kg' ? plums : key === 'honey_kg' ? honey : 0);
   const hot = spoilageActive(s, season);
   const spoiled: Record<string, number> = {};
   if (hot) {
@@ -109,7 +116,7 @@ export function planSupplyNight(s: SupplyView, season: CalendarSeason): SupplyNi
     const extra = round2(after(key) - (spoiled[key] ?? 0) - caps[key]);
     if (extra > 0) overflow[key] = key === 'food_rations' || isPantryGood(key) ? extra : Math.ceil(extra);
   }
-  return { cheese, plums, spoiled, overflow, caps, hot };
+  return { cheese, plums, honey, spoiled, overflow, caps, hot };
 }
 
 function describe(rec: Record<string, number>): string {
@@ -126,13 +133,14 @@ export function processSupply(s: GameSnapshot, fx: EngineEffects, season: Calend
   const v = s.village;
   const plan = planSupplyNight(s, season);
   const before = lifeOf(v).supply_last;
-  const nothing = plan.cheese === 0 && plan.plums === 0 && Object.keys(plan.spoiled).length === 0 && Object.keys(plan.overflow).length === 0;
+  const nothing = plan.cheese === 0 && plan.plums === 0 && plan.honey === 0 && Object.keys(plan.spoiled).length === 0 && Object.keys(plan.overflow).length === 0;
   if (nothing) {
     if (before) ensureLife(v).supply_last = null;
     return;
   }
   if (plan.cheese > 0) addPantry(v, 'cheese_kg', plan.cheese);
   if (plan.plums > 0) addPantry(v, 'plums_kg', plan.plums);
+  if (plan.honey > 0) addPantry(v, 'honey_kg', plan.honey);
   for (const [key, n] of Object.entries(plan.spoiled)) setStorage(v, key as C.StorageKey, storageAmount(v, key as C.StorageKey) - n);
   for (const [key, n] of Object.entries(plan.overflow)) setStorage(v, key as C.StorageKey, storageAmount(v, key as C.StorageKey) - n);
   const spoiledNow = Object.keys(plan.spoiled).length > 0;
@@ -152,5 +160,5 @@ export function processSupply(s: GameSnapshot, fx: EngineEffects, season: Calend
       data: { overflow: plan.overflow },
     });
   }
-  ensureLife(v).supply_last = { cheese: plan.cheese, plums: plan.plums, spoiled: plan.spoiled, overflow: plan.overflow };
+  ensureLife(v).supply_last = { cheese: plan.cheese, plums: plan.plums, ...(plan.honey > 0 ? { honey: plan.honey } : {}), spoiled: plan.spoiled, overflow: plan.overflow };
 }

@@ -127,7 +127,7 @@ describe('Réserves du hameau', () => {
   it('donne le rythme quotidien et la durée des rations, comme le moteur', async () => {
     const { data, now } = await load(2);
     const lines = reserveReport(data, now);
-    expect(lines.map((l) => l.key)).toEqual(['food', 'tomatoes', 'livestock', 'wood', 'stone', 'iron', 'tools', 'medicine', 'fuel', 'cheese', 'plums', 'ratafia']);
+    expect(lines.map((l) => l.key)).toEqual(['food', 'tomatoes', 'livestock', 'wood', 'stone', 'iron', 'tools', 'medicine', 'fuel', 'cheese', 'plums', 'ratafia', 'honey']);
     const food = lines.find((l) => l.key === 'food')!;
     expect(food.perDay).toBeLessThan(0); // 7 fondateurs mangent plus que le potager d'automne ne produit
     expect(food.daysLeft).toBe(Math.floor(data.village.food_rations / -food.perDay!));

@@ -25,7 +25,10 @@ describe('Connecteurs monde réel', () => {
 
   it('convertit la réponse Open-Meteo en météo de jeu', () => {
     const w = parseOpenMeteo({ daily: { weather_code: [73], temperature_2m_max: [2.4], temperature_2m_min: [-5.1], precipitation_sum: [6.2], snowfall_sum: [4.34] } }, 'Alt Urgell');
-    expect(w).toEqual({ summary: 'Neige, 2°C / -5°C, 6.2 mm, 4.3 cm de neige (Alt Urgell)', temp_max_c: 2.4, temp_min_c: -5.1, precip_mm: 6.2, snow_cm: 4.3 });
+    expect(w).toEqual({ summary: 'Neige, 2°C / -5°C, 6.2 mm, 4.3 cm de neige (Alt Urgell)', temp_max_c: 2.4, temp_min_c: -5.1, precip_mm: 6.2, snow_cm: 4.3, forecast: [] });
+    // Prévision des jours suivants (V6.9)
+    const f = parseOpenMeteo({ daily: { time: ['2026-12-03', '2026-12-04', '2026-12-05'], weather_code: [0, 3, 61], temperature_2m_max: [8, 6, null], temperature_2m_min: [-2, -4, 1], precipitation_sum: [0, 1.5, 4], snowfall_sum: [0, 0, 0] } });
+    expect(f?.forecast).toEqual([{ day: '2026-12-03', tmin: -2, tmax: 8, precip_mm: 0, snow_cm: 0 }, { day: '2026-12-04', tmin: -4, tmax: 6, precip_mm: 1.5, snow_cm: 0 }]);
     expect(parseOpenMeteo({})).toBeNull();
     expect(weatherCodeLabel(0)).toBe('Ciel dégagé');
   });

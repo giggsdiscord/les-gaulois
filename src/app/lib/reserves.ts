@@ -267,7 +267,7 @@ export function reserveReport(data: ReserveData, now: Date): ReserveLine[] {
         : 'Rien ne la consomme toute seule : elle part dans les chantiers et l\'entretien.',
       ...(worn.length > 0 ? [`À entretenir : ${worn.map((st) => `${st.name} (${st.condition_pct} %)`).join(', ')}. Sous ${C.WEAR_DAMAGED_AT} %, une bâtisse est endommagée.`] : []),
     ],
-    uses: ['Rénover une bâtisse : 5 par séance.', `Entretenir une bâtisse : ${C.MAINTAIN_STONE} par séance.`, `Améliorer une bâtisse : ${C.UPGRADE_STEPS.map((u) => `${u.stone} (niveau ${u.level})`).join(', ')}.`, `Résident au chantier : ${C.RESIDENT_BUILD_STONE} par nuit.`, 'Empierrer la piste : 5.', 'Micro-barrage : 10 par séance.'],
+    uses: [`Vendre au marché d'Organyà : ${sale('stone')}.`, 'Rénover une bâtisse : 5 par séance.', `Entretenir une bâtisse : ${C.MAINTAIN_STONE} par séance.`, `Améliorer une bâtisse : ${C.UPGRADE_STEPS.map((u) => `${u.stone} (niveau ${u.level})`).join(', ')}.`, `Résident au chantier : ${C.RESIDENT_BUILD_STONE} par nuit.`, 'Empierrer la piste : 5.', 'Micro-barrage : 10 par séance.'],
     sources: sources(
       act('clear_rubble', 'Déblayer les gravats d\'une ruine', 'Environ 6 pierres, gratuit.'),
       act('demolish_building', 'Démolir une bâtisse', '+10 pierres (accord PLU).'),
@@ -281,7 +281,7 @@ export function reserveReport(data: ReserveData, now: Date): ReserveLine[] {
       'Rien ne le consomme tout seul : il part à la forge, dans l\'entretien des bâtisses et les gros ouvrages.',
       ...(work.iron > 0 ? [`Résidents à la forge : +${work.iron} fer par nuit (ferraille recyclée).`] : []),
     ],
-    uses: [`Forger des outils : ${C.IRON_PER_TOOL} par fournée.`, `Entretenir une bâtisse : ${C.MAINTAIN_IRON} par séance.`, `Améliorer une bâtisse : ${C.UPGRADE_STEPS.map((u) => `${u.iron} (niveau ${u.level})`).join(', ')}.`, 'Herses & équipements de garde : 5.', 'Micro-barrage : 5 par séance.'],
+    uses: [`Vendre au marché d'Organyà : ${sale('iron')}.`, `Forger des outils : ${C.IRON_PER_TOOL} par fournée.`, `Entretenir une bâtisse : ${C.MAINTAIN_IRON} par séance.`, `Améliorer une bâtisse : ${C.UPGRADE_STEPS.map((u) => `${u.iron} (niveau ${u.level})`).join(', ')}.`, 'Herses & équipements de garde : 5.', 'Micro-barrage : 5 par séance.'],
     sources: sources(act('recycle_scrap', 'Recycler la ferraille', '4 ferrailles → 2 fers (les outils cassés deviennent de la ferraille).'), buy('gedimat_quincaillerie')),
   });
 
@@ -313,7 +313,7 @@ export function reserveReport(data: ReserveData, now: Date): ReserveLine[] {
     key: 'medicine', emoji: '💊', label: 'Remèdes', amount: v.medicine_stock, display: num(v.medicine_stock),
     perDay: null, rate: `${v.medicine_stock} soin${v.medicine_stock > 1 ? 's' : ''}`, daysLeft: null, low: v.medicine_stock < 2,
     daily: ['Rien ne les consomme tout seul : ils servent aux soins.'],
-    uses: ['Soigner une maladie infectieuse : 1.', 'Cure de sevrage : 1.', 'En cas d\'épidémie, il en faut vite plusieurs.'],
+    uses: ['Soigner une maladie infectieuse : 1.', 'Cure de sevrage : 1.', 'En cas d\'épidémie, il en faut vite plusieurs.', `Vendre le surplus à la pharmacie d'Organyà : ${sale('medicine')}.`],
     sources: sources(act('brew_remedies', 'Préparer remèdes & décoctions', 'Environ +3 par séance (selon la productivité).'), buy('gedimat_pharmacie')),
   });
 
@@ -332,7 +332,7 @@ export function reserveReport(data: ReserveData, now: Date): ReserveLine[] {
           ? `Le groupe électrogène brûle ${C.ENERGY_TIERS[2]?.fuelLitresPerKwh} L par kWh : ${num(round1(energy.consumptionKwh))} kWh par jour → ${litres} L par jour, soit environ ${fuelDays} jour(s) de réserve. À sec : retour aux bougies et moral en baisse.`
           : 'Plus nécessaire : le hameau est passé au réseau électrique.',
     ],
-    uses: ['Uniquement le groupe électrogène (palier 2).'],
+    uses: ['Le groupe électrogène (palier 2).', `La tronçonneuse : chaque coupe de bois brûle ${C.CHAINSAW_FUEL_L} L pour +${C.CHAINSAW_WOOD_BONUS} stères.`, `Revendre à la coopérative agricole : ${sale('fuel')}.`],
     sources: sources(buy('andorre_gasoil')),
   });
 
@@ -379,9 +379,34 @@ export function reserveReport(data: ReserveData, now: Date): ReserveLine[] {
     uses: [`Vendre au marché d'Organyà : ${sale('ratafia')}.`],
     sources: sources(act('make_ratafia', 'Distiller du ratafia', `${C.RATAFIA_PLUMS_KG} kg de prunes + ${C.RATAFIA_COST_EUR} € → ${C.RATAFIA_BOTTLES} bouteilles.`)),
   });
+  // --- Miel (V6.9) --------------------------------------------------------------
+  const honey = pantryAmount(v, 'honey_kg');
+  lines.push({
+    key: 'honey', emoji: '🍯', label: 'Miel', amount: honey, display: `${num(round1(honey))} kg`,
+    perDay: supply.honey > 0 ? supply.honey : null,
+    rate: supply.honey > 0 ? `${signed(supply.honey)} kg / nuit` : lotsToSell(honey),
+    daysLeft: null, low: false,
+    daily: [
+      supply.honey > 0 ? `Les ruches donnent +${num(supply.honey)} kg par nuit en ${SEASON[season]}.` : 'Sans ruches (ou en hiver), pas de miel.',
+      'Le miel se garde sans fin.',
+    ],
+    uses: [`Vendre au marché d'Organyà : ${sale('honey')}.`],
+    sources: sources(act('plan_building', 'Installer des ruches', `Du miel chaque nuit du printemps à l’automne (${C.HONEY_PER_NIGHT.summer} kg l’été), une ration et de l’écologie.`)),
+  });
+  // --- Ferraille (V6.9) : indicateur caché, seulement si l'état la montre ----------
+  const scrap = (v as Partial<VillageState>).scrap_stock;
+  if (scrap !== undefined) lines.push({
+    key: 'scrap', emoji: '🔩', label: 'Ferraille', amount: scrap, display: num(scrap),
+    perDay: work.scrap_used > 0 ? -work.scrap_used : null,
+    rate: work.scrap_used > 0 ? `−${num(work.scrap_used)} / nuit (forge)` : `${Math.floor(scrap / 4)} recyclage${Math.floor(scrap / 4) > 1 ? 's' : ''}`,
+    daysLeft: null, low: false,
+    daily: ['Chaque outil cassé devient une ferraille.', ...(work.scrap_used > 0 ? [`Résidents à la forge : −${num(work.scrap_used)} ferraille par nuit, changée en fer.`] : [])],
+    uses: ['Recycler en fer : 4 ferrailles → 2 fers.'],
+    sources: sources(act('recycle_scrap', 'Recycler la ferraille', '4 ferrailles → 2 fers.'), assign('forge', 'Mettre un résident à la forge', 'Il recycle la ferraille chaque nuit, une fois les outils réparés.')),
+  });
 
   // --- Stockage & péremption (V5.6) -------------------------------------------
-  const STORE: Record<string, C.StorageKey> = { food: 'food_rations', tomatoes: 'tomatoes_stock', wood: 'wood_stock', stone: 'stone_stock', iron: 'iron_stock', cheese: 'cheese_kg', plums: 'plums_kg', ratafia: 'ratafia_bottles' };
+  const STORE: Record<string, C.StorageKey> = { food: 'food_rations', tomatoes: 'tomatoes_stock', wood: 'wood_stock', stone: 'stone_stock', iron: 'iron_stock', cheese: 'cheese_kg', plums: 'plums_kg', ratafia: 'ratafia_bottles', honey: 'honey_kg' };
   const shed = storageFactor(s);
   for (const line of lines) {
     const key = STORE[line.key];

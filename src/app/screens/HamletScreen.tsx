@@ -11,6 +11,7 @@ import { ActionSheet } from '../components/ActionSheet.tsx';
 import { AutopilotCard } from '../components/AutopilotCard.tsx';
 import { DomainSheet } from '../components/DomainCard.tsx';
 import { NeighborsCard } from '../components/NeighborsCard.tsx';
+import { ResourceBoard } from '../components/ResourceBoard.tsx';
 import { VisitorCard } from '../components/VisitorCard.tsx';
 import { ParcelSheet } from '../components/ParcelSheet.tsx';
 import { StructureSheet } from '../components/StructureSheet.tsx';
@@ -23,6 +24,7 @@ import { population } from '../lib/game.ts';
 import { ENERGY_LABEL } from '../lib/labels.ts';
 import { structurePreset } from '../lib/mapView.ts';
 import { priorityPlan } from '../lib/priorities.ts';
+import { resourceBoard } from '../lib/resourceBoard.ts';
 import { navigate } from '../lib/router.ts';
 import { useData, useNow } from '../state/GameContext.tsx';
 
@@ -38,6 +40,8 @@ export function HamletScreen() {
   const plan = useMemo(() => priorityPlan(data, now), [data, now]);
   const happenings = useMemo(() => happeningsView(data, now), [data, now]);
   const autopilot = useMemo(() => autopilotView(data), [data]);
+  const resources = useMemo(() => resourceBoard(data, now), [data, now]);
+  const urgentShortages = resources.alerts.filter((a) => a.urgent).length;
   const domains = useMemo(() => mapDomains(data, now), [data, now]);
   const priorityIds = useMemo(
     () => new Set(plan.items.slice(0, 5).map((i) => i.preset?.target_structure_id).filter((x): x is string => typeof x === 'string')),
@@ -64,6 +68,16 @@ export function HamletScreen() {
       >
         <VisitorCard full />
         <NeighborsCard full />
+      </Fold>
+
+      <Fold
+        id="hameau-resources"
+        emoji="📦"
+        title="Ressources & prévisions"
+        summary={resources.summary}
+        badge={resources.alerts.length > 0 ? <Badge tone={urgentShortages > 0 ? 'ember' : 'gold'}>{resources.alerts.length}</Badge> : undefined}
+      >
+        <ResourceBoard board={resources} />
       </Fold>
 
       <Fold id="hameau-auto" emoji="⚙️" title="Gestion automatique" summary={autopilot.summary}>

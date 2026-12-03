@@ -30,8 +30,8 @@ export interface ReserveGroup {
 
 /** Réserves du rapport détaillé rangées dans chaque groupe (chaque clé dans un seul groupe). */
 export const GROUP_KEYS: Record<ReserveGroupId, readonly string[]> = {
-  vivres: ['food', 'tomatoes', 'livestock', 'cheese', 'plums', 'ratafia', 'medicine'],
-  materiaux: ['wood', 'stone', 'iron', 'tools'],
+  vivres: ['food', 'tomatoes', 'livestock', 'cheese', 'plums', 'ratafia', 'honey', 'medicine'],
+  materiaux: ['wood', 'stone', 'iron', 'scrap', 'tools'],
   electricite: ['power', 'fuel'],
   argent: ['treasury', 'fund', 'purse', 'debt'],
 };

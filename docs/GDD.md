@@ -1,5 +1,5 @@
 ---
-version: 6.8
+version: 6.9
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -556,6 +556,29 @@ Demandé par l'utilisateur le 03/12/2026 : « des sociétés qui viennent s'inst
 **À l’écran.** Économie → **PIB & rang mondial** (pli en tête) : PIB annuel et par habitant, variation sur 7 jours et courbe, prochain pays à dépasser (barre de progression, écart par habitant et en PIB), d’où vient le PIB, classement autour du hameau (ou complet), horizon en PIB total, source des chiffres, puis les paliers de l’Acte IV avec leurs conditions cochées.
 
 > **Précisions V6.8 — PIB & Acte IV (deuxième série, demandée par l'utilisateur le 03/12/2026).** Moteur `src/engine/gdp.ts` (`gdpParts`, `gdpReport`, `countryRows`, `sanitizeWorldGdp` / `applyWorldGdp` / `simulateDemoGdp`, `sovereignChecks` / `sovereignTier`, `processGdp` après `processCompanies`), `sovereignAct` dans `life.ts` (acte effectif lu par les plafonds `businessMaxLevel` / `maxPlots`). Constantes `WORLD_COUNTRIES`, `USD_TO_EUR`, `GDP_*`, `HOURS_PER_YEAR`, `SOVEREIGN_TIERS` ; `BUSINESS_MAX_LEVEL` et `DOMAIN_MAX_PLOTS` reçoivent une 4ᵉ valeur. État dans `village_state.life` : `world_gdp` (code ISO → `{ gdp_usd, pcap_usd, year, updated_day, demo? }`), `gdp_history` (`{ day, gdp, pc }`), `gdp_passed` / `gdp_passed_total`, `sovereign` (`{ since, tier }`). **Pas de migration** : la colonne `act_number` porte une contrainte `CHECK (act_number BETWEEN 1 AND 3)` que l’on ne modifie pas ; l’Acte IV vit donc dans `life.sovereign` (le hameau reste à `act_number = 3`). Relevé de nuit : `core/world.ts` (`worldBankUrl`, `parseWorldBank`, `mergeWorldGdp`) + `runtime/world.ts` (`fetchWorldGdp`, indicateurs `NY.GDP.MKTP.CD` et `NY.GDP.PCAP.CD`, `mrnev=1`) → `GameSession.applyWorld(météo, titres, cours, pib)`. Événements `gdp_overtake` (titre `PIB : …`), `sovereign_act` / `sovereign_tier` (titre `Acte IV…`), tous trois dans la frise.
+
+### 5.19 Tableau de bord des ressources & utilité de chaque ressource
+
+**Le tableau de bord.** Onglet Hameau → **Ressources & prévisions** : pour chaque ressource (rations, bois, gasoil, tomates, pierre, fer, outils, remèdes, fromage, prunes, ratafia, miel — la ferraille seulement pour qui la voit, c’est un indicateur caché), la réserve, ce qui entre et sort **cette nuit**, le **solde du jour et des 7 prochaines nuits**, et une petite **courbe des 7 nuits**. Un appui ouvre la fiche : chaque entrée et chaque sortie de la nuit (potager, cheptel, résidents, chauffage, four, fromagerie, ruches, péremption, surplus perdu, installations, commandes, groupe électrogène, usure des outils), la courbe datée, à quoi sert la ressource, ses **débouchés** (prix du jour au marché) et comment s’en procurer.
+
+**La prévision des pénuries.** Le moteur rejoue les 7 prochaines nuits sur une copie du hameau, avec les mêmes règles que la vraie nuit et la **météo prévue** (Open-Meteo, relevée la nuit avec la météo du jour ; en démo, une prévision simulée) : une semaine de gel brûle plus de bois, la pluie arrose le potager. Les chantiers des résidents (pierre), les commandes à livrer et l’achat automatique de bois sont compris. Le tableau annonce la première pénurie de chaque ressource : **« Plus de bois dans 4 jours »**, en rouge à 3 nuits ou moins. Sans prévision fraîche, la météo du jour est reconduite (c’est écrit).
+
+**Aucune ressource ne dort.** Chaque ressource a des usages, des consommations et des débouchés :
+
+| Ressource | Consommations et usages | Débouché nouveau (V6.9) |
+|---|---|---|
+| 🪨 Pierre | entretien, rénovation, amélioration, piste, barrage, résidents au chantier | **vente au marché** (6 €, lots de 5) |
+| ⛓️ Fer | outils, entretien, amélioration, herses | **vente au marché** (9 €, lots de 2) |
+| 💊 Remèdes | soins, cures, épidémies | **vente à la pharmacie d’Organyà** (15 €) |
+| ⛽ Gasoil | groupe électrogène (palier 2) ; **la tronçonneuse** : chaque coupe brûle 5 L pour **+4 stères** | **revente à la coopérative** (0,90 €/L, lots de 20) |
+| 🍯 Miel | — | **nouveau produit** des ruches (1 / 1,5 / 0,5 kg par nuit au printemps / été / automne), vendu 12 €/kg |
+| 🔩 Ferraille | recyclage en fer (à la main ou par la forge des résidents) | aucune vente : le stock reste discret |
+
+« Tout vendre » garde de quoi entretenir, forger, soigner et tronçonner (15 pierres, 8 fers, 3 remèdes, 40 L).
+
+**Le marché entre dans le PIB.** La recette du marché de la semaine est comptée ; le PIB (§5.18) prend la meilleure des deux dernières semaines × 52 (composante « Ventes au marché »).
+
+> **Précisions V6.9 — Tableau de bord & utilité des ressources (demandé par l'utilisateur le 03/12/2026).** Moteur `src/engine/resources.ts` : `RESOURCES` (13 ressources), `resourceNight` (flux d'une nuit, ordre de `closeDay`), `forecastResources` (7 nuits sur copie : séries, totaux, `shortageNight` = première nuit dont le besoin n'est pas couvert ; outils : moins d'un outil par travailleur), `sanitizeForecast` / `applyWeatherForecast` / `simulateDemoForecast` / `forecastWeather` (ce soir = météo du jour ; prévision ignorée au-delà de `FORECAST_STALE_DAYS` = 2 jours). Rien n'est écrit la nuit pour la prévision. État dans `village_state.life` : `weather_forecast` (`{ updated_day, days[{ day, tmin, tmax, precip_mm, snow_cm }], demo? }`), `market_week_eur` / `market_last_week_eur` (roulement par `resetSeasonLife`), `pantry.honey_kg`, `supply_last.honey`. Constantes `HONEY_PER_NIGHT`, `CHAINSAW_FUEL_L` = 5, `CHAINSAW_WOOD_BONUS` = 4, `FORECAST_DAYS` = 7, `FORECAST_STALE_DAYS`, `SHORTAGE_SOON_DAYS` = 3 ; `MARKET_ITEMS` + miel, pierre, fer, remèdes, gasoil ; `MARKET_SELL_ALL_KEEP` étendu ; `STORAGE_BASE.honey_kg` = 30. Fonctions : `openMeteoUrl` demande 8 jours, `parseOpenMeteo` renvoie `forecast`, `GameSession.applyWorld` la pose. **Aucune migration.** La ferraille (`scrap_stock`) étant un indicateur caché, elle n'a pas de débouché au marché et n'apparaît que si l'état la montre.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

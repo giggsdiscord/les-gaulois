@@ -1,5 +1,11 @@
 # Historique des versions du GDD
 
+### V6.9 — 03/12/2026 — Tableau de bord & utilité des ressources
+- **Tableau de bord des ressources** (§5.19, onglet Hameau → « Ressources & prévisions ») : pour chaque ressource, réserve, entrées et sorties de la nuit, solde du jour et des 7 prochaines nuits, petite courbe ; fiche détaillée (chaque flux, courbe datée, usages, débouchés, comment s’en procurer).
+- **Prévision des pénuries** sur 7 nuits avec la **météo prévue** (Open-Meteo, relevée chaque nuit ; simulée en démo) : chauffage, potager, chantiers des résidents, commandes, achat automatique de bois compris. Alertes « Plus de bois dans 4 jours », en rouge à 3 nuits.
+- **Aucune ressource ne dort** : pierre, fer, remèdes et gasoil se vendent au marché d’Organyà ; **miel** des ruches (nouveau produit) ; **tronçonneuse** (une coupe brûle 5 L de gasoil pour +4 stères) ; « Tout vendre » garde une réserve de chaque. La ferraille, indicateur caché, reste au recyclage.
+- Les **ventes au marché entrent dans le PIB** (meilleure des deux dernières semaines × 52). Aucune migration (`village_state.life.weather_forecast`, `market_week_eur`…) ; nouveaux tests `resources` (moteur) et `resourceBoard` (interface).
+
 ### V6.8 — 03/12/2026 — PIB du hameau & Acte IV « Puissance souveraine »
 - **PIB annualisé du hameau** (§5.18) : grandes sociétés + entreprises des joueurs + installations et commandes + loyers des maisons privées ; **PIB par habitant**, courbe sur 60 nuits, variation sur 7 jours.
 - **Classement face à 20 vrais pays** (Tuvalu, Nauru, Saint-Marin, Andorre, Liechtenstein, Monaco, Luxembourg… jusqu’aux États-Unis) avec les **chiffres réels de la Banque mondiale relevés chaque nuit** (API gratuite sans clé, repli sur la dernière valeur connue ; Vatican en estimation ; chiffres simulés en démo).

@@ -17,6 +17,8 @@ import {
   portfolioUnlocked,
   sanitizeTaps,
   simulateDemoGdp,
+  simulateDemoForecast,
+  applyWeatherForecast,
   simulateDemoQuotes,
   weekdayOfKey,
   type Player,
@@ -282,6 +284,8 @@ export class DemoApi implements GameApi {
     // PIB des vrais pays (V6.8) : chiffres de repli légèrement variés (signalés « démo »), posés une fois par jour
     const today = dayKey(now);
     if (session.snapshot.village.life?.world_gdp?.TUV?.updated_day !== today) session.applyWorld(null, [], null, simulateDemoGdp(today));
+    // Prévision météo des 7 prochains jours (V6.9) : simulée en démo, posée une fois par jour
+    if (session.snapshot.village.life?.weather_forecast?.updated_day !== today) applyWeatherForecast(session.snapshot, simulateDemoForecast(session.snapshot.village, today), today, true);
     const result = await operation(session);
     if (!((skipIfTrivial || !result.ok) && session.isTrivial())) this.commit(session, now);
     const playerId = this.token ? this.store.sessions[this.token] ?? null : null;

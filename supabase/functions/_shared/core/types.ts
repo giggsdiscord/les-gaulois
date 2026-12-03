@@ -170,4 +170,6 @@ export interface WeatherSnapshot {
   temp_min_c: number;
   precip_mm: number;
   snow_cm: number;
+  /** Prévision des jours suivants (V6.9), le jour même compris. */
+  forecast?: { day: string; tmin: number; tmax: number; precip_mm: number; snow_cm: number }[];
 }

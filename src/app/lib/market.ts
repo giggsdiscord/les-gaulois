@@ -34,6 +34,8 @@ export function marketBoard(v: PublicVillage, now: Date): MarketBoard {
   for (const item of C.MARKET_ITEMS) {
     const q = marketQuote(v, item.id, 1, now);
     if (!q) continue;
+    // Réserve absente de l'état public (indicateur caché) : pas de ligne
+    if (!['cheese_kg', 'ratafia_bottles', 'honey_kg'].includes(item.stock) && (v as Record<string, unknown>)[item.stock] === undefined) continue;
     saturday = q.saturday;
     const stock = marketStock(v, item.stock);
     const blocked = stock < item.lot ? `Il faut ${item.lot} ${unitLabel(item.unit, item.lot)} en réserve.` : q.remaining < item.lot ? 'Marché saturé cette semaine.' : null;
@@ -46,5 +48,5 @@ export function marketBoard(v: PublicVillage, now: Date): MarketBoard {
 
 /** Unité accordée (« 2 bouteilles », « 10 kg »). */
 export function unitLabel(unit: string, n: number): string {
-  return n > 1 && unit !== 'kg' ? `${unit}s` : unit;
+  return n > 1 && unit !== 'kg' && unit !== 'L' ? `${unit}s` : unit;
 }

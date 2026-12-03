@@ -329,7 +329,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // ======================= Vie du village (V4.8) =======================
   {
-    code: 'market_sale', label: 'Vendre au marché d\'Organyà', description: 'Tomates, bois, conserves, fromage ou ratafia vendus pour la caisse commune ; le samedi, jour de marché, +30 %. Le marché sature au fil de la semaine.', anyone: true, apCost: 1, target: 'market',
+    code: 'market_sale', label: 'Vendre au marché d\'Organyà', description: 'Tomates, bois, conserves, fromage, ratafia, miel, pierre, fer, remèdes ou gasoil vendus pour la caisse commune ; le samedi, jour de marché, +30 %. Le marché sature au fil de la semaine.', anyone: true, apCost: 1, target: 'market',
     run: (ctx) => {
       const q = marketQuote(ctx.v, ctx.req.catalog_item_id, num(ctx.req.quantity, 1), ctx.now);
       ensure(q, 'Produit inconnu au marché.');
@@ -346,16 +346,19 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'cut_wood', label: 'Couper du bois', description: 'Bois de chauffage et de chantier dans la forêt communale (environ 8 stères). Au-delà de 10 coupes par semaine, la forêt souffre et les agents rurals s\'en mêlent.', anyone: true, apCost: 1, physical: true, ecoSensitive: false, pole: 'smith_diplo', target: 'none',
+    code: 'cut_wood', label: 'Couper du bois', description: `Bois de chauffage et de chantier dans la forêt communale (environ 8 stères ; avec du gasoil, la tronçonneuse en brûle ${C.CHAINSAW_FUEL_L} L pour +${C.CHAINSAW_WOOD_BONUS} stères). Au-delà de 10 coupes par semaine, la forêt souffre et les agents rurals s'en mêlent.`, anyone: true, apCost: 1, physical: true, ecoSensitive: false, pole: 'smith_diplo', target: 'none',
     run: (ctx) => {
       const ban = forestBan(ctx.v);
       ensure(!ban, `Ely a interdit les coupes jusqu'à lundi : « ${ban?.reason ?? ''} ».`);
       const life = ensureLife(ctx.v);
       const cuts = round2((life.wood_cuts ?? 0) + 1);
       life.wood_cuts = cuts;
-      const wood = Math.max(1, Math.round(C.WOOD_CUT_BASE * factor(ctx))) + (hasBuilding(ctx.s, 'sawmill') ? C.SAWMILL_WOOD_BONUS : 0);
+      // Tronçonneuse (V6.9) : le gasoil qui dort sert à couper plus
+      const chainsaw = ctx.v.fuel_stock_l >= C.CHAINSAW_FUEL_L;
+      if (chainsaw) ctx.v.fuel_stock_l = money(ctx.v.fuel_stock_l - C.CHAINSAW_FUEL_L);
+      const wood = Math.max(1, Math.round(C.WOOD_CUT_BASE * factor(ctx))) + (hasBuilding(ctx.s, 'sawmill') ? C.SAWMILL_WOOD_BONUS : 0) + (chainsaw ? C.CHAINSAW_WOOD_BONUS : 0);
       ctx.v.wood_stock = stock(ctx.v.wood_stock + wood);
-      let note = '';
+      let note = chainsaw ? ` Tronçonneuse : −${C.CHAINSAW_FUEL_L} L de gasoil.` : '';
       if (cuts > C.WOOD_CUT_SUSTAINABLE) {
         ctx.v.ecology_index_pct = gauge(ctx.v.ecology_index_pct - C.WOOD_OVERCUT_ECOLOGY);
         note = ` La forêt s'éclaircit à vue d'œil (${String(cuts).replace('.', ',')} coupes cette semaine).`;
@@ -672,7 +675,7 @@ export const ACTIONS: readonly ActionDef[] = [
       ctx.v.spanish_fluency_pct = gauge(ctx.v.spanish_fluency_pct + 0.5);
       ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct - 1);
       adjustNeighbor(ctx.v, 'organya', C.NEIGHBOR_MARKET_SALE_GAIN);
-      return `Tout vendu : ${quotes.map((q) => `${q.units} ${q.units > 1 && q.item.unit !== 'kg' ? `${q.item.unit}s` : q.item.unit} de ${q.item.label.toLowerCase()}`).join(', ')} — +${fr2(total)} € pour la caisse${quotes[0]!.saturday ? ' (jour de marché, +30 %)' : ''}.`;
+      return `Tout vendu : ${quotes.map((q) => `${q.units} ${q.units > 1 && q.item.unit !== 'kg' && q.item.unit !== 'L' ? `${q.item.unit}s` : q.item.unit} de ${q.item.label.toLowerCase()}`).join(', ')} — +${fr2(total)} € pour la caisse${quotes[0]!.saturday ? ' (jour de marché, +30 %)' : ''}.`;
     },
   },
   {

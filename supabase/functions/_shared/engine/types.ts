@@ -155,6 +155,11 @@ export interface VillageState {
 export interface VillageLife {
   /** Ventes au marché pendant la saison (semaine) en cours, en unités, par produit. */
   market_sold?: Record<string, number>;
+  /** Recette du marché de la semaine en cours et de la semaine écoulée, en € (V6.9, reprise par le PIB). */
+  market_week_eur?: number;
+  market_last_week_eur?: number;
+  /** Prévision météo des prochains jours (V6.9, Open-Meteo ; démo : simulée). */
+  weather_forecast?: WeatherForecast | null;
   /** Coupes de bois pendant la saison en cours. */
   wood_cuts?: number;
   /** Nuits de froid d'affilée sans assez de bois pour chauffer. */
@@ -194,7 +199,7 @@ export interface VillageLife {
   /** Usure fractionnaire en attente par ouvrage (V5.5 : `condition_pct` est entier). */
   wear_acc?: Record<string, number>;
   /** Produits des filières (V5.6) : fromage, ratafia, prunes. */
-  pantry?: Partial<Record<'cheese_kg' | 'ratafia_bottles' | 'plums_kg', number>>;
+  pantry?: Partial<Record<'cheese_kg' | 'ratafia_bottles' | 'plums_kg' | 'honey_kg', number>>;
   /** Bilan de la nuit dernière : filières, péremption, surplus perdu (V5.6). */
   supply_last?: SupplyNight | null;
   /** Dernière petite histoire des résidents (V5.7), reprise par la Gazette. */
@@ -619,9 +624,28 @@ export interface ResidentStory {
 }
 
 /** Bilan nocturne des filières et des réserves (V5.6). */
+/** Un jour de prévision météo (V6.9). */
+export interface ForecastDay {
+  /** Jour local AAAA-MM-JJ. */
+  day: string;
+  tmin: number;
+  tmax: number;
+  precip_mm: number;
+  snow_cm: number;
+}
+export interface WeatherForecast {
+  /** Jour du relevé. */
+  updated_day: string;
+  days: ForecastDay[];
+  /** Prévision simulée (mode démo). */
+  demo?: boolean;
+}
+
 export interface SupplyNight {
   cheese: number;
   plums: number;
+  /** Miel des ruches (V6.9 ; absent des bilans plus anciens). */
+  honey?: number;
   /** Vivres gâtés par la chaleur (réserve → quantité). */
   spoiled: Record<string, number>;
   /** Surplus perdu faute de place (réserve → quantité). */

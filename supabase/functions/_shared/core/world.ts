@@ -21,7 +21,7 @@ export function openMeteoUrl(latitude: number, longitude: number): string {
     longitude: String(longitude),
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum',
     timezone: 'Europe/Madrid',
-    forecast_days: '1',
+    forecast_days: '8', // V6.9 : prévision des réserves sur 7 nuits
   });
   return `https://api.open-meteo.com/v1/forecast?${params.toString()}`;
 }
@@ -39,6 +39,25 @@ export function weatherCodeLabel(code: number): string {
   if (code === 85 || code === 86) return 'Averses de neige';
   if (code >= 95) return 'Orages';
   return 'Temps variable';
+}
+
+/** Prévision jour par jour (V6.9) : lignes incomplètes ignorées ; le moteur la nettoie encore. */
+export function parseForecastDays(daily: Record<string, unknown>): NonNullable<WeatherSnapshot['forecast']> {
+  const days = Array.isArray(daily.time) ? daily.time : [];
+  const at = (key: string, i: number) => {
+    const raw = (Array.isArray(daily[key]) ? daily[key] : [])[i];
+    return raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+  };
+  const out: NonNullable<WeatherSnapshot['forecast']> = [];
+  days.forEach((day, i) => {
+    const tmin = at('temperature_2m_min', i);
+    const tmax = at('temperature_2m_max', i);
+    if (typeof day !== 'string' || !Number.isFinite(tmin) || !Number.isFinite(tmax)) return;
+    const precip = at('precipitation_sum', i);
+    const snow = at('snowfall_sum', i);
+    out.push({ day, tmin, tmax, precip_mm: Number.isFinite(precip) ? Math.max(0, precip) : 0, snow_cm: Number.isFinite(snow) ? Math.max(0, snow) : 0 });
+  });
+  return out;
 }
 
 function firstNumber(value: unknown, fallback: number): number {
@@ -65,6 +84,7 @@ export function parseOpenMeteo(json: unknown, label: string = DEFAULT_LOCATION.l
     temp_min_c: round1(tmin),
     precip_mm: round1(precip),
     snow_cm: round1(snow),
+    forecast: parseForecastDays(daily),
   };
 }
 

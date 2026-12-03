@@ -33,29 +33,37 @@ function ReserveSheet({ line, onClose, onAct }: { line: ReserveLine; onClose: ()
             ))}
           </ul>
         </div>
-        <div>
-          <h3 className="font-semibold">Comment s'en procurer</h3>
-          <ul className="mt-1 space-y-2">
-            {line.sources.map((src) => (
-              <li key={src.label} className="rounded-xl bg-parchment-100 px-3 py-2">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-semibold leading-snug">{src.label}</p>
-                    <p className="text-ink-soft">{src.detail}</p>
-                    <p className="text-xs text-ink-soft">{src.mine ? 'Vous pouvez le faire' : `Qui : ${src.who}`}</p>
-                  </div>
-                  {src.actionCode && src.mine && (
-                    <Button size="sm" className="shrink-0" onClick={() => onAct(src)}>
-                      {src.actionCode === 'buy_supplies' ? 'Commander' : 'Faire'}
-                    </Button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ReserveSources sources={line.sources} onAct={onAct} />
       </div>
     </Sheet>
+  );
+}
+
+/** « Comment s'en procurer » : chaque source, avec un bouton quand le joueur peut le faire (réutilisé par le tableau de bord, V6.9). */
+export function ReserveSources({ sources, onAct }: { sources: ReserveSource[]; onAct: (source: ReserveSource) => void }) {
+  if (sources.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-semibold">Comment s'en procurer</h3>
+      <ul className="mt-1 space-y-2">
+        {sources.map((src) => (
+          <li key={src.label} className="rounded-xl bg-parchment-100 px-3 py-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-semibold leading-snug">{src.label}</p>
+                <p className="text-ink-soft">{src.detail}</p>
+                <p className="text-xs text-ink-soft">{src.mine ? 'Vous pouvez le faire' : `Qui : ${src.who}`}</p>
+              </div>
+              {src.actionCode && src.mine && (
+                <Button size="sm" className="shrink-0" onClick={() => onAct(src)}>
+                  {src.actionCode === 'buy_supplies' ? 'Commander' : 'Faire'}
+                </Button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

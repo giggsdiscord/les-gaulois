@@ -4,7 +4,8 @@
  *
  * - **PIB annualisé** (€/an) = chiffre d'affaires des grandes sociétés installées + recette horaire des
  *   entreprises des joueurs × 8 760 h + installations et commandes de la nuit dernière × 365 + loyers et
- *   taxe de séjour des maisons privées (semaine moyenne) × 365. **PIB par habitant** = PIB ÷ population.
+ *   taxe de séjour des maisons privées (semaine moyenne) × 365 + ventes au marché (meilleure des deux
+ *   dernières semaines, V6.9) × 52. **PIB par habitant** = PIB ÷ population.
  * - **Pays réels** : chiffres de la Banque mondiale (dollars courants, convertis en euros), relevés la
  *   nuit par la fonction `daily-world-sync` et posés par `applyWorldGdp` (le moteur ne lit jamais le
  *   réseau) ; repli sur la dernière valeur connue, puis sur `WORLD_COUNTRIES`. Démo : `simulateDemoGdp`.
@@ -26,7 +27,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -68,6 +69,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   businesses: { label: 'Entreprises des joueurs', icon: '🏪' },
   installs: { label: 'Installations & commandes', icon: '⚙️' },
   rents: { label: 'Loyers & tourisme', icon: '🏡' },
+  market: { label: 'Ventes au marché', icon: '🧺' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -118,7 +120,10 @@ export function gdpParts(s: View): GdpPart[] {
     }
   }
   const installs = Math.max(0, Number(lifeOf(v).income_last?.eur) || 0) * 365;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents };
+  // Débouchés des ressources (V6.9) : la meilleure des deux dernières semaines de marché, × 52
+  const life = lifeOf(v);
+  const market = Math.max(0, Number(life.market_last_week_eur) || 0, Number(life.market_week_eur) || 0) * 52;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 

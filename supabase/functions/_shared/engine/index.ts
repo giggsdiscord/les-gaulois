@@ -41,6 +41,7 @@ export * from './business.ts';
 export * from './companies.ts';
 export * from './funds.ts';
 export * from './gdp.ts';
+export * from './resources.ts';
 export * from './collective.ts';
 export * from './goals.ts';
 export * from './skills.ts';

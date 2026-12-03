@@ -56,7 +56,10 @@ export interface MarketQuote {
   available: number;
 }
 
-type MarketVillage = Pick<VillageState, 'life' | 'spanish_fluency_pct' | 'tomatoes_stock' | 'wood_stock' | 'food_rations'>;
+type MarketVillage = Pick<VillageState, 'life' | 'spanish_fluency_pct' | 'tomatoes_stock' | 'wood_stock' | 'food_rations'> &
+  Partial<Pick<VillageState, 'stone_stock' | 'iron_stock' | 'medicine_stock' | 'fuel_stock_l'>>;
+/** Produits du marché rangés dans `life.pantry` (V5.6, miel V6.9). */
+const MARKET_PANTRY: readonly string[] = ['cheese_kg', 'ratafia_bottles', 'honey_kg'];
 
 /** Prix d'une vente : base × jour de marché × saturation de la semaine × maîtrise de l'espagnol. */
 export function marketQuote(v: MarketVillage, itemId: string | null | undefined, lots: number, now: Date): MarketQuote | null {
@@ -85,8 +88,8 @@ export function marketQuote(v: MarketVillage, itemId: string | null | undefined,
 
 /** Quantité disponible d'une réserve vendable (colonne du village ou produit des filières dans `life.pantry`, V5.6). */
 export function marketStock(v: MarketVillage, key: C.MarketItem['stock']): number {
-  if (key === 'cheese_kg' || key === 'ratafia_bottles') return Number(lifeOf(v).pantry?.[key] ?? 0) || 0;
-  return v[key];
+  if (MARKET_PANTRY.includes(key)) return Number(lifeOf(v).pantry?.[key as 'cheese_kg'] ?? 0) || 0;
+  return Number(v[key as keyof MarketVillage] ?? 0) || 0;
 }
 
 /**
@@ -111,10 +114,12 @@ export function planMarketSellAll(v: MarketVillage, now: Date, keepRations: numb
 export function applyMarketSale(v: VillageState, q: MarketQuote): void {
   const life = ensureLife(v);
   const key = q.item.stock;
-  if (key === 'cheese_kg' || key === 'ratafia_bottles') life.pantry = { ...(life.pantry ?? {}), [key]: money(Math.max(0, (life.pantry?.[key] ?? 0) - q.units)) };
-  else if (key === 'food_rations') v.food_rations = money(v.food_rations - q.units);
+  if (key === 'cheese_kg' || key === 'ratafia_bottles' || key === 'honey_kg') life.pantry = { ...(life.pantry ?? {}), [key]: money(Math.max(0, (life.pantry?.[key] ?? 0) - q.units)) };
+  else if (key === 'food_rations' || key === 'fuel_stock_l') v[key] = money(Math.max(0, v[key] - q.units));
   else v[key] = stock(v[key] - q.units);
   life.market_sold = { ...(life.market_sold ?? {}), [q.item.id]: q.sold + q.units };
+  // Recette de la semaine, reprise par le PIB (V6.9)
+  life.market_week_eur = money((life.market_week_eur ?? 0) + q.total);
 }
 
 // ---------------------------------------------------------------------------
@@ -189,6 +194,9 @@ export function processHeating(s: GameSnapshot, fx: EngineEffects): void {
 export function resetSeasonLife(v: VillageState): void {
   const life = ensureLife(v);
   life.market_sold = {};
+  // Recette du marché de la semaine écoulée, gardée pour le PIB (V6.9)
+  life.market_last_week_eur = money(life.market_week_eur ?? 0);
+  life.market_week_eur = 0;
   life.wood_cuts = 0;
   // Interdiction des coupes par Ely : valable jusqu'au lundi (V4.9)
   if (life.forest_ban) life.forest_ban = null;
