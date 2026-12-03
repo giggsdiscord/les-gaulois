@@ -9,15 +9,16 @@ import * as C from './constants.ts';
 import { emptyEffects, pushEvent, pushLedger, pushTrigger } from './effects.ts';
 import { massMoraleGain, poleFactor, smugglingRiskPct } from './formulas.ts';
 import { applyInjury, healInjury, injuryRiskPct, isDetained } from './health.ts';
-import { applyMarketSale, ensureLife, marketQuote } from './life.ts';
+import { applyMarketSale, ensureLife, marketQuote, planMarketSellAll } from './life.ts';
 import { advanceStructure, BUILDING_KINDS, findWorkPost, forestBan, residentSkill } from './work.ts';
 import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.ts';
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
-import { findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
+import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
-import { buildHouse, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, plantBlocker, plantCrops, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
+import { buildHouse, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, plantBlocker, plantCrops, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
+import { businessRate, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
 import { recordWeekAction } from './chronicle.ts';
 import { contributeToCollective, currentCollective, findCollectiveProject } from './collective.ts';
 import { buildingTypeOf, findBuildingType, findParcel, hasBuilding, planBlocker, planBuilding } from './buildings.ts';
@@ -57,6 +58,9 @@ function ensure(condition: unknown, message: string): asserts condition {
 }
 
 /** Traduit l'erreur d'une règle (Error) en refus d'action. */
+/** Montant à deux décimales, virgule française (V6.6). */
+const fr2 = (n: number) => n.toFixed(2).replace('.', ',');
+
 function asAction<T>(fn: () => T): T {
   try {
     return fn();
@@ -479,11 +483,12 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'sign_order', label: 'Signer une commande régulière', description: `Un client prend chaque nuit une quantité fixe (rations, bois, fromage, tomates, ratafia), mieux payée qu’au marché, jusqu’au lundi. ${C.ORDER_MAX_ACTIVE} commandes à la fois ; ${C.ORDER_MAX_MISSED} livraisons manquées et le client rompt (relation en baisse).`, anyone: true, apCost: 1, delegable: false, target: 'none',
+    code: 'sign_order', label: 'Signer une commande régulière', description: `Un client prend chaque nuit une quantité fixe (rations, bois, fromage, tomates, ratafia), mieux payée qu’au marché ; la commande se renouvelle seule chaque lundi tant qu’elle n’est pas rompue. ${C.ORDER_MAX_ACTIVE} commandes à la fois ; ${C.ORDER_MAX_MISSED} livraisons manquées et le client rompt (relation en baisse).`, anyone: true, apCost: 1, delegable: false, target: 'none',
     precheck: (s, req) => orderBlocker(s.village, req.params?.order),
     run: (ctx) => {
-      const def = asAction(() => signOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order, dayKeyOf(ctx.now)));
-      return `${def.icon} Commande signée : ${def.per_night} ${unitText(def, def.per_night)} par nuit pour ${def.client}, ${def.unit_eur} € l’unité, jusqu’à lundi.`;
+      const renew = ctx.req.params?.renew !== false;
+      const def = asAction(() => signOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order, dayKeyOf(ctx.now), renew));
+      return `${def.icon} Commande signée : ${def.per_night} ${unitText(def, def.per_night)} par nuit pour ${def.client}, ${def.unit_eur} € l’unité, ${renew ? 'renouvelée seule chaque lundi' : 'jusqu’à lundi'}.`;
     },
   },
   {
@@ -515,10 +520,11 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'sell_produce', label: 'Vendre ma récolte', description: `Vendre le contenu de votre grenier (ou une culture) au prix fixe des particuliers ; ${C.DOMAIN_SALE_TAX_PCT} % de taxe communale vont à la caisse.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    code: 'sell_produce', label: 'Vendre ma récolte', description: `Vendre le contenu de votre grenier (ou une culture) au cours du jour (±15 % autour du prix des particuliers, +30 % le samedi) ; ${C.DOMAIN_SALE_TAX_PCT} % de taxe communale vont à la caisse.`, anyone: true, apCost: 0, delegable: false, target: 'none',
     run: (ctx) => {
-      const q = asAction(() => sellProduce(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop));
-      return `+${q.net.toFixed(2)} € sur votre compte (${q.units} unités ; ${q.tax.toFixed(2)} € de taxe à la caisse).`;
+      const factor = produceDayFactor(dayKeyOf(ctx.now));
+      const q = asAction(() => sellProduce(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop, factor));
+      return `+${q.net.toFixed(2)} € sur votre compte (${q.units} unités au cours du jour ×${factor.toFixed(2).replace('.', ',')} ; ${q.tax.toFixed(2)} € de taxe à la caisse).`;
     },
   },
   {
@@ -550,6 +556,91 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const h = asAction(() => buildHouse(ctx.s, ctx.fx, ctx.actor));
       return `${h.icon} ${h.name} : ${h.cost_eur} € ; grenier ${h.storage} unités${h.rooms ? `, ${h.rooms} chambre${h.rooms > 1 ? 's' : ''} louée${h.rooms > 1 ? 's' : ''} chaque nuit (${h.room_eur} € la nuit)` : ''}.${physicalRisk(ctx)}`;
+    },
+  },
+  // Argent facile & automatisation (V6.6) [GDD §5.16] : entreprises privées, coffre, intendant — sans énergie
+  {
+    code: 'open_business', label: 'Ouvrir une entreprise', description: `Boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l’Andorre, et à l’Acte III les revenus des vrais micro-États (pièces de collection, musée, nom de domaine, banque, casino). Payée sur votre épargne ; elle remplit seule votre coffre chaque heure (${C.BUSINESS_TAX_PCT} % de taxe communale à la relève).`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => openBusinessBlocker(s, req.actor_id, req.params?.business),
+    run: (ctx) => {
+      const def = asAction(() => openBusiness(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.business, ctx.now));
+      return `${def.icon} ${def.label} ouverte (${def.cost_eur} €) : ${fr2(businessRate(def, 1))} € par heure dans votre coffre.`;
+    },
+  },
+  {
+    code: 'upgrade_business', label: 'Améliorer une entreprise', description: `Chaque niveau coûte ×${C.BUSINESS_LEVEL_COST_GROWTH} de plus et ajoute une part de recette ; aux niveaux ${C.BUSINESS_MILESTONES.join(', ')}, la recette double.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => upgradeBusinessBlocker(s, req.actor_id, req.params?.business),
+    run: (ctx) => {
+      const r = asAction(() => upgradeBusiness(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.business, ctx.now));
+      return `${r.def.icon} ${r.def.label} niveau ${r.level} (${r.cost} €) : ${fr2(businessRate(r.def, r.level))} € par heure${r.milestone ? ` — palier atteint, recettes ×${C.BUSINESS_MILESTONE_FACTOR} !` : ''}.`;
+    },
+  },
+  {
+    code: 'collect_business', label: 'Relever mon coffre', description: `Vos entreprises remplissent votre coffre chaque heure, même quand vous n’êtes pas là, jusqu’à son plafond (12 h de recette au départ). Relevez-le pour encaisser ; ${C.BUSINESS_TAX_PCT} % vont à la caisse commune.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => ownerBlocker(s.village, req.actor_id),
+    run: (ctx) => {
+      const r = asAction(() => collectVault(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return `+${fr2(r.net)} € sur votre compte (${fr2(r.tax)} € de taxe à la caisse)${r.full ? ' — le coffre était plein : relevez-le plus souvent, ou agrandissez-le.' : '.'}`;
+    },
+  },
+  {
+    code: 'upgrade_vault', label: 'Agrandir mon coffre', description: `Le coffre garde plus d’heures de recette pendant votre absence : ${C.VAULT_LEVELS.map((l) => `${l.hours} h`).join(' → ')}.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => vaultUpgradeBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const r = asAction(() => upgradeVault(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return `${r.name} : votre coffre garde maintenant ${r.hours} h de recette (${r.cost_eur} €).`;
+    },
+  },
+  {
+    code: 'hire_steward', label: 'Embaucher un intendant', description: `${C.STEWARD_HIRE_EUR} € puis ${C.STEWARD_WEEKLY_EUR} € chaque lundi (argent privé). Chaque nuit, il relève votre coffre, ramasse votre champ et ressème la même culture, vend le grenier quand le cours est bon et, si vous le voulez, réinvestit dans l’amélioration la moins chère (en vous laissant toujours ${C.STEWARD_RESERVE_EUR} €).`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => hireStewardBlocker(s, req.actor_id),
+    run: (ctx) => {
+      const reinvest = ctx.req.params?.reinvest === true || ctx.req.params?.reinvest === 'on';
+      asAction(() => hireSteward(ctx.s, ctx.fx, ctx.actor, reinvest, ctx.now));
+      return `🧑‍💼 Votre intendant prend ses fonctions : première tournée cette nuit à minuit${reinvest ? ', il réinvestira vos gains' : ''}.`;
+    },
+  },
+  {
+    code: 'dismiss_steward', label: 'Renvoyer mon intendant', description: 'Plus de salaire le lundi ; le coffre et le champ attendront que vous reveniez.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => stewardBlocker(s.village, req.actor_id),
+    run: (ctx) => {
+      asAction(() => dismissSteward(ctx.s, ctx.actor));
+      return 'Votre intendant rend les clés.';
+    },
+  },
+  {
+    code: 'set_steward_reinvest', label: 'Réinvestissement de l’intendant', description: `Demander à votre intendant de réinvestir (ou non) chaque nuit dans l’amélioration la moins chère, en vous laissant toujours ${C.STEWARD_RESERVE_EUR} €.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => stewardBlocker(s.village, req.actor_id),
+    run: (ctx) => {
+      const on = ctx.req.params?.on === true || ctx.req.params?.on === 'on';
+      asAction(() => setStewardReinvest(ctx.s, ctx.actor, on));
+      return on ? 'Votre intendant réinvestira vos gains chaque nuit.' : 'Votre intendant gardera vos gains sans les réinvestir.';
+    },
+  },
+  {
+    code: 'cancel_order', label: 'Résilier une commande', description: 'Prévenir le client : plus de livraisons ni de renouvellement. Sans pénalité si aucune livraison n’a été manquée cette semaine.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => cancelBlocker(s.village, req.params?.order),
+    run: (ctx) => {
+      const def = asAction(() => cancelOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order));
+      return `${def.icon} Commande de ${def.client} résiliée.`;
+    },
+  },
+  {
+    code: 'market_sell_all', label: 'Tout vendre au marché', description: `Une seule descente à Organyà : tous les surplus vendus au prix du jour (le hameau garde ${C.MARKET_SELL_ALL_FOOD_DAYS} jours de rations, au moins ${C.MARKET_SELL_ALL_KEEP.rations}, et ${C.MARKET_SELL_ALL_KEEP.wood} stères), dans la limite de ce que le marché prend cette semaine ; le samedi, +30 %.`, anyone: true, apCost: 1, target: 'none',
+    run: (ctx) => {
+      ensure(!isAfter(ctx.v.track_blocked_until, ctx.now), 'Piste bloquée : impossible de descendre au marché.');
+      const quotes = planMarketSellAll(ctx.v, ctx.now, marketKeepRations(ctx.s));
+      ensure(quotes.length > 0, 'Rien à vendre : pas de surplus, ou le marché est saturé cette semaine.');
+      let total = 0;
+      for (const q of quotes) {
+        applyMarketSale(ctx.v, q);
+        gainTreasury(ctx, q.total, `Marché d'Organyà : ${q.item.label} ×${q.units} ${q.item.unit}`, 'market');
+        total = money(total + q.total);
+      }
+      ctx.v.spanish_fluency_pct = gauge(ctx.v.spanish_fluency_pct + 0.5);
+      ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct - 1);
+      adjustNeighbor(ctx.v, 'organya', C.NEIGHBOR_MARKET_SALE_GAIN);
+      return `Tout vendu : ${quotes.map((q) => `${q.units} ${q.units > 1 && q.item.unit !== 'kg' ? `${q.item.unit}s` : q.item.unit} de ${q.item.label.toLowerCase()}`).join(', ')} — +${fr2(total)} € pour la caisse${quotes[0]!.saturday ? ' (jour de marché, +30 %)' : ''}.`;
     },
   },
   {

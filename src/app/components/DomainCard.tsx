@@ -168,7 +168,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
         )}
         {mine && dv.sale.units > 0 && (
           <p className="mt-1 text-xs text-ink-soft">
-            Vente : {C.DOMAIN_SALE_TAX_PCT} % de taxe à la caisse ({eur(dv.sale.tax, true)}). Don : {giftText(dv.gift).toLowerCase()}
+            Cours du jour : <strong className={dv.saleFactor >= 1 ? 'text-moss-700' : 'text-ember-600'}>×{dv.saleFactor.toFixed(2).replace('.', ',')}</strong> (±15 %, samedi +30 %). Vente : {C.DOMAIN_SALE_TAX_PCT} % de taxe à la caisse ({eur(dv.sale.tax, true)}). Don : {giftText(dv.gift).toLowerCase()}
           </p>
         )}
       </section>
@@ -180,7 +180,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
           <UpgradeRow
             icon="🚜"
             title={dv.field.next ? `Champ niveau ${dv.field.next.level} : ${dv.field.next.name}` : 'Champ au niveau maximal'}
-            detail={dv.field.next ? `Récolte ×${C.DOMAIN_YIELD_GROWTH}${dv.field.next.level === C.DOMAIN_GREENHOUSE_LEVEL ? ' ; la serre ignore le froid et la neige' : ''}.` : null}
+            detail={dv.field.next ? `Récolte ×${String(C.DOMAIN_YIELD_GROWTH).replace('.', ',')}${dv.field.next.level === C.DOMAIN_GREENHOUSE_LEVEL ? ' ; la serre ignore le froid et la neige' : ''}.` : null}
             cost={dv.field.next?.cost ?? null}
             blocked={dv.field.next ? dv.field.next.blocked : 'Maximum atteint.'}
             busy={busy}

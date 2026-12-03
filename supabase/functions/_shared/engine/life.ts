@@ -89,6 +89,24 @@ export function marketStock(v: MarketVillage, key: C.MarketItem['stock']): numbe
   return v[key];
 }
 
+/**
+ * « Tout vendre » au marché (V6.6) : pour chaque produit, les lots entiers au-delà de ce que le hameau
+ * garde (`MARKET_SELL_ALL_KEEP`), dans la limite de ce que le marché prendra cette semaine. Pur.
+ */
+export function planMarketSellAll(v: MarketVillage, now: Date, keepRations: number = C.MARKET_SELL_ALL_KEEP.rations): MarketQuote[] {
+  const out: MarketQuote[] = [];
+  for (const item of C.MARKET_ITEMS) {
+    const keep = item.id === 'rations' ? keepRations : (C.MARKET_SELL_ALL_KEEP[item.id as keyof typeof C.MARKET_SELL_ALL_KEEP] ?? 0);
+    const surplus = Math.floor(marketStock(v, item.stock)) - keep;
+    const sold = lifeOf(v).market_sold?.[item.id] ?? 0;
+    const lots = Math.min(20, Math.floor(surplus / item.lot), Math.floor(Math.max(0, item.weekly_cap - sold) / item.lot));
+    if (lots < 1) continue;
+    const q = marketQuote(v, item.id, lots, now);
+    if (q && q.total > 0) out.push(q);
+  }
+  return out;
+}
+
 /** Enregistre une vente : réserve débitée, compteur de la semaine, recette dans la caisse (par l'appelant). */
 export function applyMarketSale(v: VillageState, q: MarketQuote): void {
   const life = ensureLife(v);

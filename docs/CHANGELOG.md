@@ -1,5 +1,12 @@
 # Historique des versions du GDD
 
+### V6.6 — 03/12/2026 — Argent facile & automatisation
+- **Entreprises privées** des joueurs (§5.16) : boutique de la ferme, miellerie, boulangerie (Acte I) ; bar, distillerie, agence de tourisme, export vers l’Andorre (Acte II) ; à l’Acte III, les revenus des **vrais micro-États** : pièces de collection (Saint-Marin), musée (Vatican), nom de domaine « .gx » (le « .tv » de Tuvalu), banque privée (Liechtenstein), casino (Monaco). Pas de Bourse du hameau.
+- **Coffre qui se remplit pendant l’absence**, chaque heure, jusqu’à un **plafond** (12 h → 48 h en l’agrandissant) : revenir le **relever** (10 % de taxe communale vers la caisse). Niveaux ×1,15, recettes **×2 aux paliers 10, 25, 50** (niveau max. par Acte).
+- **Intendant** (250 € puis 35 € le lundi) : chaque nuit il relève le coffre, ramasse et ressème le champ, vend le grenier au bon cours, et peut **réinvestir** dans l’amélioration la moins chère (en laissant 200 €).
+- **Gestes simples** : commandes **renouvelées seules** chaque lundi (et résiliables), **« Tout vendre » au marché** d’Organyà en un geste (le hameau garde 14 jours de rations et 15 stères), grenier privé vendu **au cours du jour** (±15 %, +30 % le samedi).
+- Interface : Économie → « Mes entreprises » (coffre et bouton « Relever », paliers, catalogue par Acte, intendant, classement), bouton « Tout vendre » du marché, « ↻ renouvelée » et « Résilier » sur les commandes, recette des entreprises dans la tuile Argent, fil « Aujourd’hui » (relever le coffre). Aucune migration (`village_state.life.businesses` / `stewards_last`) ; nouveaux tests `business` (moteur et interface).
+
 ### V6.5 — 03/12/2026 — Mon domaine
 - **Un champ privé par joueur** sur la carte du hameau (§5.15) : 2 parcelles au départ, cultures à **minuteur réel** (radis 3 h, salades 6 h, tomates 1 j, pommes de terre 1 j 12 h ; maïs et raisin à l’Acte II) dont la pousse suit la **météo réelle** (froid, neige, chaleur, pluie ; la serre protège du froid).
 - **Ramasser à temps** : une récolte oubliée s’abîme (moitié perdue) puis se perd ; grenier limité. **Tout vendre** (argent privé, 10 % de taxe à la caisse) ou **donner au hameau** (rations, tomates ; compte comme coup de main).

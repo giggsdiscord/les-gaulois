@@ -296,22 +296,34 @@ export interface SaleQuote {
   net: number;
 }
 
-/** Vente du grenier (pur) : prix fixe par unité, taxe communale déduite. */
-export function quoteProduceSale(d: PlayerDomain, cropId?: unknown): SaleQuote {
+/**
+ * Cours du jour des récoltes privées (V6.6) : prix fixe × (1 ± 15 %), tiré de la date (déterministe),
+ * et +30 % le samedi, jour de marché à Organyà. Arrondi au centième.
+ */
+export function produceDayFactor(day: string): number {
+  let h = 2166136261;
+  for (const ch of `produce:${day}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const swing = ((h % 2001) / 1000 - 1) * C.PRODUCE_PRICE_SWING;
+  const saturday = /^\d{4}-\d{2}-\d{2}$/.test(day) && weekdayOfKey(day) === 6;
+  return Math.round((1 + swing) * (saturday ? 1 + C.MARKET_SATURDAY_BONUS : 1) * 100) / 100;
+}
+
+/** Vente du grenier (pur) : prix fixe par unité × cours du jour, taxe communale déduite. */
+export function quoteProduceSale(d: PlayerDomain, cropId?: unknown, factor = 1): SaleQuote {
   const lines = picked(d, cropId);
   const units = lines.reduce((a, [, n]) => a + n, 0);
-  const gross = money(lines.reduce((a, [c, n]) => a + c.unit_eur * n, 0));
+  const gross = money(lines.reduce((a, [c, n]) => a + c.unit_eur * factor * n, 0));
   const tax = money((gross * C.DOMAIN_SALE_TAX_PCT) / 100);
   return { units, gross, tax, net: money(gross - tax) };
 }
 
-export function sellProduce(s: GameSnapshot, fx: EngineEffects, player: Player, cropId?: unknown): SaleQuote {
+export function sellProduce(s: GameSnapshot, fx: EngineEffects, player: Player, cropId?: unknown, factor = 1): SaleQuote {
   const d = ensureDomain(s.village, player.id);
-  const q = quoteProduceSale(d, cropId);
+  const q = quoteProduceSale(d, cropId, factor);
   if (q.units <= 0) throw new Error('Votre grenier est vide.');
   for (const [c] of picked(d, cropId)) delete d.granary[c.id];
   player.private_wealth_eur = money(player.private_wealth_eur + q.net);
-  pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: q.net, label: `Vente de ma récolte (${q.units} unités)`, category: 'domain', created_by: player.id });
+  pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: q.net, label: `Vente de ma récolte (${q.units} unités${factor !== 1 ? `, cours ×${factor.toFixed(2)}` : ''})`, category: 'domain', created_by: player.id });
   if (q.tax > 0) {
     s.village.treasury_eur = money(s.village.treasury_eur + q.tax);
     pushLedger(fx, s, { account: 'treasury', amount_eur: q.tax, label: `Taxe communale sur la récolte de ${player.display_name}`, category: 'domain', created_by: player.id });

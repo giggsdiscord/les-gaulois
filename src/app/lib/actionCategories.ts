@@ -26,6 +26,12 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     codes: ['harvest_field', 'plant_crop', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house'],
   },
   {
+    id: 'entreprises',
+    emoji: '🏪',
+    label: 'Mes entreprises',
+    codes: ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward'],
+  },
+  {
     id: 'chantiers',
     emoji: '🏗️',
     label: 'Chantiers & bâti',
@@ -53,7 +59,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     id: 'argent',
     emoji: '💰',
     label: 'Argent & commerce',
-    codes: ['private_work', 'market_sale', 'buy_supplies', 'hire_resident', 'fire_resident', 'financial_audit', 'pay_land_debt', 'transfer_sovereign_fund', 'set_carlage_fee', 'open_gite', 'close_gite', 'family_allowance', 'andorra_fiscal_scheme', 'smuggling_run', 'setup_install', 'stop_install', 'sign_order', 'paid_service', 'buy_etf', 'sell_etf', 'set_auto_management'],
+    codes: ['private_work', 'market_sale', 'buy_supplies', 'hire_resident', 'fire_resident', 'financial_audit', 'pay_land_debt', 'transfer_sovereign_fund', 'set_carlage_fee', 'open_gite', 'close_gite', 'family_allowance', 'andorra_fiscal_scheme', 'smuggling_run', 'setup_install', 'stop_install', 'sign_order', 'cancel_order', 'market_sell_all', 'paid_service', 'buy_etf', 'sell_etf', 'set_auto_management'],
   },
   {
     id: 'village',

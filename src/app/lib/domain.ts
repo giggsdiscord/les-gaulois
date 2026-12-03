@@ -25,6 +25,7 @@ import {
   plantBlocker,
   planHarvest,
   prestigeOf,
+  produceDayFactor,
   quoteProduceGift,
   quoteProduceSale,
   rentForNight,
@@ -81,6 +82,8 @@ export interface DomainView {
   granaryUsed: number;
   granaryCap: number;
   sale: ReturnType<typeof quoteProduceSale>;
+  /** Cours du jour des récoltes (V6.6) : × prix fixe. */
+  saleFactor: number;
   gift: ReturnType<typeof quoteProduceGift>;
   field: { level: number; name: string; factor: number; next: { level: number; name: string; cost: number; blocked: string | null } | null };
   expand: { cost: number; max: number; blocked: string | null };
@@ -124,7 +127,8 @@ export function domainView(data: DomainData, playerId: string, now: Date): Domai
     granary: C.DOMAIN_CROPS.filter((c) => (d.granary[c.id] ?? 0) > 0).map((c) => ({ def: c, units: d.granary[c.id]!, value: Math.round(c.unit_eur * d.granary[c.id]! * 100) / 100 })),
     granaryUsed: granaryUsed(d),
     granaryCap: granaryCapacity(d.house_level),
-    sale: quoteProduceSale(d),
+    sale: quoteProduceSale(d, undefined, produceDayFactor(dayKey(now))),
+    saleFactor: produceDayFactor(dayKey(now)),
     gift: quoteProduceGift(d),
     field: {
       level: d.field_level,

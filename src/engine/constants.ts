@@ -1309,3 +1309,72 @@ export const DOMAIN_SITES: readonly { slot: number; x: number; y: number; width:
   { slot: 9, x: 506, y: 392, width: 44, height: 32 },
   { slot: 10, x: 330, y: 515, width: 44, height: 32 },
 ]; // [GDD §5.15]
+
+// ---------------------------------------------------------------------------
+// V6.6 — Argent facile & automatisation : entreprises privées, coffre, intendant [GDD §5.16]
+// ---------------------------------------------------------------------------
+export type BusinessId =
+  | 'farm_shop' | 'honey' | 'bakery'
+  | 'bar' | 'distillery' | 'travel_agency' | 'andorra_export'
+  | 'coins' | 'museum' | 'dot_domain' | 'private_bank' | 'casino';
+export interface BusinessDef {
+  id: BusinessId;
+  /** Acte à partir duquel on peut l'ouvrir. */
+  act: ActNumber;
+  label: string;
+  icon: string;
+  /** Prix d'ouverture (argent privé) ; le niveau suivant coûte × BUSINESS_LEVEL_COST_GROWTH à chaque fois. */
+  cost_eur: number;
+  /** Recette au niveau 1, en euros par heure (réelle), versée dans le coffre du joueur. */
+  eur_per_hour: number;
+  /** Micro-État réel qui inspire ce revenu (null : simple commerce). */
+  model: string | null;
+  summary: string;
+}
+export const BUSINESSES: readonly BusinessDef[] = [
+  // Acte I — la ferme
+  { id: 'farm_shop', act: 1, label: 'Boutique de la ferme', icon: '🥚', cost_eur: 120, eur_per_hour: 0.6, model: null, summary: 'Légumes, œufs et confitures vendus aux randonneurs.' }, // [GDD §5.16]
+  { id: 'honey', act: 1, label: 'Miellerie des Pyrénées', icon: '🍯', cost_eur: 250, eur_per_hour: 1.1, model: null, summary: 'Ruches sur les pentes, miel de montagne en pots.' }, // [GDD §5.16]
+  { id: 'bakery', act: 1, label: 'Boulangerie-pâtisserie', icon: '🥐', cost_eur: 450, eur_per_hour: 1.8, model: null, summary: 'Pain au feu de bois et coques catalanes pour la vallée.' }, // [GDD §5.16]
+  // Acte II — la modernisation
+  { id: 'bar', act: 2, label: 'Bar-restaurant', icon: '🍻', cost_eur: 900, eur_per_hour: 3.2, model: null, summary: 'Terrasse, tapas et soirées : randonneurs et voisins s’y arrêtent.' }, // [GDD §5.16]
+  { id: 'distillery', act: 2, label: 'Distillerie de ratafia', icon: '🥃', cost_eur: 1500, eur_per_hour: 5, model: null, summary: 'Ratafia légal en bouteilles numérotées, vendu aux caves de la région.' }, // [GDD §5.16]
+  { id: 'travel_agency', act: 2, label: 'Agence de tourisme de montagne', icon: '🧭', cost_eur: 2200, eur_per_hour: 7, model: null, summary: 'Randonnées, canyoning et nuits en refuge vendues en ligne.' }, // [GDD §5.16]
+  { id: 'andorra_export', act: 2, label: 'Comptoir d’export vers l’Andorre', icon: '🚚', cost_eur: 3000, eur_per_hour: 9, model: 'Andorre', summary: 'Le commerce frontalier qui fait vivre l’Andorre : fromages, vins et produits du hameau.' }, // [GDD §5.16]
+  // Acte III — le micro-État
+  { id: 'coins', act: 3, label: 'Pièces & médailles de collection', icon: '🪙', cost_eur: 6000, eur_per_hour: 16, model: 'Saint-Marin', summary: 'Comme Saint-Marin et le Vatican : des pièces frappées pour les collectionneurs du monde entier.' }, // [GDD §5.16]
+  { id: 'museum', act: 3, label: 'Musée & billetterie', icon: '🖼️', cost_eur: 9000, eur_per_hour: 22, model: 'Vatican', summary: 'Comme les musées du Vatican : l’histoire du hameau, billets et boutique.' }, // [GDD §5.16]
+  { id: 'dot_domain', act: 3, label: 'Nom de domaine national « .gx »', icon: '🌐', cost_eur: 14000, eur_per_hour: 32, model: 'Tuvalu', summary: 'Comme le « .tv » de Tuvalu : les entreprises du monde louent notre extension internet.' }, // [GDD §5.16]
+  { id: 'private_bank', act: 3, label: 'Banque privée & sociétés domiciliées', icon: '🏦', cost_eur: 22000, eur_per_hour: 48, model: 'Liechtenstein', summary: 'Comme le Liechtenstein : comptes discrets et sièges sociaux domiciliés au hameau.' }, // [GDD §5.16]
+  { id: 'casino', act: 3, label: 'Casino du hameau', icon: '🎰', cost_eur: 35000, eur_per_hour: 72, model: 'Monaco', summary: 'Comme Monte-Carlo : tables de jeu, soirées de gala et taxes sur les mises.' }, // [GDD §5.16]
+];
+/** Coût du niveau suivant : prix d'ouverture × ce facteur puissance le niveau actuel. */
+export const BUSINESS_LEVEL_COST_GROWTH = 1.15; // [GDD §5.16]
+/** Paliers : à chacun de ces niveaux, la recette de l'entreprise double. */
+export const BUSINESS_MILESTONES: readonly number[] = [10, 25, 50]; // [GDD §5.16]
+export const BUSINESS_MILESTONE_FACTOR = 2; // [GDD §5.16]
+/** Niveau maximal d'une entreprise pendant les Actes I, II, III. */
+export const BUSINESS_MAX_LEVEL: readonly number[] = [10, 25, 50]; // [GDD §5.16]
+/** Taxe communale prélevée à chaque relève du coffre (pourcentage versé à la caisse commune). */
+export const BUSINESS_TAX_PCT = 10; // [GDD §5.16]
+/** Coffre des entreprises : il se remplit tout seul jusqu'à un plafond (heures de recette), relevé par amélioration. */
+export const VAULT_LEVELS: readonly { level: number; hours: number; cost_eur: number; name: string }[] = [
+  { level: 1, hours: 12, cost_eur: 0, name: 'Tirelire' },
+  { level: 2, hours: 18, cost_eur: 300, name: 'Caisse en bois' },
+  { level: 3, hours: 24, cost_eur: 900, name: 'Coffre de fer' },
+  { level: 4, hours: 36, cost_eur: 2500, name: 'Coffre-fort' },
+  { level: 5, hours: 48, cost_eur: 6000, name: 'Salle des coffres' },
+]; // [GDD §5.16]
+/** Intendant : embauché sur l'argent privé, payé chaque lundi ; il passe chaque nuit à minuit. */
+export const STEWARD_HIRE_EUR = 250; // [GDD §5.16]
+export const STEWARD_WEEKLY_EUR = 35; // [GDD §5.16]
+/** L'intendant qui réinvestit garde toujours au moins cette épargne au joueur. */
+export const STEWARD_RESERVE_EUR = 200; // [GDD §5.16]
+/** L'intendant vend le grenier quand le cours du jour est bon (≥ 1) ou que le grenier est plein à ce pourcentage. */
+export const STEWARD_SELL_FULL_PCT = 70; // [GDD §5.16]
+/** Cours du jour des récoltes privées : ± cet écart autour du prix fixe, et +30 % le samedi (marché). */
+export const PRODUCE_PRICE_SWING = 0.15; // [GDD §5.16]
+/** « Tout vendre » au marché d'Organyà : ce que le hameau garde de chaque réserve. */
+/** … et pour les rations, au moins ce nombre de jours de consommation du hameau. */
+export const MARKET_SELL_ALL_FOOD_DAYS = 14; // [GDD §5.16]
+export const MARKET_SELL_ALL_KEEP: Readonly<Record<'tomatoes' | 'wood' | 'rations' | 'cheese' | 'ratafia', number>> = { tomatoes: 0, wood: 15, rations: 20, cheese: 0, ratafia: 0 }; // [GDD §5.16]

@@ -5,7 +5,7 @@
  * à l'écran, « ⚡ énergie » désigne les points d'action du joueur depuis la V6.3.
  * Pur (aucun DOM) : testé dans tests/app/reserveGroups.test.ts.
  */
-import { constants as C, lifeOf, planAutoWood, type GameSnapshot } from '../engine.ts';
+import { businessesOf, constants as C, lifeOf, planAutoWood, totalRate, type GameSnapshot, type VillageState } from '../engine.ts';
 import { energyOf, reserveReport, type ReserveData, type ReserveLine, type ReserveSource } from './reserves.ts';
 import { actorsOf } from './priorities.ts';
 import { ENERGY_LABEL } from './labels.ts';
@@ -92,6 +92,7 @@ function extraLines(data: ReserveData): ReserveLine[] {
     ],
     uses: ['Achats chez les fournisseurs, chantiers, charges des installations, échéances de l\'emprunt.', `La gestion automatique ne la fait jamais passer sous ${eur(C.AUTO_TREASURY_FLOOR)}.`],
     sources: [
+      act('market_sell_all', 'Tout vendre au marché', 'Tous les surplus d’un coup, au prix du jour.'),
       act('market_sale', 'Vendre au marché d\'Organyà', 'Tomates, bois, conserves, fromage ; +30 % le samedi.'),
       act('sign_order', 'Signer une commande régulière', 'Livrée chaque nuit, mieux payée qu\'au marché.'),
       act('setup_install', 'Monter une installation', 'Rapporte seule chaque nuit (Économie).'),
@@ -105,12 +106,19 @@ function extraLines(data: ReserveData): ReserveLine[] {
     uses: ['Réserve de long terme du hameau ; placée en Bourse à partir de l\'Acte II.'],
     sources: [act('transfer_sovereign_fund', 'Verser au fonds', 'Depuis la caisse commune.')],
   };
+  // Recette des entreprises privées (V6.6)
+  const bizRate = totalRate(businessesOf(v as unknown as VillageState, data.me.id));
   const purse: ReserveLine = {
     key: 'purse', emoji: '👛', label: 'Votre bourse', amount: data.me.private_wealth_eur, display: eur(data.me.private_wealth_eur),
-    perDay: null, rate: 'argent privé', daysLeft: null, low: false,
-    daily: ['Votre argent à vous, hors caisse commune.'],
-    uses: ['Embaucher un résident à titre privé, dépenses personnelles.'],
-    sources: [act('private_work', 'Activité privée', 'Un revenu pour vous.')],
+    perDay: bizRate > 0 ? Math.round(bizRate * 24 * 100) / 100 : null, rate: bizRate > 0 ? `+${eur(bizRate * 24)} / jour (entreprises)` : 'argent privé', daysLeft: null, low: false,
+    daily: ['Votre argent à vous, hors caisse commune.', ...(bizRate > 0 ? [`Vos entreprises remplissent votre coffre : ${eur(bizRate)} par heure (à relever dans Économie).`] : [])],
+    uses: ['Votre domaine, votre maison, vos entreprises ; embaucher un résident ou un intendant.'],
+    sources: [
+      act('collect_business', 'Relever mon coffre', 'Les recettes de vos entreprises.'),
+      act('open_business', 'Ouvrir une entreprise', 'Elle rapporte chaque heure, même pendant votre absence.'),
+      act('sell_produce', 'Vendre ma récolte', 'Au cours du jour.'),
+      act('private_work', 'Activité privée', 'Un revenu pour vous.'),
+    ],
   };
   const debt: ReserveLine = {
     key: 'debt', emoji: '🏚️', label: 'Emprunt restant', amount: v.land_debt_eur, display: eur(v.land_debt_eur),

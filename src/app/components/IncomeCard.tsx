@@ -73,7 +73,7 @@ export function IncomeCard() {
           <h3 className="mb-1 text-sm font-semibold text-ink">
             Commandes de la semaine <span className="font-normal text-ink-soft">({activeOrders}/{C.ORDER_MAX_ACTIVE})</span>
           </h3>
-          <p className="mb-2 text-xs text-ink-soft">Livrées chaque nuit jusqu’à lundi, mieux payées qu’au marché. {C.ORDER_MAX_MISSED} livraisons manquées et le client rompt.</p>
+          <p className="mb-2 text-xs text-ink-soft">Livrées chaque nuit, mieux payées qu’au marché, et <strong>renouvelées seules chaque lundi</strong>. {C.ORDER_MAX_MISSED} livraisons manquées et le client rompt.</p>
           <ul className="space-y-2">
             {view.orders.map((o) => (
               <li key={o.def.id} data-order={o.def.id} className={cx('rounded-lg border p-2', o.short ? 'border-ember-600/40 bg-ember-100' : o.active ? 'border-moss-500/40 bg-moss-100/60' : 'border-parchment-200')}>
@@ -86,10 +86,16 @@ export function IncomeCard() {
                       <p className="text-xs text-moss-700">
                         {o.active.delivered} livrée{o.active.delivered > 1 ? 's' : ''} · {eur(o.active.earned_eur)}
                         {o.active.missed > 0 && <span className="text-ember-600"> · {o.active.missed} manquée</span>}
+                        {o.active.renew && <span> · ↻ renouvelée lundi</span>}
                       </p>
                     )}
                     {o.short && <p className="text-xs font-semibold text-ember-600">Stock insuffisant pour la livraison de cette nuit.</p>}
                   </div>
+                  {o.active && (
+                    <ConfirmButton size="sm" variant="secondary" disabled={busy} confirmLabel="Résilier ?" onConfirm={() => void run('cancel_order', { order: o.def.id }, 'Commande résiliée.')}>
+                      Résilier
+                    </ConfirmButton>
+                  )}
                   {!o.active && (
                     <Button size="sm" variant="secondary" disabled={busy || myAp < 1 || !!o.blocked} title={o.blocked ?? undefined} onClick={() => void run('sign_order', { order: o.def.id }, 'Commande signée.')}>
                       Signer

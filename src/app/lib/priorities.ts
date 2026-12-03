@@ -38,6 +38,7 @@ import { actGoalsView, goalForPriority, type ActGoalsView } from './actGoals.ts'
 import { buildingsOverview } from './buildings.ts';
 import { collectiveView } from './collective.ts';
 import { domainTodo, domainView } from './domain.ts';
+import { businessTodo, businessView } from './business.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { incomeView } from './income.ts';
@@ -382,6 +383,22 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       gain: dtodo.key === 'domain:harvest' ? 'récolte au grenier' : 'une récolte à venir',
     });
     const item = P.items.find((x) => x.key === dtodo.key);
+    if (item) Object.assign(item, { who: 'vous', mine: true });
+  }
+  // Mes entreprises (V6.6) : coffre à relever (urgent s'il est plein), ou première entreprise à ouvrir — sans énergie
+  const btodo = businessTodo(businessView(data, data.me.id, now), data.me.private_wealth_eur);
+  if (btodo) {
+    P.add({
+      key: btodo.key, emoji: btodo.emoji, title: btodo.title, urgent: btodo.urgent, score: btodo.key === 'business:collect' ? (btodo.urgent ? 70 : 54) : 34,
+      short: btodo.detail.slice(0, 70),
+      why: btodo.key === 'business:collect'
+        ? `Vos entreprises remplissent votre coffre chaque heure, même pendant votre absence, mais seulement jusqu’à son plafond : au-delà, la recette est perdue. Relevez-le (${C.BUSINESS_TAX_PCT} % vont à la caisse commune), agrandissez-le, ou embauchez un intendant qui le relève chaque nuit.`
+        : 'Une entreprise privée rapporte chaque heure sans rien faire : un revenu de plus pour vous, et une taxe pour la caisse commune.',
+      actionCode: btodo.actionCode, ...(btodo.params ? { preset: { params: btodo.params } } : {}),
+      steps: ['Sans énergie (⚡).', 'Onglet Économie → Mes entreprises.'],
+      gain: btodo.key === 'business:collect' ? 'argent privé' : 'une recette à l’heure',
+    });
+    const item = P.items.find((x) => x.key === btodo.key);
     if (item) Object.assign(item, { who: 'vous', mine: true });
   }
   // Mission du jour (V5.2) : l'action conseillée au joueur aujourd'hui, petite récompense si elle est faite

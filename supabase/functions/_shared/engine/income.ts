@@ -144,18 +144,39 @@ export function stopInstall(s: GameSnapshot, fx: EngineEffects, actor: Pick<Play
   return def;
 }
 
-export function signOrder(s: GameSnapshot, fx: EngineEffects, actor: Pick<Player, 'id' | 'display_name'>, id: unknown, day: string): C.OrderDef {
+export function signOrder(s: GameSnapshot, fx: EngineEffects, actor: Pick<Player, 'id' | 'display_name'>, id: unknown, day: string, renew = true): C.OrderDef {
   const blocker = orderBlocker(s.village, id);
   if (blocker) throw new Error(blocker);
   const def = findOrder(id)!;
   const life = ensureLife(s.village);
-  life.orders = { ...(life.orders ?? {}), [def.id]: { since: day, by: actor.id, delivered: 0, missed: 0, earned_eur: 0 } };
+  life.orders = { ...(life.orders ?? {}), [def.id]: { since: day, by: actor.id, delivered: 0, missed: 0, earned_eur: 0, renew } };
   pushEvent(fx, s, {
     event_type: 'order_signed',
     title: `Commande : ${def.client}`,
-    body: `${actor.display_name} signe : ${def.per_night} ${unitText(def, def.per_night)} chaque nuit à ${def.unit_eur} € jusqu’à lundi. ${C.ORDER_MAX_MISSED} livraisons manquées et le client rompt.`,
+    body: `${actor.display_name} signe : ${def.per_night} ${unitText(def, def.per_night)} chaque nuit à ${def.unit_eur} € ${renew ? 'chaque semaine (renouvelée seule le lundi)' : 'jusqu’à lundi'}. ${C.ORDER_MAX_MISSED} livraisons manquées et le client rompt.`,
     data: { order: def.id },
   });
+  return def;
+}
+
+/** Résilier une commande (V6.6) : sans pénalité si aucune livraison n'a été manquée cette semaine. */
+export function cancelBlocker(v: Pick<VillageState, 'life'>, id: unknown): string | null {
+  const def = findOrder(id);
+  if (!def) return 'Commande inconnue.';
+  return ordersOf(v)[def.id] ? null : `${def.client} : aucune commande en cours.`;
+}
+
+export function cancelOrder(s: GameSnapshot, fx: EngineEffects, actor: Pick<Player, 'display_name'>, id: unknown): C.OrderDef {
+  const blocker = cancelBlocker(s.village, id);
+  if (blocker) throw new Error(blocker);
+  const def = findOrder(id)!;
+  const life = ensureLife(s.village);
+  const next = { ...(life.orders ?? {}) };
+  const missed = next[def.id]!.missed;
+  delete next[def.id];
+  life.orders = next;
+  if (missed > 0) adjustNeighbor(s.village, def.from, -C.ORDER_MISS_GAUGE);
+  pushEvent(fx, s, { event_type: 'order_cancelled', title: `Commande résiliée : ${def.client}`, body: `${actor.display_name} prévient ${def.client} : plus de livraisons.`, data: { order: def.id } });
   return def;
 }
 
@@ -349,7 +370,7 @@ export function processIncome(s: GameSnapshot, fx: EngineEffects, season: Calend
 }
 
 /** Chaque lundi (closeSeason) : charges des installations, fin des commandes, compteurs des services. */
-export function closeIncomeWeek(s: GameSnapshot, fx: EngineEffects): void {
+export function closeIncomeWeek(s: GameSnapshot, fx: EngineEffects, day = ''): void {
   const v = s.village;
   const life = ensureLife(v);
   const installs = { ...(life.installs ?? {}) };
@@ -374,6 +395,11 @@ export function closeIncomeWeek(s: GameSnapshot, fx: EngineEffects): void {
     const def = findOrder(id);
     if (def && o.missed === 0 && o.delivered > 0) adjustNeighbor(v, def.from, C.ORDER_KEPT_GAUGE);
   }
-  life.orders = {};
+  // Commandes renouvelées seules (V6.6) : celles qui n'ont pas été rompues repartent pour une semaine
+  const renewed: Record<string, ActiveOrder> = {};
+  for (const [id, o] of Object.entries(life.orders ?? {})) {
+    if (o.renew && findOrder(id)) renewed[id] = { since: day || o.since, by: o.by, delivered: 0, missed: 0, earned_eur: 0, renew: true };
+  }
+  life.orders = renewed;
   life.services_week = {};
 }

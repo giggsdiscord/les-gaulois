@@ -52,6 +52,7 @@ import { processVisitors } from './visitors.ts';
 import { closeWeekReview, recordMilestones } from './chronicle.ts';
 import { closeIncomeWeek, processIncome } from './income.ts';
 import { processDomains } from './domain.ts';
+import { closeBusinessWeek, processStewards } from './business.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
 import { pickPutschLeader, putschConditions, updateIdeologyAndFriction, updateSubstancesAndBlackMarket } from './society.ts';
 import type { CalendarSeason, EngineEffects, GameSnapshot } from './types.ts';
@@ -89,6 +90,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processIncome(s, fx, season, endedKey);
   // Mon domaine (V6.5) : loyers des chambres et confort des maisons privées
   processDomains(s, fx, endedKey);
+  // Intendants (V6.6) : coffre des entreprises, champ ramassé et ressemé, grenier vendu, réinvestissement
+  processStewards(s, fx, endedKey, midnight);
   // Personnalité des résidents (V5.7) : relations, humeur de la nuit, petite histoire
   processResidentLife(s, fx, workPlan, endedKey, createRng(`${v.id}:residents:${endedKey}`));
   updateToolsAndTrack(s, rng);
@@ -461,7 +464,9 @@ function closeSeason(s: GameSnapshot, fx: EngineEffects, midnight: Date): void {
   const endedKey = addDaysToKey(dayKey(midnight), -1);
   closeWeekReview(s, fx, endedKey);
   // Charges des installations, fin des commandes et des services de la semaine (V6.1)
-  closeIncomeWeek(s, fx);
+  closeIncomeWeek(s, fx, dayKey(midnight));
+  // Salaire des intendants (V6.6)
+  closeBusinessWeek(s, fx);
 
   // Remise à zéro hebdomadaire
   for (const p of s.players) {

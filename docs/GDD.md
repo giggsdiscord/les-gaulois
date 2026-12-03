@@ -1,12 +1,12 @@
 ---
-version: 6.5
+version: 6.6
 date: 2026-12-03
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
 # LES GAULOIS — Simulation Coopérative de Village & Micro-État
 
-**Game Design Document (GDD) & Spécification Technique Complète — Version 6.5**
+**Game Design Document (GDD) & Spécification Technique Complète — Version 6.6**
 
 Jeu de stratégie, de gestion démographique, économique et politique asynchrone persistant, ancré dans le monde réel (Pyrénées de Lleida), piloté par un moteur déterministe TypeScript et un Maître du Jeu IA.
 
@@ -15,7 +15,9 @@ Jeu de stratégie, de gestion démographique, économique et politique asynchron
 | **Cadre réel :** hameau abandonné des Pyrénées de Lleida (Catalogne, Espagne), domaine de 30 ha situé à 18 km de la frontière d'Andorre. | **Achat & travaux :** 295 000 € (PLU 2013 validé). Rénovation globale estimée entre 600 000 € et 900 000 €. |
 | **Effectif & rythme :** 7 joueurs fondateurs (10 joueurs max) + population résidente dynamique (migrants accueillis, naturalisés, lignées et apprentis). 1 jour réel = 1 jour de jeu (3 PA/jour). | **Enjeux :** autonomie totale puis Micro-État souverain, pérennité démographique, équilibre idéologique (Droite vs Gauche), propriété privée vs collectivisation, contrebande, justice publique et dissuasion. Hébergement 0 € + API IA < 1 $/mois (Claude Haiku 5.5). |
 
-> **Nouveautés V6.4 :** **un jeu plus simple à suivre** : **4 réserves** visibles (🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; le détail dans une fiche), les **quêtes** du jour, de la semaine et de l'Acte réunies en une liste (mission du jour, chantier collectif, objectifs d'Acte), les **événements** (visiteurs, voisins) sous un seul titre, des **mécaniques débloquées par Acte** (fromage et ratafia, niveaux des bâtisses et placements en Bourse à l'Acte II), et la **gestion automatique** des corvées (résidents sans poste, bois de chauffage, entretien), avec le réglage « je gère moi-même » (§5.14).
+> **Nouveautés V6.6 :** **de l'argent facile et qui tombe tout seul** (§5.16) : chaque joueur peut ouvrir ses **entreprises privées** (boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l'Andorre, et à l'Acte III les revenus des vrais micro-États : pièces de collection comme Saint-Marin, musée comme le Vatican, nom de domaine « .gx » comme le « .tv » de Tuvalu, banque privée comme le Liechtenstein, casino comme Monaco). Elles remplissent un **coffre** chaque heure, **même pendant l'absence**, jusqu'à un **plafond** (12 h, agrandi en améliorant le coffre) : il faut revenir le **relever**. Niveaux à ×1,15, recettes **×2 aux paliers** 10, 25 et 50. Un **intendant** relève le coffre, ramasse, ressème et vend chaque nuit, et peut **réinvestir**. Les **commandes se renouvellent seules**, « **Tout vendre** » au marché d'Organyà en un geste, et le grenier privé se vend **au cours du jour**. Pas de Bourse du hameau.
+
+> **Rappel V6.4 :** **un jeu plus simple à suivre** : **4 réserves** visibles (🥖 Vivres, 🪵 Matériaux, 💡 Électricité, 💶 Argent ; le détail dans une fiche), les **quêtes** du jour, de la semaine et de l'Acte réunies en une liste (mission du jour, chantier collectif, objectifs d'Acte), les **événements** (visiteurs, voisins) sous un seul titre, des **mécaniques débloquées par Acte** (fromage et ratafia, niveaux des bâtisses et placements en Bourse à l'Acte II), et la **gestion automatique** des corvées (résidents sans poste, bois de chauffage, entretien), avec le réglage « je gère moi-même » (§5.14).
 
 > **Rappel V6.2 :** **le fonds souverain placé en Bourse** (§5.13) : le trésorier, gardien du fonds, peut placer les liquidités du fonds souverain sur six ETF — Monde (MSCI World), États-Unis (S&P 500), tech américaine (Nasdaq 100), France (CAC 40), pays émergents, Europe (Stoxx 600) — dont les **cours suivent les vrais marchés** : ils sont relevés chaque nuit par l’Edge Function `daily-world-sync`, comme la météo. Achat et vente (frais de courtage modestes), plus-values et moins-values réelles, courbes de 60 séances et valeur du fonds dans le Trésor. C’est un jeu : aucune vraie transaction, aucun conseil financier.
 
@@ -445,7 +447,42 @@ Chaque nuit, les **chambres louées** (résidents de passage, touristes) rapport
 
 **À l'écran.** Économie → « Mon domaine » (ouvert par défaut) : parcelles avec compte à rebours, boutons Ramasser / Semer, grenier, Tout vendre / Donner, améliorations, maison, classement. Sur la carte du hameau, chaque champ montre ses parcelles en damier, la maison (ou l'avatar) et une corbeille quand une récolte attend ; le toucher ouvre le domaine (en lecture pour celui d'un autre). Le fil « Aujourd'hui » propose de ramasser (urgent si ça s'abîme) ou de semer.
 
+> **Précisions V6.6 (vente du grenier).** Depuis la V6.6, « Tout vendre » paie le grenier **au cours du jour** : prix fixe × (1 ± 15 %), tiré de la date, et +30 % le samedi (§5.16).
+
 > **Précisions V6.5 — Mon domaine (deuxième série, demandée par l'utilisateur le 03/12/2026).** État dans `village_state.life.domains` (joueur → `{ plots, field_level, crops[], granary, house_level, harvests, rent_total_eur }` ; `crops[i]` = `{ crop, planted_at, ready_at }` en horodatages ISO écrits avec `now`, état de la parcelle calculé à la lecture) et `life.domains_last` (loyers de la nuit, taxe de séjour). Coût d'agrandissement `120 × 1,6^(parcelles − 2)`, d'amélioration `150 × 1,6^(niveau − 1)`, arrondis à 10 € ; récolte `rendement × 1,4^(niveau − 1)` arrondie. Actions `plant_crop` (`params.crop`, `params.plot` facultatif), `harvest_field`, `sell_produce` / `give_produce` (`params.crop` = culture ou `all`), `expand_field`, `upgrade_field` (0 PA) et `build_house` (1 PA, physique), non délégables ; refus avant tout verrou (`precheck`). Nuit : `processDomains` dans `closeDay`, après les revenus automatiques. Événement `house_built` (frise). Grand livre : compte `private`, catégorie `domain`. Constantes `DOMAIN_*` et `HOUSE_*` (Annexe A). Aucune migration ; moteur `src/engine/domain.ts`, interface `src/app/lib/domain.ts`, `components/DomainCard.tsx`.
+
+### 5.16 Argent facile & automatisation : entreprises privées, coffre, intendant
+
+Demandé par l'utilisateur le 03/12/2026 : « des manières plus faciles de gagner de l'argent, avec des possibilités d'automatisation des rentrées d'argent pour vraiment monter en puissance ». La chaîne d'automatisation va **de la main au moteur** : ramasser et vendre soi-même (§5.15), puis une **entreprise** qui rapporte seule, puis un **intendant** qui fait tourner le tout sans le joueur et **réinvestit**. Tout se joue sur l'**argent privé** ; une taxe communale relie ces fortunes à la caisse du hameau. **Pas de Bourse du hameau** (refusée par l'utilisateur) : une entreprise n'a pas de parts.
+
+**Entreprises privées.** Chaque joueur peut ouvrir une fois chacune des entreprises du catalogue, payée sur son épargne, sans énergie :
+
+| Entreprise | Acte | Ouverture | Recette (niv. 1) | Inspirée de |
+|---|---|---|---|---|
+| 🥚 Boutique de la ferme | I | 120 € | 0,60 €/h | — |
+| 🍯 Miellerie des Pyrénées | I | 250 € | 1,10 €/h | — |
+| 🥐 Boulangerie-pâtisserie | I | 450 € | 1,80 €/h | — |
+| 🍻 Bar-restaurant | II | 900 € | 3,20 €/h | — |
+| 🥃 Distillerie de ratafia | II | 1 500 € | 5 €/h | — |
+| 🧭 Agence de tourisme de montagne | II | 2 200 € | 7 €/h | — |
+| 🚚 Comptoir d'export vers l'Andorre | II | 3 000 € | 9 €/h | Andorre |
+| 🪙 Pièces & médailles de collection | III | 6 000 € | 16 €/h | Saint-Marin |
+| 🖼️ Musée & billetterie | III | 9 000 € | 22 €/h | Vatican |
+| 🌐 Nom de domaine national « .gx » | III | 14 000 € | 32 €/h | Tuvalu (« .tv ») |
+| 🏦 Banque privée & sociétés domiciliées | III | 22 000 € | 48 €/h | Liechtenstein |
+| 🎰 Casino du hameau | III | 35 000 € | 72 €/h | Monaco |
+
+**Niveaux et paliers (courbe « idle »).** Le niveau suivant coûte le prix d'ouverture × 1,15^niveau ; la recette vaut recette de base × niveau, **doublée** à chaque palier atteint (niveaux **10, 25 et 50** : ×2, ×4, ×8). Niveau 10 au plus à l'Acte I, 25 à l'Acte II, 50 à l'Acte III. Chaque palier est annoncé à tous.
+
+**Le coffre et l'absence.** Les recettes tombent **chaque heure réelle** dans le coffre du joueur, même quand il ne joue pas, mais seulement jusqu'à un **plafond** : 12 h de recette (Tirelire), puis 18 h (Caisse en bois, 300 €), 24 h (Coffre de fer, 900 €), 36 h (Coffre-fort, 2 500 €), 48 h (Salle des coffres, 6 000 €). Coffre plein : les entreprises ne gagnent plus rien. **Relever** le coffre (0 ⚡) verse son contenu sur l'argent privé, moins **10 % de taxe communale** pour la caisse. C'est la raison de revenir chaque jour.
+
+**L'intendant.** Embauché 250 € puis payé **35 € chaque lundi** (faute d'épargne, il s'en va). Chaque nuit à minuit, il **relève le coffre**, **ramasse** le champ et **ressème la même culture** sur chaque parcelle (graines payées sur l'épargne), **vend le grenier** si le cours du jour est bon (≥ 1) ou si le grenier est plein à 70 %, et, si on le lui demande, **réinvestit** : une amélioration par nuit, la moins chère (niveau d'entreprise, ou coffre tant qu'il garde moins de 24 h), en laissant toujours **200 €** au joueur.
+
+**Gestes simples pour le hameau.** Les **commandes régulières** (§5.12) se **renouvellent seules** chaque lundi tant qu'elles ne sont pas rompues ; on peut les **résilier** (sans pénalité si aucune livraison n'a été manquée dans la semaine). « **Tout vendre au marché** » (1 ⚡) descend à Organyà avec tous les surplus d'un coup, au prix du jour (+30 % le samedi), dans la limite de ce que le marché prend dans la semaine ; le hameau garde 14 jours de rations (au moins 20) et 15 stères de bois. Le **grenier privé** se vend **au cours du jour** (prix fixe ± 15 %, +30 % le samedi).
+
+**À l'écran.** Économie → « Mes entreprises » (ouvert par défaut, juste sous « Mon domaine ») : le coffre (montant qui monte, barre jusqu'au plafond, « plein dans… », gros bouton **Relever**), les entreprises avec leur palier et le bouton d'amélioration (« conseillé » sur la plus rentable), le catalogue (verrouillé par Acte, avec le micro-État d'inspiration), l'intendant (embaucher, réinvestir, renvoyer, bilan de la nuit) et le classement des entrepreneurs. Le fil « Aujourd'hui » propose de **relever le coffre** (urgent s'il est plein) ou d'ouvrir une première entreprise. Le marché d'Organyà a son bouton **Tout vendre**. La tuile Argent montre la recette par jour des entreprises.
+
+> **Précisions V6.6 — Argent facile & automatisation (deuxième série, demandée par l'utilisateur le 03/12/2026).** État dans `village_state.life.businesses` (joueur → `{ owned: { id → { level, since } }, vault_eur, vault_at, vault_level, collected_total_eur, steward: { since, reinvest } | null }`) et `life.stewards_last` (joueur → bilan de la nuit : coffre, parcelles ramassées / fanées / ressemées, vente, réinvestissement). Le coffre se calcule à la lecture : `min(plafond, vault_eur + recette × heures depuis vault_at)` ; toute ouverture, amélioration ou relève arrête d'abord le compte (`vault_at` = maintenant). Recette `base × niveau × 2^(paliers atteints)`, coût du niveau suivant `ouverture × 1,15^niveau` arrondi à l'euro. Actions sans énergie et non délégables : `open_business`, `upgrade_business` (`params.business`), `collect_business`, `upgrade_vault`, `hire_steward` (`params.reinvest` = `on`/`off`), `set_steward_reinvest` (`params.on`), `dismiss_steward`, `cancel_order` (`params.order`) ; `market_sell_all` (1 PA) ; `sign_order` accepte `params.renew` (vrai par défaut, champ `renew` de la commande). Nuit : `processStewards` dans `closeDay` juste après `processDomains` (heure = minuit) ; lundi : `closeIncomeWeek` renouvelle les commandes puis `closeBusinessWeek` paie les intendants. Cours du jour `produceDayFactor(jour)`. Événements `business_opened`, `business_milestone`, `steward_left`, `order_cancelled`. Grand livre : compte `private` (et `treasury` pour la taxe), catégorie `business`. Constantes `BUSINESS_*`, `VAULT_LEVELS`, `STEWARD_*`, `PRODUCE_PRICE_SWING`, `MARKET_SELL_ALL_*` (Annexe A). Aucune migration ; moteur `src/engine/business.ts`, interface `src/app/lib/business.ts`, `components/BusinessCard.tsx`.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

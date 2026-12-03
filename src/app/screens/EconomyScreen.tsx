@@ -5,8 +5,9 @@
  * le menu du compte (#/compte/fournisseurs, #/compte/registre).
  */
 import { useMemo, useState } from 'react';
-import { CATALOG, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
+import { CATALOG, constants, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
+import { BusinessCard } from '../components/BusinessCard.tsx';
 import { DomainCard } from '../components/DomainCard.tsx';
 import { FundCard } from '../components/FundCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
@@ -16,11 +17,12 @@ import { eur, num, dateTime } from '../lib/format.ts';
 import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
 import { domainView } from '../lib/domain.ts';
+import { businessView, sellAllPreview } from '../lib/business.ts';
 import { fundView } from '../lib/funds.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
 import { residentWorkView } from '../lib/residentWork.ts';
-import { useData, useNow } from '../state/GameContext.tsx';
+import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
 /** Marché d'Organyà : un lot par produit au prix du jour, « Vendre » ouvre l'action pré-remplie. */
 function MarketCard() {
@@ -29,8 +31,27 @@ function MarketCard() {
   const board = useMemo(() => marketBoard(data.village, now), [data.village, now]);
   const [item, setItem] = useState<string | null>(null);
   const def = getAction('market_sale');
+  const { api, perform, toast } = useGame();
+  const [busy, setBusy] = useState(false);
+  const all = useMemo(() => sellAllPreview(data, now), [data, now]);
+  async function sellAll() {
+    setBusy(true);
+    const r = await perform(() => api.action({ action_code: 'market_sell_all' }), (res) => (res.ok ? res.narrative ?? 'Tout est vendu.' : undefined));
+    setBusy(false);
+    if (r && !r.ok) toast('error', r.error ?? 'Action refusée.');
+  }
   return (
     <div className="space-y-2">
+      {all.quotes.length > 0 && (
+        <div className="rounded-xl border border-gold-500/50 bg-gold-100/60 p-2" data-sell-all>
+          <Button className="w-full" disabled={busy || data.me.action_points < 1} onClick={() => void sellAll()}>
+            Tout vendre +{eur(all.total)} · 1 ⚡
+          </Button>
+          <p className="mt-1 text-xs text-ink-soft">
+            {all.text}. Le hameau garde {all.keepRations} rations ({constants.MARKET_SELL_ALL_FOOD_DAYS} jours) et {constants.MARKET_SELL_ALL_KEEP.wood} stères.
+          </p>
+        </div>
+      )}
       <p className="text-sm text-ink-soft">
         Vendez les surplus du hameau : un lot à la fois, au prix du jour{board.saturday ? ' — c’est samedi, jour de marché : +30 % !' : ' (samedi : +30 %)'}. Le marché sature au fil de la semaine.
       </p>
@@ -64,6 +85,7 @@ export function EconomyScreen() {
   const income = useMemo(() => incomeView(data, now), [data, now]);
   const board = useMemo(() => marketBoard(v, now), [v, now]);
   const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
+  const biz = useMemo(() => businessView(data, data.me.id, now), [data, now]);
   const idle = work.tonight.unassigned;
   return (
     <div className="space-y-3">
@@ -83,6 +105,16 @@ export function EconomyScreen() {
         badge={domain.ready > 0 ? <Badge tone={domain.spoiling > 0 ? 'ember' : 'gold'}>{domain.ready}</Badge> : undefined}
       >
         <DomainCard />
+      </Fold>
+      <Fold
+        id="eco-business"
+        emoji="🏪"
+        title="Mes entreprises"
+        defaultOpen
+        summary={biz.owned.length === 0 ? 'Ouvrez une entreprise : elle rapporte même pendant votre absence' : biz.vault.full ? 'Coffre plein : relevez-le !' : `Coffre ${biz.vault.amount.toFixed(2).replace('.', ',')} € · ${eur(biz.perDay)} / jour`}
+        badge={biz.owned.length > 0 && biz.vault.pct >= 0.5 ? <Badge tone={biz.vault.full ? 'ember' : 'gold'}>💰</Badge> : undefined}
+      >
+        <BusinessCard />
       </Fold>
       <Fold id="eco-market" emoji="🧺" title="Marché d'Organyà" summary={board.bestLot ? `Meilleur lot du jour : ${board.bestLot.item.label}, ${eur(board.bestLot.lotPrice)}` : 'Rien à vendre pour l’instant'}>
         <MarketCard />

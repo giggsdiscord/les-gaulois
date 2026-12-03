@@ -12,6 +12,7 @@ import {
   lifeOf,
   performAction,
   planHarvest,
+  produceDayFactor,
   processDomains,
   rentForNight,
   upgradeFieldCost,
@@ -119,9 +120,13 @@ describe('Semer, ramasser, vendre', () => {
     const cash = s.village.treasury_eur;
     const r = act(s, 'sell_produce');
     expect(r.ok).toBe(true);
-    // 50 × 1 + 10 × 0,6 = 56 € ; taxe 5,60 €
-    expect(ely(r.snapshot).private_wealth_eur).toBe(2000 + 50.4);
-    expect(r.snapshot.village.treasury_eur).toBeCloseTo(cash + 5.6);
+    // 50 × 1 + 10 × 0,6 = 56 € au prix fixe, × cours du jour (V6.6) ; taxe 10 %
+    const f = produceDayFactor('2026-11-25');
+    expect(f).toBeGreaterThanOrEqual(1 - C.PRODUCE_PRICE_SWING);
+    expect(f).toBeLessThanOrEqual(1 + C.PRODUCE_PRICE_SWING);
+    const gross = Math.round(56 * f * 100) / 100;
+    expect(ely(r.snapshot).private_wealth_eur).toBeCloseTo(2000 + gross - Math.round(gross * 10) / 100, 1);
+    expect(r.snapshot.village.treasury_eur).toBeCloseTo(cash + gross / 10, 1);
     expect(domainOf(r.snapshot.village, ELY).granary).toEqual({});
     expect(act(r.snapshot, 'sell_produce').error).toMatch(/vide/);
   });

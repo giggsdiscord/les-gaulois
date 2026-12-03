@@ -77,7 +77,7 @@ export function energyOf(data: ReserveData) {
   return computeEnergyBalance(snapshotOf(data));
 }
 
-function snapshotOf(data: ReserveData): GameSnapshot {
+export function snapshotOf(data: ReserveData): GameSnapshot {
   return {
     village: data.village,
     players: data.players,

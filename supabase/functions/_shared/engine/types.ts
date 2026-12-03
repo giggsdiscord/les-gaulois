@@ -245,6 +245,55 @@ export interface VillageLife {
   domains?: Record<string, PlayerDomain>;
   /** Loyers et confort de la nuit dernière (V6.5). */
   domains_last?: DomainNight | null;
+  /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
+  businesses?: Record<string, PlayerBusinesses>;
+  /** Ce que les intendants ont fait la nuit dernière (V6.6) : joueur → bilan. */
+  stewards_last?: Record<string, StewardNight> | null;
+}
+
+/** Une entreprise privée d'un joueur (V6.6). */
+export interface PlayerBusiness {
+  level: number;
+  /** Jour local d'ouverture. */
+  since: string;
+}
+
+/** Intendant d'un joueur (V6.6) : il relève le coffre, ramasse, ressème, vend et peut réinvestir. */
+export interface Steward {
+  since: string;
+  reinvest: boolean;
+}
+
+/** Entreprises privées d'un joueur (V6.6) : le coffre se remplit seul jusqu'à un plafond. */
+export interface PlayerBusinesses {
+  owned: Record<string, PlayerBusiness>;
+  /** Montant déjà acquis au moment `vault_at` (avant taxe). */
+  vault_eur: number;
+  /** Dernier arrêté du coffre (relève, ouverture, amélioration) ; null = jamais. */
+  vault_at: ISODate | null;
+  /** Niveau du coffre (1 à 5) : plafond en heures de recette. */
+  vault_level: number;
+  /** Total relevé depuis le début (net de taxe). */
+  collected_total_eur: number;
+  steward?: Steward | null;
+}
+
+/** Bilan d'une nuit d'intendant (V6.6). */
+export interface StewardNight {
+  day: string;
+  /** Relevé du coffre (net de taxe). */
+  collected: number;
+  /** Parcelles ramassées et unités rentrées. */
+  harvested: number;
+  units: number;
+  /** Parcelles fanées (perdues) nettoyées. */
+  lost?: number;
+  /** Parcelles ressemées. */
+  replanted: number;
+  /** Vente du grenier (net de taxe). */
+  sold: number;
+  /** Amélioration achetée en réinvestissant (libellé). */
+  upgraded: string | null;
 }
 
 /** Culture plantée sur une parcelle du champ privé (V6.5) : horodatages réels. */
@@ -341,6 +390,8 @@ export interface ActiveOrder {
   delivered: number;
   missed: number;
   earned_eur: number;
+  /** Renouvelée seule chaque lundi tant qu'elle n'est pas rompue (V6.6). */
+  renew?: boolean;
 }
 
 /** Une ligne du bilan de la nuit (V6.1). */
