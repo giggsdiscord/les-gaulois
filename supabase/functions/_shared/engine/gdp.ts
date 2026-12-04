@@ -27,7 +27,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish' | 'hazards';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish' | 'hazards' | 'commons';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -73,6 +73,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   services: { label: 'Services entre joueurs', icon: '🤝' },
   parish: { label: 'Paroisse (grâces & offrandes)', icon: '⛪' },
   hazards: { label: 'Primes de crise (alertes réglées)', icon: '🛟' },
+  commons: { label: 'Caisse du village (coffre, loyers, contrats)', icon: '🏦' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -132,7 +133,9 @@ export function gdpParts(s: View): GdpPart[] {
   const parish = Math.max(0, Number(life.parish_last_week_eur) || 0, Number(life.parish_week_eur) || 0) * 52;
   // Primes de crise (V7.2) : alertes météo réglées, même règle
   const hazards = Math.max(0, Number(life.hazard_last_week_eur) || 0, Number(life.hazard_week_eur) || 0) * 52;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish, hazards };
+  // Caisse du village (V7.3) : coffre commun, loyers, contrats de la région, même règle
+  const commons = Math.max(0, Number(life.commons?.last_week_eur) || 0, Number(life.commons?.week_eur) || 0) * 52;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish, hazards, commons };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 

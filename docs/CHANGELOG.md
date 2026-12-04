@@ -1,5 +1,14 @@
 # Historique des versions du GDD
 
+### V7.3 — 04/12/2026 — Caisse du village & revalorisation des revenus
+- **Coffre du village** (§5.22, Économie → Caisse du village) : il se remplit chaque heure (base, installations, gîte, internet, grandes sociétés) jusqu'à 12 h ; n'importe qui le relève sans énergie : 10 % pour soi + **prime de relève du jour** avec série 🔥, le reste à la caisse.
+- **Loyers chaque nuit** : antenne louée à l'opérateur (30 à 150 € selon internet), **toits loués** à une coopérative solaire (5 € par toit, 12 au plus).
+- **Taxe communale votée** sur les coffres des joueurs (5 à 25 %, appliquée le lundi).
+- **Contrats de la région** (déneigement, sentiers, berges, abri de berger, faune, guet contre le feu) : 25 € par coup de main, 240 à 480 € pour la caisse.
+- **Revalorisation demandée par l'utilisateur** : installations ×3, commandes ×2, services payants ×3, gîte ×2, prix du marché ×1,5.
+- Correctif : le déploiement des Edge Functions échouait depuis la V6.7 (jeton GitHub expiré) → « Action inconnue » en jeu réel ; jeton renouvelé, serveur redéployé.
+- Aucune migration (`village_state.life.commons`) ; nouveaux tests `commons` (moteur) et `app/commons` (interface + démo).
+
 ### V7.2 — 03/12/2026 — Événements extérieurs réalistes
 - **10 alertes déclenchées par la météo réelle** (§5.21) et la saison : crue, tempête, grosse chute de neige, gel des canalisations, canicule, départ de feu, sécheresse (jours secs d'affilée), mildiou, épidémie de grippe, panne de réseau. La **prévision du lendemain** donne une alerte anticipée avec un jour de plus pour réagir.
 - **Deux solutions par alerte** (coût, coups de main à plusieurs, effets) ; sans solution à l'échéance, la nuit fait les dégâts (stocks, bâtisses abîmées, santé, réseau d'eau, voisins).

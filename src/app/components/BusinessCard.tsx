@@ -4,7 +4,7 @@
  * l'Acte III), le coffre à agrandir et l'intendant. Onglet Économie (carte unique).
  */
 import { useMemo, useState } from 'react';
-import { constants as C, dailyBonusQuote, dayKey } from '../engine.ts';
+import { businessTaxPct, constants as C, dailyBonusQuote, dayKey } from '../engine.ts';
 import { countdown, eur } from '../lib/format.ts';
 import { bestOpening, bestUpgrade, businessBoard, businessView, type CatalogRow, type OwnedRow } from '../lib/business.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
@@ -115,7 +115,7 @@ export function BusinessCard() {
           <Button className="mt-2 w-full" size="lg" disabled={busy || bv.vault.amount < 0.01} onClick={() => void run('collect_business')}>
             Relever +{euro2(bv.vault.net)}
           </Button>
-          <p className="mt-1 text-center text-[11px] text-ink-soft">{C.BUSINESS_TAX_PCT} % de taxe communale vont à la caisse du hameau.</p>
+          <p className="mt-1 text-center text-[11px] text-ink-soft">{businessTaxPct(data.village)} % de taxe communale (votée) vont à la caisse du hameau.</p>
           {bv.vault.next && (
             <div className="mt-2 flex items-center gap-2 border-t border-parchment-300 pt-2">
               <p className="min-w-0 flex-1 text-xs">

@@ -49,7 +49,7 @@ describe('PIB & rang mondial (interface + démo)', () => {
     expect(g.source).toBe('demo');
     expect(g.ladder.filter((r) => r.me)).toHaveLength(1);
     expect(g.of).toBe(C.WORLD_COUNTRIES.filter((c) => c.pcap_usd !== null).length + 1);
-    expect(g.parts.map((p) => p.key)).toEqual(['companies', 'businesses', 'installs', 'rents', 'market', 'services', 'parish', 'hazards']);
+    expect(g.parts.map((p) => p.key)).toEqual(['companies', 'businesses', 'installs', 'rents', 'market', 'services', 'parish', 'hazards', 'commons']);
     expect(g.sovereign.tier).toBe(0);
     expect(g.sovereign.tiers).toHaveLength(C.SOVEREIGN_TIERS.length);
     expect(gdpSummary(g)).toBeTruthy();

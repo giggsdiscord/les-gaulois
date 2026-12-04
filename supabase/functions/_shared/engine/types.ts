@@ -280,6 +280,8 @@ export interface VillageLife {
   /** Primes de crise versées cette semaine et la semaine écoulée (V7.2, reprises par le PIB). */
   hazard_week_eur?: number;
   hazard_last_week_eur?: number;
+  /** Caisse du village (V7.3) : coffre commun, loyers, taxe communale votée, contrats de la région. */
+  commons?: CommonsState;
   /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
   daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
@@ -657,6 +659,36 @@ export interface VisitorVisit {
   /** Jour local d'arrivée (AAAA-MM-JJ) et heure limite de réponse (ISO). */
   day: string;
   due_at: string;
+}
+
+/** Caisse du village (V7.3). Toutes les clés sont facultatives. */
+export interface CommonsState {
+  /** Dernière relève du coffre du village (ISO) ; absent = coffre plein. */
+  vault_at?: string;
+  /** Joueur → dernier jour de relève et série de jours d'affilée. */
+  collect_streak?: Record<string, { day: string; streak: number }>;
+  /** Toits loués à une société d'énergie. */
+  roofs_leased?: boolean;
+  /** Taxe communale sur les coffres des joueurs (%) et votes de la semaine (joueur → taux). */
+  tax_pct?: number;
+  tax_votes?: Record<string, number>;
+  /** Contrat de la région en cours, dernier contrat clos, pause. */
+  contract?: PublicContract | null;
+  contract_last?: { id: string; done: boolean; day: string; pay_eur: number } | null;
+  contract_next_day?: string | null;
+  /** Loyers de la nuit dernière. */
+  last?: { day: string; antenna_eur: number; roofs_eur: number } | null;
+  /** Recettes de la caisse du village cette semaine et la semaine écoulée (PIB). */
+  week_eur?: number;
+  last_week_eur?: number;
+}
+
+export interface PublicContract {
+  id: string;
+  opened_day: string;
+  due_day: string;
+  done_steps: number;
+  helpers: Record<string, number>;
 }
 
 /** Événement extérieur en cours (V7.2). */

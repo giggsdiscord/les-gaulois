@@ -59,9 +59,9 @@ describe('Installations', () => {
     processIncome(s, fx, 'summer', '2026-11-25');
     expect(s.village.tomatoes_stock).toBe(25);
     expect(s.village.wood_stock).toBe(wood + C.WOOD_CONTRACT_STERES);
-    // 5 × 2,4 + 4 × 2 × 1,5
-    expect(s.village.treasury_eur).toBe(cash + 12 + 12);
-    expect(lifeOf(s.village).income_last?.eur).toBe(24);
+    // 5 × 7,2 + 12 × 2 × 1,5
+    expect(s.village.treasury_eur).toBe(cash + 36 + 36);
+    expect(lifeOf(s.village).income_last?.eur).toBe(72);
     expect(fx.ledger.filter((l) => l.category === 'income')).toHaveLength(2);
   });
 
@@ -118,8 +118,8 @@ describe('Installations', () => {
     const g = neighborGauge(s.village, 'ayuntamiento');
     const cash = s.village.treasury_eur;
     processIncome(s, emptyFx(), 'autumn', '2026-11-25');
-    // 1,5 × 4 + 90 + 40 + (10 + 15)
-    expect(s.village.treasury_eur).toBe(cash + 6 + 90 + 40 + 25);
+    // 4,5 × 4 + 270 + 120 + (30 + 45)
+    expect(s.village.treasury_eur).toBe(cash + 18 + 270 + 120 + 75);
     expect(neighborGauge(s.village, 'ayuntamiento')).toBe(g + C.ARMY_PROTECTION_GAUGE);
     s.village.perimeter_threat_pct = 60;
     expect(planIncomeNight(s, 'autumn').lines.find((l) => l.id === 'army_protection')?.idle).toMatch(/Menace/);
@@ -148,8 +148,8 @@ describe('Commandes régulières', () => {
     processIncome(t, emptyFx(), 'autumn', '2026-11-25');
     expect(t.village.wood_stock).toBe(8);
     expect(t.village.food_rations).toBe(47);
-    expect(t.village.treasury_eur).toBe(cash + 18 + 15);
-    expect(lifeOf(t.village).orders?.bakery_wood).toMatchObject({ delivered: 1, missed: 0, earned_eur: 18 });
+    expect(t.village.treasury_eur).toBe(cash + 36 + 30);
+    expect(lifeOf(t.village).orders?.bakery_wood).toMatchObject({ delivered: 1, missed: 0, earned_eur: 36 });
   });
 
   it('deux livraisons manquées : le client rompt et la relation baisse', () => {
@@ -181,7 +181,7 @@ describe('Services payants', () => {
     const cash = s.village.treasury_eur;
     const r = act(s, 'paid_service', { service: 'guided_walk' });
     expect(r.ok).toBe(true);
-    expect(r.snapshot.village.treasury_eur).toBe(cash + 25 + C.SERVICE_WALK_GITE_BONUS);
+    expect(r.snapshot.village.treasury_eur).toBe(cash + 75 + C.SERVICE_WALK_GITE_BONUS);
     s = withLife({ services_week: { lessons: 3 } });
     expect(act(s, 'paid_service', { service: 'lessons' }).error).toMatch(/déjà 3 fois/);
     expect(act(s, 'paid_service', { service: 'nope' }).error).toMatch(/inconnu/);

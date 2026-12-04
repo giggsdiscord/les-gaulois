@@ -46,6 +46,7 @@ import { confessionTodo, confessionView } from './confession.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { hazardsView, hazardTodo } from './hazards.ts';
+import { commonsTodo, commonsView } from './commons.ts';
 import { incomeView } from './income.ts';
 import { fundView } from './funds.ts';
 import { electionView } from './election.ts';
@@ -411,7 +412,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       key: btodo.key, emoji: btodo.emoji, title: btodo.title, urgent: btodo.urgent, score: btodo.key === 'business:collect' ? (btodo.urgent ? 70 : 54) : 34,
       short: btodo.detail.slice(0, 70),
       why: btodo.key === 'business:collect'
-        ? `Vos entreprises remplissent votre coffre chaque heure, même pendant votre absence, mais seulement jusqu’à son plafond : au-delà, la recette est perdue. Relevez-le (${C.BUSINESS_TAX_PCT} % vont à la caisse commune), agrandissez-le, ou embauchez un intendant qui le relève chaque nuit.`
+        ? `Vos entreprises remplissent votre coffre chaque heure, même pendant votre absence, mais seulement jusqu’à son plafond : au-delà, la recette est perdue. Relevez-le (la taxe communale votée va à la caisse commune), agrandissez-le, ou embauchez un intendant qui le relève chaque nuit.`
         : 'Une entreprise privée rapporte chaque heure sans rien faire : un revenu de plus pour vous, et une taxe pour la caisse commune.',
       actionCode: btodo.actionCode, ...(btodo.params ? { preset: { params: btodo.params } } : {}),
       steps: ['Sans énergie (⚡).', 'Onglet Économie → Mes entreprises.'],
@@ -495,6 +496,10 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       ],
       gain: col.def.summary,
     });
+  }
+  // Caisse du village (V7.3) : coffre commun, contrat de la région, toits à louer
+  for (const t of commonsTodo(commonsView(data, now))) {
+    P.add({ key: t.key, emoji: t.emoji, title: t.title, urgent: t.urgent, score: t.score, short: t.short, why: t.why, actionCode: t.actionCode, gain: t.gain });
   }
   // Événements extérieurs (V7.2) : une alerte météo attend des coups de main
   const hz = hazardTodo(hazardsView(data, now));

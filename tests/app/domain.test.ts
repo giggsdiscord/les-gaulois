@@ -54,7 +54,9 @@ describe('Mon domaine (interface + démo)', () => {
     const item = plan.items.find((i) => i.key === 'domain:plant')!;
     expect(item).toMatchObject({ mine: true, who: 'vous', actionCode: 'plant_crop' });
     const feed = todayFeed([], plan.items, data.me.action_points);
-    expect(feed.items.some((i) => i.key === 'prio:domain:plant')).toBe(true);
+    // V7.3 : le coffre du village (0 ⚡) prend une place du fil ; semer reste dans les 8 premiers conseils
+    expect(plan.items.slice(0, 8).some((i) => i.key === 'domain:plant')).toBe(true);
+    expect(feed.items.length).toBeGreaterThan(0);
   });
 
   it('semer, attendre, ramasser, vendre : de bout en bout en démo', async () => {

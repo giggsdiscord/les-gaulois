@@ -1,6 +1,6 @@
 ---
-version: 7.2
-date: 2026-12-03
+version: 7.3
+date: 2026-12-04
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
@@ -634,6 +634,25 @@ Demandé par l'utilisateur le 03/12/2026 : des **événements extérieurs réali
 **À l'écran.** Hameau → pli « Événements » : la carte « Alertes météo » est en tête (cause réelle, « alerte anticipée », échéance, primes et série, barre des coups de main, « Déjà là : … », ce qui arrive sans solution, un bouton par solution puis « Donner un coup de main ») ; sans alerte, « Ciel calme », jours secs et dernière alerte. Conseil « Alerte : … → +30 € pour vous » dans « Aujourd'hui » (urgent le dernier jour). Action « Faire face à l'alerte » (menu Agir → Chantiers & bâti, sélecteur de solution). La Gazette ouvre une section « Coups du ciel » (texte de secours : « Coups du ciel : … »).
 
 > **Précisions V7.2.** Moteur `src/engine/hazards.ts` (`hazardCandidates`, `hazardMatches`, `pickHazard`, `hazardBlocker`, `faceHazard`, `processHazards` dans `closeDay` après `processVisitors` avec la graine `<village>:hazards:<jour>`, `closeHazardWeek` le lundi) ; constantes `HAZARDS`, `HAZARD_*` (Annexe A). État dans `village_state.life` : `hazard` (`{ id, day, due_day, forecast, choice, done_steps, helpers }`), `hazard_last`, `hazard_next_day`, `hazard_streak`, `hazard_best_streak`, `dry_days` (pluie < 1 mm), `hazard_week_eur` / `hazard_last_week_eur`. Les dégâts aux bâtisses touchent les 3 bâtisses en service les mieux conservées (sous 30 % : endommagées). Action `face_hazard` (1 ⚡, non délégable, `params.choice`). Événements `hazard_alert` / `hazard_resolved` / `hazard_ignored` titrés « Alerte : … ». Grand livre : catégorie `hazards`. **Aucune migration.**
+
+### 5.22 Caisse du village & revalorisation des revenus du hameau (V7.3)
+
+Demandé par l'utilisateur le 04/12/2026 : « que le village gagne un peu plus d'argent rapidement avec des choses qu'on met en place », et « augmenter l'argent que rapportent déjà les autres choses ». Quatre sources nouvelles, toutes versées à la **caisse commune** :
+
+1. **Coffre du village.** Il se remplit chaque heure : 5 € de base, +2 € par installation qui tourne, +4 € si le gîte est ouvert, +3 € par niveau d'internet, +6 € par grande société. Il contient au plus **12 h** de recette (au-delà, c'est perdu). N'importe quel joueur le relève (**0 ⚡**) : il garde **10 %**, le reste va à la caisse ; sa **première relève du jour** lui donne en plus une **prime** de 15 € (+10 € par jour d'affilée, jusqu'à 7 jours, série 🔥).
+2. **Loyers de chaque nuit.** L'opérateur paie l'**antenne** selon le niveau d'internet (30 € l'antenne 4G, 70 € la parabole, 150 € la fibre). Les **toits** se louent une fois pour toutes à une coopérative solaire (action « Louer les toits du hameau », 1 ⚡) : 5 € par nuit et par bâtisse en service (12 au plus).
+3. **Taxe communale votée** sur les coffres des entreprises des joueurs : 5, 10, 15, 20 ou 25 % (10 % au départ). Chacun vote quand il veut (0 ⚡) ; le taux le plus voté s'applique le lundi (à égalité, le plus proche du taux en vigueur, puis le plus bas).
+4. **Contrats de la région.** Presque chaque nuit sans contrat, la comarque, la Generalitat, l'Agence catalane de l'eau, le parc naturel ou les pompiers proposent un chantier : déneigement (hiver), sentiers ou guet contre les incendies (été), berges, abri de berger, comptage de la faune. 2 à 4 coups de main (1 ⚡ chacun, **25 € pour celui qui aide**), 240 à 480 € pour la caisse s'il est fini à temps (3 à 4 jours) et mairie +3 ; manqué : mairie −4.
+
+Les recettes de la semaine (coffre, loyers, contrats) entrent dans le **PIB** (composante « Caisse du village », meilleure des deux dernières semaines × 52).
+
+**Revalorisation des revenus existants** : installations automatiques ×3 (étal 7,2 €/kg de tomates ou 9 € la ration, lait et laine 4,5 € par bête et 45 € au plus, tournée du pain 10,5 € la ration, revente d'électricité 12 € par palier, réservation du gîte 24 € ou 30 €, péage 36 € ou 18 €, location de l'atelier 42 €, export nucléaire 270 €, protection armée 120 €, timbres 30 € + 0,9 € par point de notoriété) ; commandes régulières ×2 (rations 10 €, stère 18 €, fromage 34 €/kg, tomates 8 €/kg, ratafia 28 €) ; services payants ×3 (réparations 90 €, balade 75 € + 30 € si le gîte est ouvert, cours 60 €) ; recette hebdomadaire du gîte ×2 (1 600 à 5 000 €) ; prix de base du marché d'Organyà ×1,5 (sauf le gasoil). Les charges et les prix d'installation ne changent pas.
+
+**À l'écran.** Économie → pli « Caisse du village » (ouvert par défaut) : coffre (contenu, recette par heure ligne par ligne, plein dans…, part pour vous, prime de relève, part de la caisse, bouton « Relever »), loyers de la nuit et bouton « Louer les toits », contrat de la région (client, échéance, barre, « Donner un coup de main »), vote de la taxe. Conseils « Relever le coffre du village → +39 € pour vous », « Contrat : … », « Louer les toits » dans « Aujourd'hui ». Menu Agir → Argent & commerce, avec les gestes impossibles grisés (coffre vide, toits déjà loués, aucun contrat).
+
+> **Précisions V7.3.** Moteur `src/engine/commons.ts` (`commonsVaultLines`/`commonsVaultRate`/`commonsVaultAmount`, `collectCommonsVault`, `planCommonsRents`, `leaseRoofs`, `businessTaxPct` (lu par `collectVault` de business.ts), `voteBusinessTax`/`businessTaxOutcome`, `workPublicContract`, `processCommons` dans `closeDay` après `processHazards` avec la graine `<village>:commons:<jour>`, `closeCommonsWeek` le lundi). Constantes `COMMONS_*`, `ANTENNA_RENT_EUR`, `ROOF_RENT_*`, `BUSINESS_TAX_RATES`, `PUBLIC_CONTRACTS`, `CONTRACT_*`. État `village_state.life.commons` (`vault_at` — absent = coffre plein —, `collect_streak`, `roofs_leased`, `tax_pct`, `tax_votes`, `contract`, `contract_last`, `contract_next_day`, `last`, `week_eur`, `last_week_eur`). Actions `collect_village_vault` (0 ⚡), `lease_roofs` (1 ⚡), `vote_business_tax` (0 ⚡, `params.rate`), `work_public_contract` (1 ⚡, physique, geste d'entraide du bilan). Grand livre : catégorie `commons`. Événements titrés « Caisse du village : … ». **Aucune migration.**
+>
+> **Incident du 04/12/2026.** Depuis la V6.7, le déploiement des Edge Functions échouait (« Invalid access token » : jeton `SUPABASE_ACCESS_TOKEN` du dépôt GitHub expiré) : le site était en V7.2 mais le serveur en V6.6, d'où des « Action inconnue » (confession, prime du jour, antenne, impôt) et un coffre payé sans le ×4 de la V7.0. Jeton renouvelé par l'utilisateur, fonctions redéployées et `deploy:check` vert. À surveiller : l'onglet Actions de GitHub après chaque version.
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

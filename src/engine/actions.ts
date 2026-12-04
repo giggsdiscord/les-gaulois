@@ -15,6 +15,7 @@ import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
+import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
@@ -466,6 +467,37 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
+    code: 'collect_village_vault', label: 'Relever le coffre du village', description: `Le coffre du village se remplit chaque heure (installations, gîte, internet, grandes sociétés), jusqu’à ${C.COMMONS_VAULT_HOURS} h de recette. Relevez-le : ${C.COMMONS_COLLECTOR_PCT} % pour vous, le reste pour la caisse, et une prime pour la première relève du jour (série).`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => collectCommonsVault(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return `🏦 Coffre du village : ${r.treasury} € pour la caisse, ${r.share} € pour vous${r.daily.claimed ? '' : ` + prime de relève ${r.daily.eur} € (série ${r.daily.streak} 🔥)`}.`;
+    },
+  },
+  {
+    code: 'lease_roofs', label: 'Louer les toits du hameau', description: `Une coopérative solaire loue les toits des bâtisses en service : ${C.ROOF_RENT_EUR} € par nuit et par toit (${C.ROOF_RENT_MAX_BUILDINGS} au plus) pour la caisse, sans rien à payer.`, anyone: true, apCost: 1, delegable: false, target: 'none',
+    precheck: (s) => leaseRoofsBlocker(s),
+    run: (ctx) => {
+      const r = asAction(() => leaseRoofs(ctx.s, ctx.fx, ctx.actor));
+      return `☀️ Toits loués : ${r.roofs_eur} € par nuit pour la caisse.`;
+    },
+  },
+  {
+    code: 'vote_business_tax', label: 'Voter la taxe communale', description: `Taxe prélevée sur les coffres des entreprises des joueurs (${C.BUSINESS_TAX_RATES.join(', ')} %) : le taux le plus voté s’applique le lundi. Plus elle est haute, plus la caisse du village gagne.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (_s, req) => businessTaxBlocker(req.params?.rate),
+    run: (ctx) => {
+      const rate = asAction(() => voteBusinessTax(ctx.s, ctx.actor.id, ctx.req.params?.rate));
+      return `Vote enregistré : taxe communale à ${rate} % (décompte lundi).`;
+    },
+  },
+  {
+    code: 'work_public_contract', label: 'Travailler pour un contrat de la région', description: `La comarque, la Generalitat ou le parc naturel paient le hameau pour un chantier (déneigement, sentiers, berges…) : chaque coup de main rapporte ${C.CONTRACT_HELPER_EUR} € pour vous, et la caisse touche le contrat entier quand il est fini à temps.`, anyone: true, apCost: 1, physical: true, delegable: false, target: 'none',
+    precheck: (s) => contractBlocker(s.village, null),
+    run: (ctx) => {
+      const r = asAction(() => workPublicContract(ctx.s, ctx.fx, ctx.actor, ctx.now));
+      return r.finished ? `${r.def.icon} Contrat rempli : ${r.def.pay_eur} € pour la caisse, ${C.CONTRACT_HELPER_EUR} € pour vous !` : `${r.def.icon} « ${r.def.title} » : ${r.done}/${r.def.steps}. ${C.CONTRACT_HELPER_EUR} € pour vous.`;
+    },
+  },
+  {
     code: 'help_neighbors', label: 'Rendre service aux voisins', description: 'Un coup de main pour la demande en cours d’Organyà, de la mairie ou des Mossos (1 PA, parfois des ressources). Demande remplie à temps : la relation monte et un bonus tombe ; manquée : elle baisse.', anyone: true, apCost: 1, delegable: false, target: 'none',
     precheck: (s) => neighborHelpBlocker(s.village),
     run: (ctx) => {
@@ -657,7 +689,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // Argent facile & automatisation (V6.6) [GDD §5.16] : entreprises privées, coffre, intendant — sans énergie
   {
-    code: 'open_business', label: 'Ouvrir une entreprise', description: `Boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l’Andorre, et à l’Acte III les revenus des vrais micro-États (pièces de collection, musée, nom de domaine, banque, casino). Payée sur votre épargne ; elle remplit seule votre coffre chaque heure (${C.BUSINESS_TAX_PCT} % de taxe communale à la relève).`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    code: 'open_business', label: 'Ouvrir une entreprise', description: `Boutique de la ferme, miellerie, boulangerie, puis bar, distillerie, agence de tourisme, export vers l’Andorre, et à l’Acte III les revenus des vrais micro-États (pièces de collection, musée, nom de domaine, banque, casino). Payée sur votre épargne ; elle remplit seule votre coffre chaque heure (taxe communale votée, 10 % au départ, à la relève).`, anyone: true, apCost: 0, delegable: false, target: 'none',
     precheck: (s, req) => openBusinessBlocker(s, req.actor_id, req.params?.business),
     run: (ctx) => {
       const def = asAction(() => openBusiness(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.business, ctx.now));
@@ -673,7 +705,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'collect_business', label: 'Relever mon coffre', description: `Vos entreprises remplissent votre coffre chaque heure, même quand vous n’êtes pas là, jusqu’à son plafond (12 h de recette au départ). Relevez-le pour encaisser ; ${C.BUSINESS_TAX_PCT} % vont à la caisse commune.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    code: 'collect_business', label: 'Relever mon coffre', description: `Vos entreprises remplissent votre coffre chaque heure, même quand vous n’êtes pas là, jusqu’à son plafond (12 h de recette au départ). Relevez-le pour encaisser ; la taxe communale (votée, 10 % au départ) va à la caisse commune.`, anyone: true, apCost: 0, delegable: false, target: 'none',
     precheck: (s, req) => ownerBlocker(s.village, req.actor_id),
     run: (ctx) => {
       const r = asAction(() => collectVault(ctx.s, ctx.fx, ctx.actor, ctx.now));

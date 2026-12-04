@@ -22,6 +22,7 @@ import { domainOf, findCrop, granaryCapacity, granaryUsed, harvestField, planHar
 import { pushEvent, pushLedger } from './effects.ts';
 import { dailyFoodConsumption } from './formulas.ts';
 import { ensureLife, lifeOf, sovereignAct } from './life.ts';
+import { businessTaxPct } from './commons.ts';
 import { money } from './math.ts';
 import { activePlayers } from './population.ts';
 import type { EngineEffects, GameSnapshot, Player, PlayerBusinesses, StewardNight, VillageState } from './types.ts';
@@ -198,7 +199,7 @@ export function openBusiness(s: GameSnapshot, fx: EngineEffects, player: Player,
   pushEvent(fx, s, {
     event_type: 'business_opened',
     title: `${player.display_name} ouvre : ${def.icon} ${def.label}`,
-    body: `${def.summary}${def.model ? ` Une idée venue de ${def.model}.` : ''} ${C.BUSINESS_TAX_PCT} % de chaque recette iront à la caisse commune.`,
+    body: `${def.summary}${def.model ? ` Une idée venue de ${def.model}.` : ''} ${businessTaxPct(s.village)} % de chaque recette iront à la caisse commune.`,
     data: { player_id: player.id, business: def.id },
   });
   return def;
@@ -261,7 +262,7 @@ export function collectVault(s: GameSnapshot, fx: EngineEffects, player: Player,
   const b = ensureBusinesses(s.village, player.id);
   const gross = vaultAmount(b, now);
   const full = gross >= vaultCap(b) - 0.01;
-  const tax = money((gross * C.BUSINESS_TAX_PCT) / 100);
+  const tax = money((gross * businessTaxPct(s.village)) / 100);
   const net = money(gross - tax);
   b.vault_eur = 0;
   b.vault_at = now.toISOString();

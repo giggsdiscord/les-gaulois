@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { CATALOG, constants, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { BusinessCard } from '../components/BusinessCard.tsx';
+import { CommonsCard } from '../components/CommonsCard.tsx';
 import { DomainCard } from '../components/DomainCard.tsx';
 import { FundCard } from '../components/FundCard.tsx';
 import { GdpCard } from '../components/GdpCard.tsx';
@@ -21,6 +22,7 @@ import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
 import { domainView } from '../lib/domain.ts';
 import { businessView, sellAllPreview } from '../lib/business.ts';
+import { commonsView } from '../lib/commons.ts';
 import { fundView } from '../lib/funds.ts';
 import { gdpSummary, gdpView } from '../lib/gdp.ts';
 import { incomeView } from '../lib/income.ts';
@@ -94,6 +96,7 @@ export function EconomyScreen() {
   const services = useMemo(() => servicesView(data, now), [data, now]);
   const serviceBadge = services.toDeliver.length + services.toRate.length;
   const gdp = useMemo(() => gdpView(data), [data]);
+  const commons = useMemo(() => commonsView(data, now), [data, now]);
   const idle = work.tonight.unassigned;
   return (
     <div className="space-y-3">
@@ -104,6 +107,16 @@ export function EconomyScreen() {
         <Stat label="Vos économies" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
       </div>
       {v.collectivization_active && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
+      <Fold
+        id="eco-commons"
+        emoji="🏦"
+        title="Caisse du village"
+        defaultOpen
+        summary={`Coffre ${eur(commons.vault.amount)} · ${eur(commons.vault.rate)}/h${commons.contract ? ` · contrat ${commons.contract.done}/${commons.contract.steps}` : ''}`}
+        badge={!commons.collectBlocked && (commons.vault.full || !commons.daily.claimed) ? <Badge tone={commons.vault.full ? 'ember' : 'gold'}>🏦</Badge> : undefined}
+      >
+        <CommonsCard />
+      </Fold>
       <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
         <GdpCard />
       </Fold>

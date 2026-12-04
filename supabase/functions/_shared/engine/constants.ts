@@ -271,8 +271,8 @@ export const SMUGGLING_PROFIT_MIN = 1500; // [GDD §5.2]
 export const SMUGGLING_PROFIT_MAX = 6000;
 export const SMUGGLING_RISK_MIN = 25;
 export const SMUGGLING_RISK_MAX = 45;
-export const GITE_REVENUE_MIN = 800; // [GDD §5.3]
-export const GITE_REVENUE_MAX = 2500;
+export const GITE_REVENUE_MIN = 1600; // [GDD §5.3]
+export const GITE_REVENUE_MAX = 5000;
 export const TREASURY_LEAK_DAILY = 0.002;
 export const PRIVATE_WORK_BASE_EUR = 90;
 
@@ -368,16 +368,16 @@ export type MarketStockKey =
   | 'tomatoes_stock' | 'wood_stock' | 'food_rations' | 'cheese_kg' | 'ratafia_bottles'
   | 'honey_kg' | 'stone_stock' | 'iron_stock' | 'medicine_stock' | 'fuel_stock_l';
 export const MARKET_ITEMS: readonly MarketItem[] = [
-  { id: 'tomatoes', label: 'Tomates du potager', unit: 'kg', lot: 10, price_eur: 3, weekly_cap: 150, stock: 'tomatoes_stock' }, // [GDD §5.5]
-  { id: 'wood', label: 'Bois de chauffage', unit: 'stère', lot: 5, price_eur: 7, weekly_cap: 60, stock: 'wood_stock' }, // [GDD §5.5]
-  { id: 'rations', label: 'Conserves & légumes', unit: 'ration', lot: 5, price_eur: 4, weekly_cap: 60, stock: 'food_rations' }, // [GDD §5.5]
-  { id: 'cheese', label: 'Fromage du hameau', unit: 'kg', lot: 2, price_eur: 14, weekly_cap: 30, stock: 'cheese_kg' }, // [GDD §5.8]
-  { id: 'ratafia', label: 'Ratafia (légal)', unit: 'bouteille', lot: 2, price_eur: 11, weekly_cap: 24, stock: 'ratafia_bottles' }, // [GDD §5.8]
+  { id: 'tomatoes', label: 'Tomates du potager', unit: 'kg', lot: 10, price_eur: 4.5, weekly_cap: 150, stock: 'tomatoes_stock' }, // [GDD §5.5]
+  { id: 'wood', label: 'Bois de chauffage', unit: 'stère', lot: 5, price_eur: 10.5, weekly_cap: 60, stock: 'wood_stock' }, // [GDD §5.5]
+  { id: 'rations', label: 'Conserves & légumes', unit: 'ration', lot: 5, price_eur: 6, weekly_cap: 60, stock: 'food_rations' }, // [GDD §5.5]
+  { id: 'cheese', label: 'Fromage du hameau', unit: 'kg', lot: 2, price_eur: 21, weekly_cap: 30, stock: 'cheese_kg' }, // [GDD §5.8]
+  { id: 'ratafia', label: 'Ratafia (légal)', unit: 'bouteille', lot: 2, price_eur: 16.5, weekly_cap: 24, stock: 'ratafia_bottles' }, // [GDD §5.8]
   // Débouchés de la V6.9 : aucune ressource ne dort [GDD §5.19]
-  { id: 'honey', label: 'Miel de montagne', unit: 'kg', lot: 2, price_eur: 12, weekly_cap: 20, stock: 'honey_kg' }, // [GDD §5.19]
-  { id: 'stone', label: 'Pierre de taille', unit: 'pierre', lot: 5, price_eur: 6, weekly_cap: 40, stock: 'stone_stock' }, // [GDD §5.19]
-  { id: 'iron', label: 'Fer forgé', unit: 'barre', lot: 2, price_eur: 9, weekly_cap: 20, stock: 'iron_stock' }, // [GDD §5.19]
-  { id: 'medicine', label: 'Remèdes & décoctions (pharmacie)', unit: 'remède', lot: 1, price_eur: 15, weekly_cap: 8, stock: 'medicine_stock' }, // [GDD §5.19]
+  { id: 'honey', label: 'Miel de montagne', unit: 'kg', lot: 2, price_eur: 18, weekly_cap: 20, stock: 'honey_kg' }, // [GDD §5.19]
+  { id: 'stone', label: 'Pierre de taille', unit: 'pierre', lot: 5, price_eur: 9, weekly_cap: 40, stock: 'stone_stock' }, // [GDD §5.19]
+  { id: 'iron', label: 'Fer forgé', unit: 'barre', lot: 2, price_eur: 13.5, weekly_cap: 20, stock: 'iron_stock' }, // [GDD §5.19]
+  { id: 'medicine', label: 'Remèdes & décoctions (pharmacie)', unit: 'remède', lot: 1, price_eur: 22.5, weekly_cap: 8, stock: 'medicine_stock' }, // [GDD §5.19]
   { id: 'fuel', label: 'Gasoil (coopérative agricole)', unit: 'L', lot: 20, price_eur: 0.9, weekly_cap: 200, stock: 'fuel_stock_l' }, // [GDD §5.19]
 ];
 /** Jour de marché à Organyà : le samedi, prix +30 %. */
@@ -652,7 +652,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -1090,50 +1090,50 @@ export interface AutoInstallDef {
 }
 export const AUTO_INSTALLS: readonly AutoInstallDef[] = [
   // Acte 1 — le hameau paysan
-  { id: 'roadside_stall', act: 1, label: 'Étal en libre-service', icon: '🧺', install_eur: 180, weekly_eur: 15, requires: null, summary: 'Au bord de la route : vend seul chaque nuit jusqu’à 5 kg de tomates (2,4 €/kg), ou 2 rations (3 €) s’il n’y a plus de tomates. Moitié moins en hiver.' }, // [GDD §5.12]
-  { id: 'livestock_produce', act: 1, label: 'Vente de lait et de laine', icon: '🐑', install_eur: 120, weekly_eur: 10, requires: 'au moins 2 bêtes à l’enclos', summary: 'Un collecteur de la coopérative passe chaque nuit : 1,5 € par bête (15 € au plus).' }, // [GDD §5.12]
-  { id: 'bread_round', act: 1, label: 'Tournée du pain', icon: '🥖', install_eur: 250, weekly_eur: 25, requires: 'four à pain en service', summary: 'Une camionnette d’occasion livre chaque nuit 4 rations de pain aux hameaux voisins (3,5 € l’une), seulement s’il en reste plus de 20.' }, // [GDD §5.12]
+  { id: 'roadside_stall', act: 1, label: 'Étal en libre-service', icon: '🧺', install_eur: 180, weekly_eur: 15, requires: null, summary: 'Au bord de la route : vend seul chaque nuit jusqu’à 5 kg de tomates (7,2 €/kg), ou 2 rations (9 €) s’il n’y a plus de tomates. Moitié moins en hiver.' }, // [GDD §5.12]
+  { id: 'livestock_produce', act: 1, label: 'Vente de lait et de laine', icon: '🐑', install_eur: 120, weekly_eur: 10, requires: 'au moins 2 bêtes à l’enclos', summary: 'Un collecteur de la coopérative passe chaque nuit : 4,5 € par bête (45 € au plus).' }, // [GDD §5.12]
+  { id: 'bread_round', act: 1, label: 'Tournée du pain', icon: '🥖', install_eur: 250, weekly_eur: 25, requires: 'four à pain en service', summary: 'Une camionnette d’occasion livre chaque nuit 4 rations de pain aux hameaux voisins (10,5 € l’une), seulement s’il en reste plus de 20.' }, // [GDD §5.12]
   { id: 'wood_contract', act: 1, label: 'Bûcheron sous contrat', icon: '🪓', install_eur: 60, weekly_eur: 45, requires: null, summary: 'Un bûcheron de la vallée apporte 2 stères chaque nuit, sauf quand Ely ferme la forêt.' }, // [GDD §5.12]
   // Acte 2 — la modernisation
-  { id: 'power_resale', act: 2, label: 'Revente d’électricité aux villages', icon: '🔌', install_eur: 450, weekly_eur: 20, requires: 'électricité (palier 2 ou plus)', summary: 'Un onduleur revend le surplus aux villages voisins : 4 € par nuit et par palier d’énergie au-delà du premier ; ×1,5 l’été, ×0,6 l’hiver.' }, // [GDD §5.12]
-  { id: 'gite_booking', act: 2, label: 'Réservation en ligne du gîte', icon: '🛎️', install_eur: 200, weekly_eur: 20, requires: 'gîte ouvert', summary: 'Les nuitées réservées en ligne rapportent 8 € par nuit, 10 € si le moral du hameau atteint 60 %.' }, // [GDD §5.12]
-  { id: 'track_toll', act: 2, label: 'Péage de la piste', icon: '🚧', install_eur: 300, weekly_eur: 25, requires: null, summary: '4×4 et randonneurs paient le passage : 12 € par nuit si la piste est à 60 % ou plus, 6 € sinon.' }, // [GDD §5.12]
-  { id: 'workshop_rental', act: 2, label: 'Location de l’atelier', icon: '🛠️', install_eur: 350, weekly_eur: 30, requires: 'outils usés à moins de 80 %', summary: 'Artisans de la vallée louent l’atelier et les outils : 14 € par nuit, usure des outils +0,3 % par nuit.' }, // [GDD §5.12]
+  { id: 'power_resale', act: 2, label: 'Revente d’électricité aux villages', icon: '🔌', install_eur: 450, weekly_eur: 20, requires: 'électricité (palier 2 ou plus)', summary: 'Un onduleur revend le surplus aux villages voisins : 12 € par nuit et par palier d’énergie au-delà du premier ; ×1,5 l’été, ×0,6 l’hiver.' }, // [GDD §5.12]
+  { id: 'gite_booking', act: 2, label: 'Réservation en ligne du gîte', icon: '🛎️', install_eur: 200, weekly_eur: 20, requires: 'gîte ouvert', summary: 'Les nuitées réservées en ligne rapportent 24 € par nuit, 30 € si le moral du hameau atteint 60 %.' }, // [GDD §5.12]
+  { id: 'track_toll', act: 2, label: 'Péage de la piste', icon: '🚧', install_eur: 300, weekly_eur: 25, requires: null, summary: '4×4 et randonneurs paient le passage : 36 € par nuit si la piste est à 60 % ou plus, 18 € sinon.' }, // [GDD §5.12]
+  { id: 'workshop_rental', act: 2, label: 'Location de l’atelier', icon: '🛠️', install_eur: 350, weekly_eur: 30, requires: 'outils usés à moins de 80 %', summary: 'Artisans de la vallée louent l’atelier et les outils : 42 € par nuit, usure des outils +0,3 % par nuit.' }, // [GDD §5.12]
   // Acte 3 — le micro-État
-  { id: 'nuclear_export', act: 3, label: 'Export d’électricité du micro-réacteur', icon: '☢️', install_eur: 4000, weekly_eur: 250, requires: 'micro-réacteur (palier 5)', summary: 'Une ligne vers l’Espagne, l’Andorre et la France : 90 € par nuit vendus aux réseaux voisins.' }, // [GDD §5.12]
-  { id: 'army_protection', act: 3, label: 'Protection armée des villages alentour', icon: '🛡️', install_eur: 1500, weekly_eur: 120, requires: 'menace sur le périmètre sous 40 %', summary: 'La garde du hameau patrouille pour les villages voisins : 40 € par nuit, relation avec la mairie +0,2 par nuit.' }, // [GDD §5.12]
-  { id: 'collector_stamps', act: 3, label: 'Timbres et monnaie de collection', icon: '📮', install_eur: 800, weekly_eur: 40, requires: null, summary: 'Comme Andorre ou Saint-Marin : les collectionneurs achètent nos timbres, 10 € par nuit + 0,3 € par point de notoriété internationale.' }, // [GDD §5.12]
+  { id: 'nuclear_export', act: 3, label: 'Export d’électricité du micro-réacteur', icon: '☢️', install_eur: 4000, weekly_eur: 250, requires: 'micro-réacteur (palier 5)', summary: 'Une ligne vers l’Espagne, l’Andorre et la France : 270 € par nuit vendus aux réseaux voisins.' }, // [GDD §5.12]
+  { id: 'army_protection', act: 3, label: 'Protection armée des villages alentour', icon: '🛡️', install_eur: 1500, weekly_eur: 120, requires: 'menace sur le périmètre sous 40 %', summary: 'La garde du hameau patrouille pour les villages voisins : 120 € par nuit, relation avec la mairie +0,2 par nuit.' }, // [GDD §5.12]
+  { id: 'collector_stamps', act: 3, label: 'Timbres et monnaie de collection', icon: '📮', install_eur: 800, weekly_eur: 40, requires: null, summary: 'Comme Andorre ou Saint-Marin : les collectionneurs achètent nos timbres, 30 € par nuit + 0,9 € par point de notoriété internationale.' }, // [GDD §5.12]
 ];
 export const STALL_TOMATOES_KG = 5; // [GDD §5.12]
-export const STALL_TOMATO_EUR = 2.4; // [GDD §5.12]
+export const STALL_TOMATO_EUR = 7.2; // [GDD §5.12]
 export const STALL_RATIONS = 2; // [GDD §5.12]
-export const STALL_RATION_EUR = 3; // [GDD §5.12]
+export const STALL_RATION_EUR = 9; // [GDD §5.12]
 export const STALL_WINTER_FACTOR = 0.5; // [GDD §5.12]
 export const BREAD_ROUND_RATIONS = 4; // [GDD §5.12]
-export const BREAD_ROUND_EUR = 3.5; // [GDD §5.12] par ration
+export const BREAD_ROUND_EUR = 10.5; // [GDD §5.12] par ration
 /** Réserve de rations que les ventes automatiques ne touchent jamais (on nourrit d'abord le hameau). */
 export const INCOME_RATIONS_FLOOR = 20; // [GDD §5.12]
 export const WOOD_CONTRACT_STERES = 2; // [GDD §5.12]
-export const POWER_RESALE_EUR_PER_TIER = 4; // [GDD §5.12]
+export const POWER_RESALE_EUR_PER_TIER = 12; // [GDD §5.12]
 export const POWER_RESALE_SEASON: Record<CalendarSeason, number> = { spring: 1, summer: 1.5, autumn: 1, winter: 0.6 }; // [GDD §5.12]
-export const GITE_BOOKING_EUR = 8; // [GDD §5.12]
-export const GITE_BOOKING_GOOD_EUR = 10; // [GDD §5.12] moral ≥ 60 %
+export const GITE_BOOKING_EUR = 24; // [GDD §5.12]
+export const GITE_BOOKING_GOOD_EUR = 30; // [GDD §5.12] moral ≥ 60 %
 export const GITE_BOOKING_MORALE = 60; // [GDD §5.12]
-export const LIVESTOCK_PRODUCE_EUR = 1.5; // [GDD §5.12] par bête et par nuit
-export const LIVESTOCK_PRODUCE_MAX_EUR = 15; // [GDD §5.12]
+export const LIVESTOCK_PRODUCE_EUR = 4.5; // [GDD §5.12] par bête et par nuit
+export const LIVESTOCK_PRODUCE_MAX_EUR = 45; // [GDD §5.12]
 export const LIVESTOCK_PRODUCE_MIN = 2; // [GDD §5.12]
-export const TRACK_TOLL_EUR = 12; // [GDD §5.12]
-export const TRACK_TOLL_POOR_EUR = 6; // [GDD §5.12]
+export const TRACK_TOLL_EUR = 36; // [GDD §5.12]
+export const TRACK_TOLL_POOR_EUR = 18; // [GDD §5.12]
 export const TRACK_TOLL_GOOD_PCT = 60; // [GDD §5.12]
-export const WORKSHOP_RENTAL_EUR = 14; // [GDD §5.12]
+export const WORKSHOP_RENTAL_EUR = 42; // [GDD §5.12]
 export const WORKSHOP_RENTAL_WEAR = 0.3; // [GDD §5.12]
 export const WORKSHOP_RENTAL_MAX_WEAR = 80; // [GDD §5.12]
-export const NUCLEAR_EXPORT_EUR = 90; // [GDD §5.12]
-export const ARMY_PROTECTION_EUR = 40; // [GDD §5.12]
+export const NUCLEAR_EXPORT_EUR = 270; // [GDD §5.12]
+export const ARMY_PROTECTION_EUR = 120; // [GDD §5.12]
 export const ARMY_PROTECTION_GAUGE = 0.2; // [GDD §5.12] relation avec la mairie par nuit
 export const ARMY_PROTECTION_MAX_THREAT = 40; // [GDD §5.12]
-export const STAMPS_BASE_EUR = 10; // [GDD §5.12]
-export const STAMPS_PER_NOTORIETY_EUR = 0.3; // [GDD §5.12]
+export const STAMPS_BASE_EUR = 30; // [GDD §5.12]
+export const STAMPS_PER_NOTORIETY_EUR = 0.9; // [GDD §5.12]
 
 /** Commandes régulières : un client prend chaque nuit une quantité fixe, payée mieux que le marché, jusqu'au lundi. */
 export type OrderId = 'inn_rations' | 'bakery_wood' | 'deli_cheese' | 'restaurant_tomatoes' | 'wine_shop_ratafia';
@@ -1150,11 +1150,11 @@ export interface OrderDef {
   unit_eur: number;
 }
 export const ORDER_OFFERS: readonly OrderDef[] = [
-  { id: 'inn_rations', icon: '🍲', client: 'Cantine de l’auberge d’Organyà', from: 'organya', stock: 'food_rations', per_night: 3, unit: 'ration', unit_eur: 5 }, // [GDD §5.12]
-  { id: 'bakery_wood', icon: '🔥', client: 'Fournil de Coll de Nargó', from: 'organya', stock: 'wood_stock', per_night: 2, unit: 'stère', unit_eur: 9 }, // [GDD §5.12]
-  { id: 'deli_cheese', icon: '🧀', client: 'Épicerie fine d’Organyà', from: 'organya', stock: 'cheese_kg', per_night: 1, unit: 'kg', unit_eur: 17 }, // [GDD §5.12]
-  { id: 'restaurant_tomatoes', icon: '🍅', client: 'Restaurant de la mairie', from: 'ayuntamiento', stock: 'tomatoes_stock', per_night: 4, unit: 'kg', unit_eur: 4 }, // [GDD §5.12]
-  { id: 'wine_shop_ratafia', icon: '🥃', client: 'Cave de la vallée', from: 'organya', stock: 'ratafia_bottles', per_night: 1, unit: 'bouteille', unit_eur: 14 }, // [GDD §5.12]
+  { id: 'inn_rations', icon: '🍲', client: 'Cantine de l’auberge d’Organyà', from: 'organya', stock: 'food_rations', per_night: 3, unit: 'ration', unit_eur: 10 }, // [GDD §5.12]
+  { id: 'bakery_wood', icon: '🔥', client: 'Fournil de Coll de Nargó', from: 'organya', stock: 'wood_stock', per_night: 2, unit: 'stère', unit_eur: 18 }, // [GDD §5.12]
+  { id: 'deli_cheese', icon: '🧀', client: 'Épicerie fine d’Organyà', from: 'organya', stock: 'cheese_kg', per_night: 1, unit: 'kg', unit_eur: 34 }, // [GDD §5.12]
+  { id: 'restaurant_tomatoes', icon: '🍅', client: 'Restaurant de la mairie', from: 'ayuntamiento', stock: 'tomatoes_stock', per_night: 4, unit: 'kg', unit_eur: 8 }, // [GDD §5.12]
+  { id: 'wine_shop_ratafia', icon: '🥃', client: 'Cave de la vallée', from: 'organya', stock: 'ratafia_bottles', per_night: 1, unit: 'bouteille', unit_eur: 28 }, // [GDD §5.12]
 ];
 export const ORDER_MAX_ACTIVE = 2; // [GDD §5.12] commandes en cours à la fois
 export const ORDER_MAX_MISSED = 2; // [GDD §5.12] livraisons manquées avant que le client ne rompe
@@ -1176,12 +1176,12 @@ export interface PaidServiceDef {
   extra: string;
 }
 export const PAID_SERVICES: readonly PaidServiceDef[] = [
-  { id: 'repairs', icon: '🔧', label: 'Réparations chez les voisins', eur: 30, weekly_cap: 3, extra: 'usure des outils +1 %' }, // [GDD §5.12]
-  { id: 'guided_walk', icon: '🥾', label: 'Balade guidée pour randonneurs', eur: 25, weekly_cap: 3, extra: '+10 € si le gîte est ouvert ; notoriété +0,2' }, // [GDD §5.12]
-  { id: 'lessons', icon: '📚', label: 'Cours de français à Organyà', eur: 20, weekly_cap: 3, extra: 'Organyà +1' }, // [GDD §5.12]
+  { id: 'repairs', icon: '🔧', label: 'Réparations chez les voisins', eur: 90, weekly_cap: 3, extra: 'usure des outils +1 %' }, // [GDD §5.12]
+  { id: 'guided_walk', icon: '🥾', label: 'Balade guidée pour randonneurs', eur: 75, weekly_cap: 3, extra: '+30 € si le gîte est ouvert ; notoriété +0,2' }, // [GDD §5.12]
+  { id: 'lessons', icon: '📚', label: 'Cours de français à Organyà', eur: 60, weekly_cap: 3, extra: 'Organyà +1' }, // [GDD §5.12]
 ];
 export const SERVICE_TOOLS_WEAR = 1; // [GDD §5.12]
-export const SERVICE_WALK_GITE_BONUS = 10; // [GDD §5.12]
+export const SERVICE_WALK_GITE_BONUS = 30; // [GDD §5.12]
 export const SERVICE_WALK_NOTORIETY = 0.2; // [GDD §5.12]
 export const SERVICE_LESSONS_GAUGE = 1; // [GDD §5.12]
 
@@ -1878,3 +1878,57 @@ export const HAZARD_STREAK_MAX = 5; // [GDD §5.21]
 export const HAZARD_NOTORIETY = 1; // [GDD §5.21]
 /** Titre des événements d'alerte (section « Coups du ciel » de La Gazette). */
 export const HAZARD_EVENT_PREFIX = 'Alerte : '; // [GDD §5.21]
+
+// ---------------------------------------------------------------------------
+// Caisse du village : coffre commun, loyers, taxe votée, contrats de la région [GDD §5.22, V7.3]
+// ---------------------------------------------------------------------------
+/** Coffre du village : recette de base par heure, puis par installation qui tourne, gîte ouvert, niveau d'internet et grande société. */
+export const COMMONS_VAULT_BASE_EUR_H = 5; // [GDD §5.22]
+export const COMMONS_VAULT_PER_INSTALL_EUR_H = 2; // [GDD §5.22]
+export const COMMONS_VAULT_GITE_EUR_H = 4; // [GDD §5.22]
+export const COMMONS_VAULT_PER_INTERNET_EUR_H = 3; // [GDD §5.22]
+export const COMMONS_VAULT_PER_COMPANY_EUR_H = 6; // [GDD §5.22]
+/** Heures de recette que le coffre du village peut contenir (au-delà, perdu). */
+export const COMMONS_VAULT_HOURS = 12; // [GDD §5.22]
+/** Part du coffre gardée par celui qui le relève (le reste va à la caisse). */
+export const COMMONS_COLLECTOR_PCT = 10; // [GDD §5.22]
+/** Prime de la première relève du jour, par joueur : base + pas par jour d'affilée (plafond). */
+export const COMMONS_DAILY_BASE_EUR = 15; // [GDD §5.22]
+export const COMMONS_DAILY_STEP_EUR = 10; // [GDD §5.22]
+export const COMMONS_DAILY_MAX_STREAK = 7; // [GDD §5.22]
+/** Loyer de l'opérateur pour l'antenne, par nuit, selon le niveau d'internet (0 = rien … 3 = fibre). */
+export const ANTENNA_RENT_EUR: readonly number[] = [0, 30, 70, 150]; // [GDD §5.22]
+/** Toits loués à une société d'énergie : loyer par nuit et par bâtisse en service (au plus 12). */
+export const ROOF_RENT_EUR = 5; // [GDD §5.22]
+export const ROOF_RENT_MAX_BUILDINGS = 12; // [GDD §5.22]
+/** Taxe communale sur les coffres des joueurs : taux possibles et taux de départ (voté à l'Agora, appliqué le lundi). */
+export const BUSINESS_TAX_RATES: readonly number[] = [5, 10, 15, 20, 25]; // [GDD §5.22]
+export interface PublicContractDef {
+  id: string;
+  icon: string;
+  title: string;
+  client: string;
+  ask: string;
+  /** Coups de main (1 ⚡ chacun). */
+  steps: number;
+  /** Payé à la caisse quand le contrat est rempli à temps. */
+  pay_eur: number;
+  days: number;
+  when: 'cold' | 'warm' | 'any';
+}
+export const PUBLIC_CONTRACTS: readonly PublicContractDef[] = [
+  { id: 'snow_clearing', icon: '❄️', title: 'Déneigement des routes', client: 'Conseil comarcal de l’Alt Urgell', ask: 'Déneiger et saler la route du col pour le compte de la comarque.', steps: 4, pay_eur: 480, days: 3, when: 'cold' },
+  { id: 'trail_upkeep', icon: '🥾', title: 'Entretien des sentiers', client: 'Generalitat (tourisme)', ask: 'Débroussailler et baliser 8 km de sentiers de randonnée.', steps: 3, pay_eur: 360, days: 3, when: 'warm' },
+  { id: 'riverbanks', icon: '🌊', title: 'Nettoyage des berges', client: 'Agence catalane de l’eau', ask: 'Nettoyer les berges du Segre et dégager les embâcles.', steps: 3, pay_eur: 330, days: 3, when: 'any' },
+  { id: 'shepherd_hut', icon: '🛖', title: 'Réparer un abri de berger', client: 'Parc naturel de l’Alt Pirineu', ask: 'Remonter le toit de lauzes d’un abri de berger d’altitude.', steps: 4, pay_eur: 450, days: 4, when: 'any' },
+  { id: 'wildlife_count', icon: '🦌', title: 'Comptage de la faune', client: 'Parc naturel de l’Alt Pirineu', ask: 'Compter isards, cerfs et gypaètes sur deux matinées.', steps: 2, pay_eur: 240, days: 3, when: 'any' },
+  { id: 'fire_patrol', icon: '🔥', title: 'Guet contre les incendies', client: 'Bombers de la Generalitat', ask: 'Tenir la tour de guet pendant les jours de grosse chaleur.', steps: 3, pay_eur: 390, days: 3, when: 'warm' },
+]; // [GDD §5.22]
+/** Prime personnelle de chaque coup de main sur un contrat. */
+export const CONTRACT_HELPER_EUR = 25; // [GDD §5.22]
+/** Nuits de pause entre deux contrats ; relation avec la mairie gagnée / perdue. */
+export const CONTRACT_GAP = 1; // [GDD §5.22]
+export const CONTRACT_GAUGE_WIN = 3; // [GDD §5.22]
+export const CONTRACT_GAUGE_LOSS = 4; // [GDD §5.22]
+/** Titre des événements de la caisse du village (Gazette). */
+export const COMMONS_EVENT_PREFIX = 'Caisse du village : '; // [GDD §5.22]

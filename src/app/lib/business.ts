@@ -7,6 +7,7 @@
  */
 import {
   businessesOf,
+  businessTaxPct,
   businessLevelCost,
   businessMaxLevel,
   businessRanking,
@@ -119,7 +120,7 @@ export function businessView(data: BusinessData, playerId: string, now: Date): B
     perDay: Math.round(rate * 24 * 100) / 100,
     vault: {
       amount,
-      net: Math.round(amount * (100 - C.BUSINESS_TAX_PCT)) / 100,
+      net: Math.round(amount * (100 - businessTaxPct(data.village))) / 100,
       cap,
       pct: cap > 0 ? Math.min(1, amount / cap) : 0,
       full: cap > 0 && amount >= cap - 0.01,
