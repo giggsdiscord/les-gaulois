@@ -4,7 +4,7 @@
  * bouton collé en bas et résultat affiché dans la fenêtre (avec « Refaire »).
  */
 import { useMemo, useState } from 'react';
-import { buildingTypeOf, CATALOG, constants, currentVisitor, findCollectiveProject, freeParcels, lifeOf, planBlocker, marketQuote, marketStock, purchaseCost, type ActionDef, type VillageState } from '../engine.ts';
+import { CATALOG, constants, currentVisitor, findCollectiveProject, freeParcels, lifeOf, planBlocker, marketQuote, marketStock, purchaseCost, type ActionDef, type VillageState } from '../engine.ts';
 import type { ActionInput, OpResponse } from '../api/types.ts';
 import { actionBlockReason, lockNotes, situationFor } from '../lib/actionHints.ts';
 import { AMOUNT_ACTIONS, QUANTITY_ACTIONS, STRUCTURE_ACTION_KINDS } from '../lib/game.ts';
@@ -127,7 +127,7 @@ export function ActionSheet({
   const structures = useMemo(() => {
     const kinds = STRUCTURE_ACTION_KINDS[def.code];
     return data.structures.filter(
-      (s) => (kinds ? kinds.includes(s.kind) : !LANDSCAPE.includes(s.kind)) && s.status !== 'demolished' && !(def.code === 'improve_own_housing' && buildingTypeOf(s)),
+      (s) => (kinds ? kinds.includes(s.kind) : !LANDSCAPE.includes(s.kind)) && s.status !== 'demolished',
     );
   }, [data.structures, def.code]);
   const item = CATALOG.find((c) => c.id === catalogId);

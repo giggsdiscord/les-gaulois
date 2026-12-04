@@ -229,7 +229,7 @@ export function nextStepFor(s: Structure, data: StepData): NextStep {
     if (s.kind === 'building' && s.beds_capacity > 0 && up) {
       return step(`Habitable : ${s.beds_capacity} lits (niveau ${structureLevel(s)}). Niveau ${up.level} : ${upgradeGains(s).join(', ')} — ${up.price_eur} €, ${up.stone} pierres, ${up.iron} fer, ${up.wood} bois.`, 'upgrade_building');
     }
-    return step(s.beds_capacity > 0 ? `Habitable : ${s.beds_capacity} lits.` : 'En service.', s.kind === 'building' ? 'improve_own_housing' : null);
+    return step(s.beds_capacity > 0 ? `Habitable : ${s.beds_capacity} lits.` : 'En service.', null);
   }
 
   switch (s.kind) {

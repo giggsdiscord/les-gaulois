@@ -146,13 +146,6 @@ function gainTreasury(ctx: ActionContext, amount: number, label: string, categor
   pushLedger(ctx.fx, ctx.s, { account: 'treasury', amount_eur: value, label, category, created_by: ctx.actor.id });
 }
 
-function spendPrivate(ctx: ActionContext, player: Player, amount: number, label: string, category: string): void {
-  const value = money(amount);
-  ensure(player.private_wealth_eur >= value, `Épargne privée insuffisante (${player.private_wealth_eur.toFixed(2)} €).`);
-  player.private_wealth_eur = money(player.private_wealth_eur - value);
-  pushLedger(ctx.fx, ctx.s, { account: 'private', player_id: player.id, amount_eur: -value, label, category, created_by: ctx.actor.id });
-}
-
 function targetPlayer(ctx: ActionContext, allowSelf = true): Player {
   const p = findPlayer(ctx.s, ctx.req.target_player_id);
   ensure(p && p.is_active_slot && (p.status === 'active' || p.status === 'forced_labor'), 'Joueur ciblé introuvable.');
@@ -899,19 +892,6 @@ export const ACTIONS: readonly ActionDef[] = [
       m.private_wage_eur_week = 0;
       adjustLoyalty(m, ctx.actor.role_code, -10);
       return `${m.full_name} quitte votre chantier privé.`;
-    },
-  },
-  {
-    code: 'improve_own_housing', label: 'Améliorer mon logement (fonds privés)', description: '1 500 € privés ; requiert l\'accord PLU de Tiphaine.', anyone: true, apCost: 1, requiresPlu: true, delegable: false, physical: true, target: 'structure',
-    run: (ctx) => {
-      const st = targetStructure(ctx, ['building']);
-      ensure(st.status === 'operational' && !buildingTypeOf(st), 'Seule une bâtisse habitable peut être améliorée.');
-      spendPrivate(ctx, ctx.actor, 1500, `Amélioration du logement — ${st.name}`, 'housing');
-      st.condition_pct = Math.min(100, st.condition_pct + 10);
-      st.owner_player_id = st.owner_player_id ?? ctx.actor.id;
-      ctx.actor.morale_pct = Math.round(clamp(ctx.actor.morale_pct + 10, 0, 100));
-      ctx.actor.mental_health_pct = Math.round(clamp(ctx.actor.mental_health_pct + 5, 0, 100));
-      return `Votre logement à ${st.name} gagne en confort.${physicalRisk(ctx)}`;
     },
   },
   {

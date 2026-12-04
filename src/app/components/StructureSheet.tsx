@@ -51,7 +51,6 @@ export function StructureSheet({ structure: s, onClose, onAct }: { structure: St
   const situation = situationFor(data, null, now);
   const mine = availableActions(data.me, v.act_number).filter((a) => {
     if (a.target !== 'structure') return false;
-    if (a.code === 'improve_own_housing' && buildingTypeOf(s)) return false;
     const kinds = STRUCTURE_ACTION_KINDS[a.code];
     return kinds ? kinds.includes(s.kind) : !['forest', 'river', 'square'].includes(s.kind);
   });

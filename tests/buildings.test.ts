@@ -130,7 +130,7 @@ describe('Chantier et électricité', () => {
     expect(r.snapshot.structures.find((x) => x.id === st.id)!.status).toBe('operational');
   });
 
-  it('on n\'améliore pas « son logement » dans un four à pain', () => {
+  it('l\'ancienne action « Améliorer mon logement » est retirée (la maison passe par Mon domaine)', () => {
     const s = withBuilt(seedSnapshot(), 'bakery');
     const st = s.structures.find((x) => x.variant === 'bakery')!;
     const r = performAction(s, { action_code: 'improve_own_housing', actor_id: ELY, target_structure_id: st.id }, NOW);
