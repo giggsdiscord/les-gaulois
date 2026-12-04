@@ -79,7 +79,6 @@ export const AMOUNT_ACTIONS: Record<string, { label: string; min: number; max: n
   buy_etf: { label: 'Montant à placer (€), pris sur le fonds souverain', min: 50, max: 100000, step: 50, initial: 500 },
   sell_etf: { label: 'Montant à vendre (€) — 0 pour tout vendre', min: 0, max: 100000, step: 50, initial: 0 },
   set_carlage_fee: { label: 'Franchise Carlage (€)', min: 0, max: 500, step: 10, initial: 50 },
-  hire_resident: { label: 'Salaire hebdomadaire (€)', min: 50, max: 400, step: 10, initial: 120 },
   offer_service: { label: 'Prix demandé (€), payé par l’acheteur sur son épargne', min: 1, max: 300, step: 1, initial: 15 },
 };
 

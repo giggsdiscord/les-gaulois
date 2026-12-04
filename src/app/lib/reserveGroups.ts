@@ -112,12 +112,12 @@ function extraLines(data: ReserveData): ReserveLine[] {
     key: 'purse', emoji: '👛', label: 'Votre bourse', amount: data.me.private_wealth_eur, display: eur(data.me.private_wealth_eur),
     perDay: bizRate > 0 ? Math.round(bizRate * 24 * 100) / 100 : null, rate: bizRate > 0 ? `+${eur(bizRate * 24)} / jour (entreprises)` : 'argent privé', daysLeft: null, low: false,
     daily: ['Votre argent à vous, hors caisse commune.', ...(bizRate > 0 ? [`Vos entreprises remplissent votre coffre : ${eur(bizRate)} par heure (à relever dans Économie).`] : [])],
-    uses: ['Votre domaine, votre maison, vos entreprises ; embaucher un résident ou un intendant.'],
+    uses: ['Votre domaine, votre maison, vos entreprises ; embaucher un intendant.'],
     sources: [
       act('collect_business', 'Relever mon coffre', 'Les recettes de vos entreprises.'),
       act('open_business', 'Ouvrir une entreprise', 'Elle rapporte chaque heure, même pendant votre absence.'),
       act('sell_produce', 'Vendre ma récolte', 'Au cours du jour.'),
-      act('private_work', 'Activité privée', 'Un revenu pour vous.'),
+      act('claim_daily_bonus', 'Toucher ma prime du jour', 'Chaque jour, plus si la série continue.'),
     ],
   };
   const debt: ReserveLine = {

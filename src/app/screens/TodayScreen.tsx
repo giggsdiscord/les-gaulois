@@ -3,7 +3,7 @@
  * (V6.4), puis **un seul fil** de 3 à 5 choses à faire (réponses attendues, mission du jour,
  * visiteur, voisins, élection, chantier collectif, priorités du hameau) avec un bouton « Faire » ;
  * « Journée bouclée ✅ » quand plus rien n'attend votre action. Dessous, les quêtes (V6.4) :
- * jour / semaine / Acte.
+ * jour / semaine / Acte. (V7.4) Entre les deux : « Coup de main du jour » (HelpHandsCard).
  */
 import { useMemo, useState } from 'react';
 import { getAction, type ActionDef } from '../engine.ts';
@@ -11,6 +11,7 @@ import type { ActionInput } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { TEMPTATION_REOPEN_EVENT } from '../components/Modals.tsx';
 import { ActProgress, ItemSheet, ProgressSheet } from '../components/PriorityCard.tsx';
+import { HelpHandsCard } from '../components/HelpHandsCard.tsx';
 import { QuestsCard } from '../components/QuestsCard.tsx';
 import { ReservesCard } from '../components/ReservesCard.tsx';
 import { Badge, Button, Card, cx } from '../components/ui.tsx';
@@ -121,6 +122,8 @@ export function TodayScreen() {
           Comprendre la progression{plan.items.length > 0 ? ` · ${plan.items.length} priorités du hameau` : ''} ›
         </button>
       </Card>
+
+      <HelpHandsCard />
 
       <QuestsCard />
 

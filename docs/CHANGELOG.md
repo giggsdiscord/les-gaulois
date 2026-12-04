@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V7.4 — 04/12/2026 — Simplification : actions retirées & « Coup de main du jour »
+- **Actions retirées** (§5.23) : « Améliorer mon logement (fonds privés) » (piège : elle ne bâtissait pas de maison ; la maison passe par Mon domaine ; le joueur concerné a été remboursé de 1 500 €), « Embaucher un résident (chantier privé) », « Mettre fin à un contrat privé » et « Travail privé ».
+- **Coup de main du jour** (onglet Aujourd'hui) : alerte météo, demande des voisins, contrat de la région et chantier de la semaine réunis dans une seule carte, un bouton « Aider » chacun (1 ⚡), la plus pressée d'abord.
+- Aucune migration ; nouveau test `app/helpingHands`.
+
 ### V7.3 — 04/12/2026 — Caisse du village & revalorisation des revenus
 - **Coffre du village** (§5.22, Économie → Caisse du village) : il se remplit chaque heure (base, installations, gîte, internet, grandes sociétés) jusqu'à 12 h ; n'importe qui le relève sans énergie : 10 % pour soi + **prime de relève du jour** avec série 🔥, le reste à la caisse.
 - **Loyers chaque nuit** : antenne louée à l'opérateur (30 à 150 € selon internet), **toits loués** à une coopérative solaire (5 € par toit, 12 au plus).

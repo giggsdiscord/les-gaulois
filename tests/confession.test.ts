@@ -99,7 +99,7 @@ describe('Confession du jour', () => {
 
   it('un coup bas est noté puis confessé ; la corvée coûte 1 ⚡', () => {
     const s = seedSnapshot();
-    s.village.life = { sins: { [ELY]: [{ code: 'fire_resident', day: '2026-11-25', weight: 1 }] } };
+    s.village.life = { sins: { [ELY]: [{ code: 'dismiss_steward', day: '2026-11-25', weight: 1 }] } };
     expect(pickPenance(s.village.id, ELY, '2026-11-25', 1)).toMatch(/chore|fast/);
     const r = act(s, 'confess', {}, ELY);
     const rec = lifeOf(r.snapshot.village).confessions?.[ELY];

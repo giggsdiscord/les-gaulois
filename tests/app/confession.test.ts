@@ -59,9 +59,9 @@ describe('Confessionnal (interface)', () => {
     const now = api.now();
     const day = dayKey(now);
     const me = data.me.id;
-    data.village.life = { ...(data.village.life ?? {}), sins: { [me]: [{ code: 'fire_resident', day, weight: 1 }] } };
+    data.village.life = { ...(data.village.life ?? {}), sins: { [me]: [{ code: 'dismiss_steward', day, weight: 1 }] } };
     let v = confessionView(data, now);
-    expect(v.sins).toEqual([{ label: 'Résident renvoyé', weight: 1, icon: '🗡️' }]);
+    expect(v.sins).toEqual([{ label: 'Intendant renvoyé', weight: 1, icon: '🗡️' }]);
     data.village.life = {
       ...data.village.life,
       sins: {},

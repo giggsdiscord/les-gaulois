@@ -274,7 +274,6 @@ export const SMUGGLING_RISK_MAX = 45;
 export const GITE_REVENUE_MIN = 1600; // [GDD §5.3]
 export const GITE_REVENUE_MAX = 5000;
 export const TREASURY_LEAK_DAILY = 0.002;
-export const PRIVATE_WORK_BASE_EUR = 90;
 
 // ---------------------------------------------------------------------------
 // Carlage 2x2 [GDD §6.1]
@@ -1659,7 +1658,6 @@ export const SIN_ACTIONS: Readonly<Record<string, { label: string; weight: numbe
   smuggling_run: { label: 'Contrebande en Andorre', weight: 2 }, // [GDD §6.2 bis]
   andorra_fiscal_scheme: { label: 'Montage fiscal andorran', weight: 2 }, // [GDD §6.2 bis]
   throw_tomatoes: { label: 'Tomates lancées sur les BOR', weight: 1 }, // [GDD §6.2 bis]
-  fire_resident: { label: 'Résident renvoyé', weight: 1 }, // [GDD §6.2 bis]
   dismiss_steward: { label: 'Intendant renvoyé', weight: 1 }, // [GDD §6.2 bis]
   detain_cachot: { label: 'Mise au cachot', weight: 1 }, // [GDD §6.2 bis]
   cancel_order: { label: 'Commande résiliée', weight: 1 }, // [GDD §6.2 bis]

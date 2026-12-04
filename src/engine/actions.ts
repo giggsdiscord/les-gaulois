@@ -252,15 +252,6 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'private_work', label: 'Travail privé (primes, commerce)', description: 'Revenu personnel selon la productivité.', anyone: true, apCost: 1, physical: true, delegable: false, target: 'none',
-    run: (ctx) => {
-      const gain = money(C.PRIVATE_WORK_BASE_EUR * (ctx.v.productivity_modifier_pct / 100) * ctx.rng.float(0.8, 1.3));
-      ctx.actor.private_wealth_eur = money(ctx.actor.private_wealth_eur + gain);
-      pushLedger(ctx.fx, ctx.s, { account: 'private', player_id: ctx.actor.id, amount_eur: gain, label: 'Revenu d\'activité privée', category: 'private_income', created_by: ctx.actor.id });
-      return `+${gain.toFixed(2)} € sur votre compte privé.${physicalRisk(ctx)}`;
-    },
-  },
-  {
     code: 'throw_tomatoes', label: 'Lancer de tomates sur les BOR', description: 'Moral +15 %, mais −20 kg de tomates et −5 rations (1 fois par saison).', anyone: true, apCost: 1, target: 'none',
     run: (ctx) => {
       ensure(!ctx.v.prohibition_tomatoes, 'Les tomates sont sous prohibition !');
@@ -865,33 +856,6 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const who = asAction(() => castElectionVote(ctx.s, ctx.actor, ctx.req.params?.candidate, ctx.now));
       return `🗳️ Bulletin déposé pour ${who.display_name}. Dépouillement à la fin du vote.`;
-    },
-  },
-  {
-    code: 'hire_resident', label: 'Embaucher un résident (chantier privé)', description: 'Salaire hebdomadaire sur fonds privés : bonus de propriété privée +10 à +20 %.', anyone: true, apCost: 0, delegable: false, target: 'migrant',
-    run: (ctx) => {
-      ensure(!ctx.v.collectivization_active, 'La collectivisation interdit l\'emploi privé.');
-      const m = targetMigrant(ctx, ['accepted']);
-      ensure(!m.private_employer_id, `${m.full_name} travaille déjà pour un autre fondateur.`);
-      const wage = money(clamp(num(ctx.req.amount_eur, 120), 50, 400));
-      ensure(ctx.actor.private_wealth_eur >= wage, 'Épargne insuffisante pour la première semaine.');
-      m.private_employer_id = ctx.actor.id;
-      m.private_wage_eur_week = wage;
-      const leftPost = findWorkPost(m.work_post);
-      m.work_post = null;
-      adjustLoyalty(m, ctx.actor.role_code, 10);
-      return `${m.full_name} rejoint votre chantier privé pour ${wage} €/semaine${leftPost ? ` (il quitte son poste ${leftPost.place})` : ''}.`;
-    },
-  },
-  {
-    code: 'fire_resident', label: 'Mettre fin à un contrat privé', description: 'Libère le résident de votre chantier privé.', anyone: true, apCost: 0, delegable: false, target: 'migrant',
-    run: (ctx) => {
-      const m = targetMigrant(ctx, ['accepted', 'forced_labor']);
-      ensure(m.private_employer_id === ctx.actor.id, 'Ce résident ne travaille pas pour vous.');
-      m.private_employer_id = null;
-      m.private_wage_eur_week = 0;
-      adjustLoyalty(m, ctx.actor.role_code, -10);
-      return `${m.full_name} quitte votre chantier privé.`;
     },
   },
   {

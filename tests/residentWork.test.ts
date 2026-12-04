@@ -47,12 +47,10 @@ describe('Affectation à un poste', () => {
     expect(cleared.snapshot.migrants[0]!.work_post).toBeNull();
   });
 
-  it('embaucher un résident sur un chantier privé lui fait quitter son poste', () => {
-    const s = withResidents([{ work_post: 'garden' }]);
-    s.players.find((p) => p.id === LERME)!.private_wealth_eur = 1000;
-    const out = performAction(s, { action_code: 'hire_resident', actor_id: LERME, target_migrant_id: 'm1', amount_eur: 120 }, WEDNESDAY);
-    expect(out.status).toBe('done');
-    expect(out.snapshot.migrants[0]!.work_post).toBeNull();
+  it('V7.4 : l’embauche privée et le travail privé sont retirés', () => {
+    for (const code of ['hire_resident', 'fire_resident', 'private_work', 'improve_own_housing']) {
+      expect(performAction(withResidents([{ work_post: 'garden' }]), { action_code: code, actor_id: LERME, target_migrant_id: 'm1' }, WEDNESDAY).status).toBe('refused');
+    }
   });
 
   it('chaque spécialité a un poste conseillé', () => {
