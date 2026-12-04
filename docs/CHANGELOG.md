@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V7.5 — 04/12/2026 — Le niveau de métier profite à tous les métiers
+- Trésorier & kiné, curé & apothicaire, défense, transports & douanes, juridique & médias : leurs actions de métier gagnent +10 / +20 / +30 % d'effet selon le niveau (§2.3). Auparavant le niveau ne leur apportait rien.
+- Les coûts, risques et effets néfastes ne changent pas ; au niveau 1, rien ne change.
+- Aucune migration.
+
 ### V7.4 — 04/12/2026 — Simplification : actions retirées & « Coup de main du jour »
 - **Actions retirées** (§5.23) : « Améliorer mon logement (fonds privés) » (piège : elle ne bâtissait pas de maison ; la maison passe par Mon domaine ; le joueur concerné a été remboursé de 1 500 €), « Embaucher un résident (chantier privé) », « Mettre fin à un contrat privé » et « Travail privé ».
 - **Coup de main du jour** (onglet Aujourd'hui) : alerte météo, demande des voisins, contrat de la région et chantier de la semaine réunis dans une seule carte, un bouton « Aider » chacun (1 ⚡), la plus pressée d'abord.

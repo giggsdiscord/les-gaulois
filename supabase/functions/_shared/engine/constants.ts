@@ -787,6 +787,17 @@ export const ACT_GOAL_DETERRENCE = 3; // [GDD §1.3]
 export const SKILL_LEVEL_XP = [0, 150, 400, 800] as const; // [GDD §2.3]
 /** Bonus de rendement dans son propre métier, par niveau (niveau 3 : +20 % sur les chantiers de Tiphaine). */
 export const SKILL_LEVEL_BONUS = [0, 0.1, 0.2, 0.3] as const; // [GDD §2.3]
+/**
+ * (V7.5) Actions du métier qui profitent du niveau sans relever d'un pôle de rendement :
+ * leurs effets chiffrés (soins, jauges, euros) sont multipliés par le bonus de niveau.
+ */
+export const TRADE_ACTIONS: Partial<Record<RoleCode, readonly string[]>> = {
+  treasurer_physio: ['treat_muscular', 'preventive_strapping', 'financial_audit', 'andorra_fiscal_scheme'],
+  priest_apoth: ['treat_infectious', 'brew_remedies', 'withdrawal_cure', 'therapy', 'mediation', 'sunday_mass'],
+  defense_sec: ['guard_rounds', 'build_watchtower', 'repel_boars'],
+  transport_customs: ['smuggling_run', 'inspect_cargo', 'vehicle_maintenance', 'border_control', 'repair_machinery', 'track_maintenance'],
+  legal_media: ['legal_defense', 'international_recognition', 'editorial', 'organize_banquet', 'bor_concert', 'counter_defamation'],
+}; // [GDD §2.3]
 /** Niveau 4 de Julio : chaque fournée de la forge compte double. */
 export const SKILL_FORGE_DOUBLE_LEVEL = 4; // [GDD §2.3]
 /** Mission du jour : expérience et moral du village gagnés quand elle est faite. */

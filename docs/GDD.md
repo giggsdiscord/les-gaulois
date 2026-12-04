@@ -1,5 +1,5 @@
 ---
-version: 7.4
+version: 7.5
 date: 2026-12-04
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -123,6 +123,14 @@ Chaque fondateur progresse dans son métier : chaque action rapporte de l'expér
 > - **Mission du jour** : tirée chaque jour (graine joueur + jour local) parmi les actions conseillées du métier (`MISSION_POOLS`), en écartant celles qu'il ne peut pas faire ce jour-là (Acte, messe hors dimanche) ou qui seraient refusées faute de moyens (cheptel vide, fer, ferraille, pierre, tomates, caisse, forêt interdite, pas de chantier de la semaine) ; repli : couper du bois, chantier de la semaine, cours d'espagnol. Faite : **+20 XP et moral du village +1 %**, une fois par jour. Elle apparaît dans « À faire en priorité » (« Mission du jour : … ») et sur la carte du Métier, où un appui ouvre l'action.
 > - **Binômes** : six groupes d'actions (négociation, soins, chantier, terre & forêt, réseaux, forge). Quand un joueur fait une action d'un groupe où un autre joueur a déjà agi le même jour : **rendement +25 %** (négociation : +15 points de chance ; cure de sevrage −25 au lieu de −20 ; thérapie +25 au lieu de +20) et **+10 XP** ; la première fois du jour, le partenaire reçoit aussi +10 XP et le binôme est annoncé à tous. La carte du Métier signale « Ely a agi aujourd'hui (négociation) : faites … pour former un binôme ».
 > - État dans `village_state.life` (`missions_done`, `duo_day`) : **aucune migration**, aucune nouvelle action ni opération d'API.
+
+> **Précisions V7.5.** Le niveau profite désormais aussi aux métiers dont les actions ne produisent pas de stock : leurs effets chiffrés sont multipliés par le bonus de niveau (+10 / +20 / +30 %).
+> - **Trésorier & kiné** : santé rendue par la kiné, durée du strapping (4 jours à partir du niveau 3), audit (part récupérée et pression), montage andorran (gain et pression).
+> - **Curé & apothicaire** : soin des infections, remèdes préparés, cure de sevrage, thérapie, médiation, messe.
+> - **Défense** : tours de garde, mirador & herse, sangliers.
+> - **Transports & douanes** : bénéfice de contrebande, contrôle des cargaisons, flotte et engins, empierrement de la piste, poste-frontière.
+> - **Juridique & médias** : défense d'un joueur, reconnaissance internationale, éditorial, banquet, concert, contre-campagne.
+> - Seuls les bienfaits augmentent : coûts, risques et effets néfastes (alcool, stupéfiants, agacement de Madrid, amendes) ne changent pas. Le bonus suit le métier du joueur : un portefeuille tenu par un autre métier ne le donne pas. Liste : `TRADE_ACTIONS`.
 
 ## 3. Moteur Déterministe : Règles Physiques, Démographiques & Sociales
 

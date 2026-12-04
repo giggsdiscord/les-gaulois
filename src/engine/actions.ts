@@ -37,7 +37,7 @@ import { holderHasPortfolio, holderHasRole, resolveActor } from './permissions.t
 import { findMigrant, findPlayer, isOperational, structureByCode } from './population.ts';
 import { createRng, type Rng } from './rng.ts';
 import { refreshDerived } from './simulation.ts';
-import { duoGroupOf, duoPartners, missionFeasible, pickMission, recordDuoAct, skillLevel, skillMultiplier } from './skills.ts';
+import { duoGroupOf, duoPartners, isTradeAction, missionFeasible, pickMission, recordDuoAct, skillLevel, skillMultiplier } from './skills.ts';
 import type {
   ActionOutcome,
   ActionRequest,
@@ -120,10 +120,16 @@ function factor(ctx: ActionContext, pole?: RoleCode | null): number {
   const effective = pole === undefined ? ctx.def.pole ?? ctx.holder.role_code : pole;
   let f = poleFactor(ctx.s, effective, ctx.now);
   // Niveau de métier (V5.2) : bonus quand on travaille dans son propre métier
-  if (effective && effective === ctx.actor.role_code) f *= skillMultiplier(ctx.actor.skill_xp);
+  if ((effective && effective === ctx.actor.role_code) || isTradeAction(ctx.actor.role_code, ctx.def.code)) f *= skillMultiplier(ctx.actor.skill_xp);
   // Bonus d'action à deux (V5.2)
   if (ctx.duo.length > 0) f *= 1 + C.DUO_BONUS;
   return f;
+}
+
+/** (V7.5) Effet fixe renforcé par le niveau de métier (actions de TRADE_ACTIONS). */
+function skilled(ctx: ActionContext, base: number): number {
+  const f = isTradeAction(ctx.actor.role_code, ctx.def.code) ? skillMultiplier(ctx.actor.skill_xp) : 1;
+  return money(base * f);
 }
 
 /** Effet fixe renforcé par un binôme (V5.2). */
@@ -1083,7 +1089,7 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const t = targetPerson(ctx);
       ensure(t.injury_type === 'muscular', 'Aucune blessure musculaire à soigner.');
-      healInjury(t, 15);
+      healInjury(t, Math.round(skilled(ctx, 15)));
       if ('loyalty_scores' in t) adjustLoyalty(t, 'treasurer_physio', 15);
       const name = 'display_name' in t ? t.display_name : t.full_name;
       return `Séance de kiné : ${name} est remis(e) sur pied.`;
@@ -1093,8 +1099,9 @@ export const ACTIONS: readonly ActionDef[] = [
     code: 'preventive_strapping', label: 'Strapping préventif', description: 'Risque de blessure divisé par deux pendant 3 jours.', roles: ['treasurer_physio'], apCost: 1, target: 'player',
     run: (ctx) => {
       const t = targetPlayer(ctx);
-      t.strapping_until = addDays(ctx.now, C.STRAPPING_DAYS).toISOString();
-      return `${t.display_name} est strappé(e) pour 3 jours.`;
+      const days = Math.round(skilled(ctx, C.STRAPPING_DAYS));
+      t.strapping_until = addDays(ctx.now, days).toISOString();
+      return `${t.display_name} est strappé(e) pour ${days} jours.`;
     },
   },
   {
@@ -1118,11 +1125,11 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'financial_audit', label: 'Audit financier complet', description: 'Récupère 50 % des fuites de caisse ; pression administrative −3 %.', roles: ['treasurer_physio'], apCost: 1, target: 'none',
     run: (ctx) => {
-      const recovered = money(ctx.v.treasury_leak_eur * 0.5);
+      const recovered = money(ctx.v.treasury_leak_eur * Math.min(1, skilled(ctx, 0.5)));
       gainTreasury(ctx, recovered, 'Fonds récupérés après audit', 'audit');
       const leak = ctx.v.treasury_leak_eur;
       ctx.v.treasury_leak_eur = 0;
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - 3);
+      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 3));
       return leak > 0
         ? `Audit : ${leak.toFixed(2)} € de ponctions occultes détectées, ${recovered.toFixed(2)} € récupérés.`
         : 'Audit : comptes en ordre. Rien à signaler.';
@@ -1207,9 +1214,10 @@ export const ACTIONS: readonly ActionDef[] = [
         ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct + 15);
         return 'L\'Agencia Tributaria flaire le montage : redressement de 2 000 €.';
       }
-      gainTreasury(ctx, 600, 'Optimisation fiscale andorrane', 'tax');
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - 5);
-      return 'Montage validé par un cabinet d\'Andorra la Vella : +600 €.';
+      const saved = skilled(ctx, 600);
+      gainTreasury(ctx, saved, 'Optimisation fiscale andorrane', 'tax');
+      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 5));
+      return `Montage validé par un cabinet d'Andorra la Vella : +${saved} €.`;
     },
   },
 
@@ -1396,8 +1404,8 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'repair_machinery', label: 'Réparer engins & pompes', description: 'Usure flotte −15 %, usure outils −10 %.', roles: ['water_eng', 'smith_diplo', 'transport_customs'], apCost: 1, target: 'none',
     run: (ctx) => {
-      ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - 15);
-      ctx.v.tools_wear_pct = gauge(ctx.v.tools_wear_pct - 10);
+      ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - skilled(ctx, 15));
+      ctx.v.tools_wear_pct = gauge(ctx.v.tools_wear_pct - skilled(ctx, 10));
       return 'Graissage, joints neufs, et le tracteur redémarre.';
     },
   },
@@ -1496,7 +1504,7 @@ export const ACTIONS: readonly ActionDef[] = [
       const t = targetPerson(ctx);
       ensure(t.injury_type === 'infectious', 'Aucune infection à traiter.');
       useStock(ctx, 'medicine_stock', 1, 'remèdes');
-      healInjury(t, 10);
+      healInjury(t, Math.round(skilled(ctx, 10)));
       if ('loyalty_scores' in t) adjustLoyalty(t, ctx.holder.role_code, 15);
       return 'Décoction amère, guérison certaine.';
     },
@@ -1546,8 +1554,8 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const t = targetPerson(ctx);
       useStock(ctx, 'medicine_stock', 1, 'remèdes');
-      t.addiction_level_pct = gauge(t.addiction_level_pct - duoBoost(ctx, 20));
-      if ('mental_health_pct' in t) t.mental_health_pct = Math.round(clamp(t.mental_health_pct + 5, 0, 100));
+      t.addiction_level_pct = gauge(t.addiction_level_pct - skilled(ctx, duoBoost(ctx, 20)));
+      if ('mental_health_pct' in t) t.mental_health_pct = Math.round(clamp(t.mental_health_pct + skilled(ctx, 5), 0, 100));
       if ('loyalty_scores' in t) adjustLoyalty(t, ctx.holder.role_code, 10);
       return 'Tisanes, marche en montagne et volonté : l\'addiction recule.';
     },
@@ -1587,7 +1595,7 @@ export const ACTIONS: readonly ActionDef[] = [
       ensure(!ctx.v.mass_held_this_season, 'La messe a déjà été célébrée cette semaine.');
       const church = structureByCodeOrFail(ctx, 'esglesia');
       ensure(church.status !== 'ruin' && church.status !== 'demolished', 'L\'église est en ruine.');
-      let gain = massMoraleGain(ctx.v);
+      let gain = skilled(ctx, massMoraleGain(ctx.v));
       if (ctx.v.penance_required) {
         gain += C.PENANCE_EXTRA_MORALE;
         ctx.v.penance_required = false;
@@ -1667,7 +1675,7 @@ export const ACTIONS: readonly ActionDef[] = [
     code: 'therapy', label: 'Thérapie individuelle', description: 'Santé mentale +20 %, guérit les troubles psychologiques.', roles: ['priest_apoth'], apCost: 1, target: 'person',
     run: (ctx) => {
       const t = targetPerson(ctx);
-      if ('mental_health_pct' in t) t.mental_health_pct = Math.round(clamp(t.mental_health_pct + duoBoost(ctx, 20), 0, 100));
+      if ('mental_health_pct' in t) t.mental_health_pct = Math.round(clamp(t.mental_health_pct + skilled(ctx, duoBoost(ctx, 20)), 0, 100));
       if (t.injury_type === 'psychological') healInjury(t, 0);
       if ('loyalty_scores' in t) adjustLoyalty(t, 'priest_apoth', 10);
       ctx.v.brunel_reduction_pct = gauge(ctx.v.brunel_reduction_pct + 1);
@@ -1677,8 +1685,8 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'mediation', label: 'Médiation interreligieuse & idéologique', description: 'Friction culturelle −8 %, gauche −2 % ; capacité d\'intégration +2.', roles: ['priest_apoth'], apCost: 1, target: 'none',
     run: (ctx) => {
-      ctx.v.cultural_friction_pct = gauge(ctx.v.cultural_friction_pct - 8);
-      if (ctx.v.left_wing_ideology_pct > 30) ctx.v.left_wing_ideology_pct = gauge(ctx.v.left_wing_ideology_pct - 2);
+      ctx.v.cultural_friction_pct = gauge(ctx.v.cultural_friction_pct - skilled(ctx, 8));
+      if (ctx.v.left_wing_ideology_pct > 30) ctx.v.left_wing_ideology_pct = gauge(ctx.v.left_wing_ideology_pct - skilled(ctx, 2));
       ctx.v.mediations_this_season += 1;
       ctx.v.brunel_reduction_pct = gauge(ctx.v.brunel_reduction_pct + 2);
       return 'Thé, pain et dialogue sur la place : les tensions retombent.';
@@ -1704,9 +1712,9 @@ export const ACTIONS: readonly ActionDef[] = [
     code: 'guard_rounds', label: 'Tours de garde', description: 'Menace périmétrique −8, sécurité +4.', portfolio: 'defense', apCost: 1, minAct: 2, physical: true, target: 'none',
     run: (ctx) => {
       ensure(ctx.v.tools_stock > 0, 'Aucun équipement forgé pour la garde.');
-      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - 8);
-      ctx.v.security_reduction_pct = gauge(ctx.v.security_reduction_pct + 4);
-      ctx.v.insecurity_offset = money(ctx.v.insecurity_offset - 2);
+      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - skilled(ctx, 8));
+      ctx.v.security_reduction_pct = gauge(ctx.v.security_reduction_pct + skilled(ctx, 4));
+      ctx.v.insecurity_offset = money(ctx.v.insecurity_offset - skilled(ctx, 2));
       return `Nuit de garde sans incident.${physicalRisk(ctx)}`;
     },
   },
@@ -1725,8 +1733,8 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'repel_boars', label: 'Repousser les sangliers', description: 'Protège le potager (+3 rations sauvées).', portfolio: 'defense', apCost: 1, minAct: 2, target: 'none',
     run: (ctx) => {
-      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - 3);
-      ctx.v.food_rations = money(ctx.v.food_rations + 3);
+      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - skilled(ctx, 3));
+      ctx.v.food_rations = money(ctx.v.food_rations + skilled(ctx, 3));
       return 'Les sangliers repartent vers l\'Obaga.';
     },
   },
@@ -1792,7 +1800,7 @@ export const ACTIONS: readonly ActionDef[] = [
         pushEvent(ctx.fx, ctx.s, { event_type: 'smuggling_caught', title: 'Embuscade de la Guardia Civil', body: `${ctx.actor.display_name} est en garde à vue ; cargaison saisie (${fine} € d'amende).` });
         return `Embuscade (risque ${risk} %) : garde à vue et ${fine} € d'amende.`;
       }
-      const profit = money(ctx.rng.int(C.SMUGGLING_PROFIT_MIN, C.SMUGGLING_PROFIT_MAX));
+      const profit = skilled(ctx, ctx.rng.int(C.SMUGGLING_PROFIT_MIN, C.SMUGGLING_PROFIT_MAX));
       gainTreasury(ctx, profit, 'Négoce nocturne transfrontalier', 'smuggling');
       ctx.v.customs_alert_pct = gauge(ctx.v.customs_alert_pct + 8);
       ctx.v.alcohol_consumption_pct = gauge(ctx.v.alcohol_consumption_pct + 2);
@@ -1802,17 +1810,17 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'inspect_cargo', label: 'Contrôler les cargaisons entrantes', description: 'Stupéfiants −2 %, alerte douanière −5.', portfolio: 'customs', apCost: 1, minAct: 2, target: 'none',
     run: (ctx) => {
-      ctx.v.drug_prevalence_pct = gauge(ctx.v.drug_prevalence_pct - 2);
-      ctx.v.customs_alert_pct = gauge(ctx.v.customs_alert_pct - 5);
-      ctx.v.insecurity_offset = money(ctx.v.insecurity_offset - 2);
+      ctx.v.drug_prevalence_pct = gauge(ctx.v.drug_prevalence_pct - skilled(ctx, 2));
+      ctx.v.customs_alert_pct = gauge(ctx.v.customs_alert_pct - skilled(ctx, 5));
+      ctx.v.insecurity_offset = money(ctx.v.insecurity_offset - skilled(ctx, 2));
       return 'Contrôle des camions : tout est (presque) en règle.';
     },
   },
   {
     code: 'vehicle_maintenance', label: 'Entretien de la flotte & déneigement', description: 'Usure flotte −15 % ; piste +5 % par temps de neige.', portfolio: 'customs', apCost: 1, minAct: 2, target: 'none',
     run: (ctx) => {
-      ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - 15);
-      if (ctx.v.real_snow_cm > 0) ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct + 5);
+      ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - skilled(ctx, 15));
+      if (ctx.v.real_snow_cm > 0) ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct + skilled(ctx, 5));
       return 'Le 4x4 et le tracteur sont prêts à repartir.';
     },
   },
@@ -1820,8 +1828,8 @@ export const ACTIONS: readonly ActionDef[] = [
     code: 'border_control', label: 'Tenir le poste-frontière', description: 'Acte III : contrôle des passeports, notoriété +2.', portfolio: 'customs', apCost: 1, minAct: 3, target: 'none',
     run: (ctx) => {
       ensure(isOperational(ctx.s, 'duana'), 'Le poste-frontière n\'est pas construit.');
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + 2);
-      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - 4);
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
+      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - skilled(ctx, 4));
       return 'Tampons officiels de la Principauté apposés sur trois passeports de randonneurs amusés.';
     },
   },
@@ -1833,15 +1841,15 @@ export const ACTIONS: readonly ActionDef[] = [
       const p = findPlayer(ctx.s, ctx.req.target_player_id);
       ensure(p && isDetained(p, ctx.now), 'Ce joueur n\'est pas détenu.');
       p.is_detained_until = null;
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - 3);
+      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 3));
       return `${p.display_name} est libéré(e) sur vice de procédure.`;
     },
   },
   {
     code: 'international_recognition', label: 'Démarche de reconnaissance internationale', description: 'Notoriété +4, sympathie européenne +2, agacement de Madrid.', portfolio: 'chancery', apCost: 1, minAct: 3, target: 'none',
     run: (ctx) => {
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + 4);
-      ctx.v.eu_sympathy_pct = gauge(ctx.v.eu_sympathy_pct + 2);
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 4));
+      ctx.v.eu_sympathy_pct = gauge(ctx.v.eu_sympathy_pct + skilled(ctx, 2));
       ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct + 3);
       return 'Une lettre recommandée part pour Strasbourg.';
     },
@@ -1851,9 +1859,9 @@ export const ACTIONS: readonly ActionDef[] = [
   {
     code: 'editorial', label: 'Éditorial officiel de La Gazette', description: 'Sympathie européenne +3, notoriété +2.', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
     run: (ctx) => {
-      ctx.v.eu_sympathy_pct = gauge(ctx.v.eu_sympathy_pct + 3);
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + 2);
-      ctx.v.morale_pct = gauge(ctx.v.morale_pct + 1);
+      ctx.v.eu_sympathy_pct = gauge(ctx.v.eu_sympathy_pct + skilled(ctx, 3));
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
+      ctx.v.morale_pct = gauge(ctx.v.morale_pct + skilled(ctx, 1));
       return 'Éditorial publié : « Petit pays, grandes idées ».';
     },
   },
@@ -1862,7 +1870,7 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       spendTreasury(ctx, 250, 'Banquet dominical', 'culture');
       ctx.v.food_rations = money(Math.max(0, ctx.v.food_rations - 10));
-      ctx.v.morale_pct = gauge(ctx.v.morale_pct + 5);
+      ctx.v.morale_pct = gauge(ctx.v.morale_pct + skilled(ctx, 5));
       ctx.v.alcohol_consumption_pct = gauge(ctx.v.alcohol_consumption_pct + 3);
       return 'Grande tablée sur la Plaça del Poble.';
     },
@@ -1872,18 +1880,18 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       ensure(ctx.v.season_number - ctx.v.bor_concert_season >= 4, 'Les BOR ne viennent qu\'une fois par mois (4 saisons).');
       ctx.v.bor_concert_season = ctx.v.season_number;
-      ctx.v.morale_pct = gauge(ctx.v.morale_pct + 8);
+      ctx.v.morale_pct = gauge(ctx.v.morale_pct + skilled(ctx, 8));
       ctx.v.drug_prevalence_pct = gauge(ctx.v.drug_prevalence_pct + 3);
       ctx.v.alcohol_consumption_pct = gauge(ctx.v.alcohol_consumption_pct + 4);
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + 2);
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
       return 'Les BOR montent sur scène. Les tomates sont prêtes.';
     },
   },
   {
     code: 'counter_defamation', label: 'Contre-campagne de diffamation', description: 'Pression administrative −5 %, notoriété +3.', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
     run: (ctx) => {
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - 5);
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + 3);
+      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 5));
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 3));
       return 'Démenti cinglant publié dans La Vanguardia.';
     },
   },

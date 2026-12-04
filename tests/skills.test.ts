@@ -46,6 +46,38 @@ describe('Niveaux de métier', () => {
     expect(tools(900)).toBeGreaterThanOrEqual(2 * tools(0));
   });
 
+  it('(V7.5) le niveau profite aussi aux métiers sans pôle de rendement', () => {
+    const friction = (xp: number, actor: string) => {
+      const s = seedSnapshot({ cultural_friction_pct: 60 });
+      player(s, actor).skill_xp = xp;
+      const out = performAction(s, { action_code: 'mediation', actor_id: actor }, WEDNESDAY);
+      expect(out.ok).toBe(true);
+      return out.snapshot.village.cultural_friction_pct;
+    };
+    expect(friction(0, playerId(7))).toBe(52);
+    expect(friction(900, playerId(7))).toBeCloseTo(49.6, 2);
+
+    const addiction = (xp: number) => {
+      const s = seedSnapshot({ medicine_stock: 5 });
+      player(s, playerId(7)).skill_xp = xp;
+      player(s, playerId(3)).addiction_level_pct = 60;
+      const out = performAction(s, { action_code: 'withdrawal_cure', actor_id: playerId(7), target_player_id: playerId(3) }, WEDNESDAY);
+      return player(out.snapshot, playerId(3)).addiction_level_pct;
+    };
+    expect(addiction(0)).toBe(40);
+    expect(addiction(900)).toBe(34);
+  });
+
+  it('(V7.5) chaque action de métier existe et appartient à son rôle ou à un portefeuille', () => {
+    for (const [role, codes] of Object.entries(C.TRADE_ACTIONS)) {
+      for (const code of codes!) {
+        const def = ACTIONS.find((a) => a.code === code);
+        expect(def, code).toBeDefined();
+        expect(Boolean(def!.portfolio) || (def!.roles as readonly string[] | undefined)?.includes(role), `${role} ${code}`).toBe(true);
+      }
+    }
+  });
+
   it('un passage de niveau est annoncé', () => {
     const s = seedSnapshot();
     player(s, ELY).skill_xp = 145;

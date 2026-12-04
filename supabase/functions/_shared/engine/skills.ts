@@ -46,6 +46,11 @@ export function skillMultiplier(xp: number): number {
   return 1 + C.SKILL_LEVEL_BONUS[skillLevel(xp) - 1]!;
 }
 
+/** (V7.5) Vrai si l'action fait partie des actions de métier listées pour ce rôle. */
+export function isTradeAction(role: Player['role_code'], code: string): boolean {
+  return C.TRADE_ACTIONS[role]?.includes(code) ?? false;
+}
+
 // ---------------------------------------------------------------------------
 // Mission du jour
 // ---------------------------------------------------------------------------
