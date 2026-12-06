@@ -3,9 +3,9 @@
  * humeur et caractère. V6.3 : déplacé d'Agora → Immigration vers l'onglet Économie.
  */
 import { useMemo, useState } from 'react';
-import { constants as C, findWorkPost } from '../engine.ts';
+import { constants as C, findWorkPost, RESIDENT_ORDERS, residentOrderBlocker, type Migrant, type OrderDef } from '../engine.ts';
 import type { PublicMigrant } from '../api/types.ts';
-import { Badge, Button, Card, Empty, ListRow, Sheet, cx } from './ui.tsx';
+import { Badge, Button, Card, ConfirmButton, Empty, ListRow, Sheet, cx } from './ui.tsx';
 import { postChoices, residentWorkView, skillLabel, totalsParts } from '../lib/residentWork.ts';
 import { lastStory, residentPersona } from '../lib/residentLife.ts';
 import { playerName } from '../lib/game.ts';
@@ -36,6 +36,17 @@ export function ResidentsAtWork() {
     );
     setBusy(false);
     if (r && !r.ok) toast('error', r.error ?? 'Encouragement refusé.');
+  }
+
+  async function order(m: PublicMigrant, o: OrderDef) {
+    setBusy(true);
+    const r = await perform(
+      () => api.action({ action_code: o.code, target_migrant_id: m.id }),
+      (res) => (res.ok ? res.narrative ?? 'Ordre donné.' : undefined),
+    );
+    setBusy(false);
+    if (r && !r.ok) toast('error', r.error ?? 'Ordre refusé.');
+    if (r?.ok && o.sentence) setOpenId(null);
   }
 
   async function assign(m: PublicMigrant, post: string) {
@@ -181,6 +192,31 @@ export function ResidentsAtWork() {
                 )}
               </>
             )}
+            <div data-testid="resident-orders" className="space-y-2 rounded-xl border border-parchment-300 bg-white px-3 py-2.5">
+              <p className="text-sm font-semibold">Ordres <span className="font-normal text-ink-soft">(gratuits en énergie)</span></p>
+              {RESIDENT_ORDERS.map((o) => {
+                const why = residentOrderBlocker(data, data.me, selected as unknown as Migrant, o.kind, now);
+                const label = (
+                  <>
+                    {o.icon} {o.label}
+                  </>
+                );
+                return (
+                  <div key={o.code} className="space-y-0.5">
+                    {o.heavy ? (
+                      <ConfirmButton className="w-full" size="sm" disabled={busy || why !== null} confirmLabel={<>Confirmer : {o.label} ?</>} onConfirm={() => void order(selected, o)}>
+                        {label}
+                      </ConfirmButton>
+                    ) : (
+                      <Button variant={o.kind === 'punish' ? 'danger' : 'secondary'} size="sm" className="w-full" disabled={busy || why !== null} onClick={() => void order(selected, o)}>
+                        {label}
+                      </Button>
+                    )}
+                    <p className="text-xs leading-snug text-ink-soft">{why ?? o.summary}</p>
+                  </div>
+                );
+              })}
+            </div>
             {v.act_number >= 3 && !selected.is_naturalized && (
               <Button
                 variant="secondary"

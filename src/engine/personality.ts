@@ -283,6 +283,13 @@ export function cheerBlocker(m: Migrant | undefined, day: string): string | null
   return null;
 }
 
+/** Change l'humeur d'un résident (bornée 0–100) et note éventuellement un repère (V7.8). */
+export function shiftMood(m: Migrant, delta: number, extra: Partial<ResidentTraits> = {}): number {
+  const mood = clamp(moodOf(m) + delta, 0, 100);
+  setTraits(m, { mood, ...extra });
+  return mood;
+}
+
 /** Encourager un résident : humeur + CHEER_MOOD (une fois par jour). Renvoie la nouvelle humeur. */
 export function cheerResident(m: Migrant, day: string): number {
   const mood = clamp(moodOf(m) + C.CHEER_MOOD, 0, 100);

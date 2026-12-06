@@ -1,5 +1,5 @@
 ---
-version: 7.7
+version: 7.8
 date: 2026-12-06
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -129,6 +129,8 @@ Chaque fondateur progresse dans son métier : chaque action rapporte de l'expér
 > **Précisions V7.6.** Marché & commandes sans énergie : `market_sale`, `market_sell_all` et `buy_supplies` coûtent 0 ⚡. Admission d'un nouveau : le dossier reste ouvert `MIGRANT_VOTE_HOURS` = 48 h à partir de sa création (au lieu d'attendre la séance du dimanche), puis veto de 6 h. Intendant (§5.16) : il sème aussi les parcelles libres (jamais semées ou ramassées à la main), avec sa dernière culture (`steward.crop`), sinon la plus rentable permise ; à l'embauche il sème tout de suite.
 
 > **Précisions V7.7.** Revenus communs ×4 (la caisse perdait ~24 000 € par semaine pour ~3 900 € de recettes) : coffre du village base 20 €/h, +8 €/h par installation, gîte 16, internet 12 par niveau, 25 par société ; antenne louée 80 / 180 / 400 € (internet niveaux 1 à 3) ; toit loué 15 € par nuit (12 toits au plus).
+
+> **Précisions V7.8.** §4.9 Ordres aux villageois (`src/engine/residentOrders.ts`, nouvel onglet **Villageois**, 6 onglets au total ; la carte « Résidents au travail » quitte Économie). Actions 0 ⚡, non délégables, cible un résident : `reward_resident` (25 € privés, humeur +25, 1/jour), `pardon_resident`, `punish_resident` (pilori `PUNISH_RESIDENT_DAYS` = 3 j via `applySentence`), `expel_resident`, `execute_resident` (mêmes conséquences que le Tribunal, sans vote). Les trois sanctions : une par joueur et par jour (`life.resident_orders`), écart à confesser (`SIN_ACTIONS` poids 1 / 2 / 5), événement `resident_order` « Sans procès : … », peur chez les autres résidents (humeur −5 / −10 / −20). `cheer_resident` passe à 0 ⚡.
 > - **Trésorier & kiné** : santé rendue par la kiné, durée du strapping (4 jours à partir du niveau 3), audit (part récupérée et pression), montage andorran (gain et pression).
 > - **Curé & apothicaire** : soin des infections, remèdes préparés, cure de sevrage, thérapie, médiation, messe.
 > - **Défense** : tours de garde, mirador & herse, sangliers.

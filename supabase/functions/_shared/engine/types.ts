@@ -261,6 +261,8 @@ export interface VillageLife {
   confessions?: Record<string, ConfessionRecord>;
   /** Écarts d'action pas encore confessés (V7.1) : joueur → liste. */
   sins?: Record<string, SinRecord[]>;
+  /** Dernière sanction sans procès par joueur (V7.8) : joueur → jour local. */
+  resident_orders?: Record<string, string>;
   /** Série de journées de confession closes (V7.1) : joueur → dernier jour clos et série. */
   confession_streak?: Record<string, { day: string; streak: number }>;
   /** Grâces versées cette semaine et la semaine écoulée (V7.1, reprises par le PIB). */
@@ -755,6 +757,8 @@ export interface ResidentTraits {
   rival_id?: string | null;
   /** Dernier encouragement (date locale AAAA-MM-JJ). */
   cheered_day?: string;
+  /** Dernière prime reçue (V7.8). */
+  rewarded_day?: string;
   /** Variation d'humeur de la dernière nuit et sa raison principale. */
   mood_delta?: number;
   mood_reason?: string;

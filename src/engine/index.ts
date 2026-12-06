@@ -30,6 +30,7 @@ export * from './buildings.ts';
 export * from './upkeep.ts';
 export * from './supply.ts';
 export * from './personality.ts';
+export * from './residentOrders.ts';
 export * from './neighbors.ts';
 export * from './visitors.ts';
 export * from './hazards.ts';

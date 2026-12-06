@@ -11,6 +11,7 @@ import { massMoraleGain, poleFactor, smugglingRiskPct } from './formulas.ts';
 import { applyInjury, healInjury, injuryRiskPct, isDetained } from './health.ts';
 import { applyMarketSale, ensureLife, marketQuote, planMarketSellAll } from './life.ts';
 import { advanceStructure, BUILDING_KINDS, findWorkPost, forestBan, residentSkill } from './work.ts';
+import { giveOrder, residentOrderBlocker, RESIDENT_ORDERS } from './residentOrders.ts';
 import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.ts';
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
@@ -439,6 +440,19 @@ export const ACTIONS: readonly ActionDef[] = [
       return `${firstName(m)} (${temperOf(m).label.toLowerCase()}) a le cœur plus léger : humeur ${mood}/100.`;
     },
   },
+  // ======================= Ordres aux villageois (V7.8) =======================
+  ...RESIDENT_ORDERS.map((o): ActionDef => ({
+    code: o.code, label: o.label, description: o.summary, anyone: true, apCost: 0, delegable: false, target: 'migrant',
+    precheck: (s, req) => {
+      const actor = findPlayer(s, req.actor_id);
+      const m = s.migrants.find((x) => x.id === req.target_migrant_id);
+      return actor ? residentOrderBlocker(s, actor, m, o.kind, null) : null;
+    },
+    run: (ctx) => {
+      const m = targetMigrant(ctx, ['accepted', 'forced_labor']);
+      return asAction(() => giveOrder(ctx.s, ctx.fx, ctx.rng, ctx.actor, m, o.kind, ctx.now));
+    },
+  })),
   {
     code: 'answer_visitor', label: 'Répondre au visiteur', description: 'Un visiteur imprévu (randonneur, journaliste, inspecteur, vendeur) attend une réponse avant 21 h : le premier qui répond choisit (1 PA, parfois des ressources). Sans réponse, la nuit tranche, souvent mal.', anyone: true, apCost: 1, delegable: false, target: 'none',
     precheck: (s, req) => visitorBlocker(s.village, null, typeof req.params?.choice === 'string' ? req.params.choice : null),

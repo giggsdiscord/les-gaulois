@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V7.8 — 06/12/2026 — Onglet Villageois & ordres aux résidents
+- **Nouvel onglet 👥 Villageois** (6e onglet) : la liste de vos résidents (poste, humeur, caractère) quitte Économie ; touchez-en un pour lui donner des ordres, **gratuits en énergie**.
+- **Ordres** : offrir une prime (25 €), gracier, mettre au pilori (3 jours), chasser du hameau, exécuter. Les trois sanctions n'ont pas de vote : une par joueur et par jour, un écart à confesser, un événement public « Sans procès », et la peur gagne les autres résidents. Encourager devient gratuit.
+- Aucune migration ; test `residentOrders`.
+
 ### V7.7 — 06/12/2026 — Revenus communs plus généreux
 - La caisse du village s'appauvrissait (≈ −24 000 € de dépenses pour ≈ +3 900 € de recettes en 7 jours). **Coffre du village ×4** (base 20 €/h, installations 8, gîte 16, internet 12, sociétés 25), **antenne louée 80 / 180 / 400 €**, **toits loués 15 € par nuit**.
 - Aucune migration.

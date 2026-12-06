@@ -499,7 +499,15 @@ export const MOOD_SULK_FACTOR = 0.85;
 export const TEMPER_WORKER_FACTOR = 1.1;
 /** Encourager un résident (action) : humeur + et coût en PA ; une fois par résident et par jour. */
 export const CHEER_MOOD = 15; // [GDD §4.8]
-export const CHEER_AP = 1;
+export const CHEER_AP = 0; // V7.8 : gratuit
+// Ordres aux villageois (V7.8) [GDD §4.9]
+export const REWARD_RESIDENT_EUR = 25;
+export const REWARD_RESIDENT_MOOD = 25;
+export const PUNISH_RESIDENT_DAYS = 3;
+export const PUNISH_RESIDENT_MOOD = 25;
+export const ORDER_FEAR_PUNISH = 5;
+export const ORDER_FEAR_EXPEL = 10;
+export const ORDER_FEAR_EXECUTE = 20;
 /** Au moins ce nombre de résidents pour qu'un ronchon se trouve un rival. */
 export const RIVAL_MIN_RESIDENTS = 3;
 /** Chance (%) qu'une petite histoire paraisse dans la Gazette chaque nuit (deux résidents ou plus). */
@@ -1672,6 +1680,9 @@ export const SIN_ACTIONS: Readonly<Record<string, { label: string; weight: numbe
   dismiss_steward: { label: 'Intendant renvoyé', weight: 1 }, // [GDD §6.2 bis]
   detain_cachot: { label: 'Mise au cachot', weight: 1 }, // [GDD §6.2 bis]
   cancel_order: { label: 'Commande résiliée', weight: 1 }, // [GDD §6.2 bis]
+  punish_resident: { label: 'Résident mis au pilori', weight: 1 }, // [GDD §4.9]
+  expel_resident: { label: 'Résident chassé', weight: 2 }, // [GDD §4.9]
+  execute_resident: { label: 'Résident exécuté', weight: 5 }, // [GDD §4.9]
 };
 export const SIN_TEMPTATION_WEIGHT = 3; // [GDD §6.2 bis]
 /** Les écarts d'action non confessés s'effacent après ce nombre de jours (les tentations, elles, finissent dans La Gazette). */

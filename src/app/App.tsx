@@ -24,6 +24,7 @@ import { AdminScreen } from './screens/AdminScreen.tsx';
 import { AgoraScreen } from './screens/AgoraScreen.tsx';
 import { DuelScreen } from './screens/DuelScreen.tsx';
 import { EconomyScreen } from './screens/EconomyScreen.tsx';
+import { VillagersScreen } from './screens/VillagersScreen.tsx';
 import { GazetteScreen, TavernScreen } from './screens/GazetteScreen.tsx';
 import { HamletScreen } from './screens/HamletScreen.tsx';
 import { ActScreen } from './screens/JobScreen.tsx';
@@ -111,7 +112,7 @@ function AccountMenu({ onClose, onPanel, onInstall, canInstall }: { onClose: () 
             }}
           />
         )}
-        <ListRow icon="🧭" title="Revoir la visite guidée" subtitle="Les 5 onglets en 1 minute" onClick={() => onPanel('tour')} />
+        <ListRow icon="🧭" title="Revoir la visite guidée" subtitle="Les 6 onglets en 1 minute" onClick={() => onPanel('tour')} />
         <ListRow icon="🔑" title="Changer mon code PIN" onClick={() => onPanel('pin')} />
         {me.is_admin && <ListRow icon="🛠️" title="Administration" subtitle="Sauvegardes, joueurs, Maître du Jeu" onClick={() => go('admin')} />}
       </Card>
@@ -162,7 +163,7 @@ function Banners() {
 function BottomNav({ badges, active }: { badges: Partial<Record<TabId, number>>; active: TabId | null }) {
   return (
     <nav className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-wood-700/30 bg-parchment-50/95 backdrop-blur">
-      <div className="mx-auto grid max-w-3xl grid-cols-5">
+      <div className="mx-auto grid max-w-3xl grid-cols-6">
         {TABS.map((item) => {
           const on = item.id === active;
           const badge = badges[item.id] ?? 0;
@@ -223,6 +224,9 @@ function Shell() {
       break;
     case 'economie':
       screen = <EconomyScreen />;
+      break;
+    case 'villageois':
+      screen = <VillagersScreen />;
       break;
     case 'agora':
       screen = <AgoraScreen />;

@@ -14,7 +14,6 @@ import { DomainCard } from '../components/DomainCard.tsx';
 import { FundCard } from '../components/FundCard.tsx';
 import { GdpCard } from '../components/GdpCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
-import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
 import { ServicesCard } from '../components/ServicesCard.tsx';
 import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from '../components/ui.tsx';
 import { eur, num, dateTime } from '../lib/format.ts';
@@ -27,7 +26,6 @@ import { fundView } from '../lib/funds.ts';
 import { gdpSummary, gdpView } from '../lib/gdp.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
-import { residentWorkView } from '../lib/residentWork.ts';
 import { servicesView } from '../lib/services.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
@@ -88,7 +86,6 @@ export function EconomyScreen() {
   const v = data.village;
   const now = useNow(60_000);
   const fund = fundView(v, now);
-  const work = useMemo(() => residentWorkView(data, now), [data, now]);
   const income = useMemo(() => incomeView(data, now), [data, now]);
   const board = useMemo(() => marketBoard(v, now), [v, now]);
   const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
@@ -97,7 +94,6 @@ export function EconomyScreen() {
   const serviceBadge = services.toDeliver.length + services.toRate.length;
   const gdp = useMemo(() => gdpView(data), [data]);
   const commons = useMemo(() => commonsView(data, now), [data, now]);
-  const idle = work.tonight.unassigned;
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-2">
@@ -156,15 +152,6 @@ export function EconomyScreen() {
         badge={income.chargesAtRisk ? <Badge tone="ember">!</Badge> : undefined}
       >
         <IncomeCard />
-      </Fold>
-      <Fold
-        id="eco-residents"
-        emoji="🧑‍🌾"
-        title="Résidents au travail"
-        summary={work.workforce.length === 0 ? 'Aucun résident pour l’instant' : `${work.tonight.workers} au travail${idle ? ` · ${idle} sans poste` : ''}`}
-        badge={idle > 0 ? <Badge tone="ember">{idle}</Badge> : undefined}
-      >
-        <ResidentsAtWork />
       </Fold>
       <Fold id="eco-fund" emoji="📈" title="Fonds souverain" summary={fund.invested > 0 ? `${eur(fund.invested)} placés en ETF` : `${eur(fund.total)} en liquidités`}>
         <FundCard />

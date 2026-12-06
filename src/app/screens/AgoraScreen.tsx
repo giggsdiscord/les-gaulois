@@ -293,7 +293,7 @@ function Immigration() {
         );
       })}
 
-      <p className="text-sm text-ink-soft">Les postes des résidents (potager, forêt, chantier…) se règlent dans l'onglet <button className="font-semibold text-wood-700 underline" onClick={() => navigate('economie')}>Économie</button>.</p>
+      <p className="text-sm text-ink-soft">Les postes des résidents (potager, forêt, chantier…) se règlent dans l'onglet <button className="font-semibold text-wood-700 underline" onClick={() => navigate('villageois')}>Villageois</button>.</p>
       {residents.some((m) => m.status !== 'accepted' && m.status !== 'forced_labor') && (
         <Card title="Anciens résidents">
           <ul className="space-y-1 text-sm">

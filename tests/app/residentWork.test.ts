@@ -60,7 +60,7 @@ describe('Travail des résidents (interface)', () => {
     const manual = { ...data, village: { ...data.village, life: { ...(data.village.life ?? {}), auto: { residents: false } } } };
     const plan = priorityPlan(manual, now);
     const item = plan.items.find((i) => i.key === 'residents_idle');
-    expect(item?.route).toEqual({ name: 'economie' });
+    expect(item?.route).toEqual({ name: 'villageois' });
     // Les rations des résidents au potager apparaissent dans les Réserves
     const food = reserveReport(data, now).find((l) => l.key === 'food')!;
     expect(food.sources.some((s) => s.actionCode === 'assign_work_post')).toBe(true);
