@@ -1,5 +1,11 @@
 # Historique des versions du GDD
 
+### V7.6 — 06/12/2026 — Marché sans énergie, admission en 2 jours, intendant corrigé
+- **Vendre au marché, « Tout vendre » et commander aux fournisseurs ne coûtent plus d'énergie** (0 ⚡).
+- **Admission des nouveaux** : 2 jours de vote (48 h) à partir de l'arrivée du dossier, plus d'attente de l'Agora du dimanche.
+- **Correctif intendant** : il ne ressemait que ce qu'il venait de ramasser, donc jamais les parcelles libres. Il sème maintenant toute parcelle libre (dernière culture, sinon la plus rentable permise) et dès l'embauche.
+- Aucune migration.
+
 ### V7.5 — 04/12/2026 — Le niveau de métier profite à tous les métiers
 - Trésorier & kiné, curé & apothicaire, défense, transports & douanes, juridique & médias : leurs actions de métier gagnent +10 / +20 / +30 % d'effet selon le niveau (§2.3). Auparavant le niveau ne leur apportait rien.
 - Les coûts, risques et effets néfastes ne changent pas ; au niveau 1, rien ne change.

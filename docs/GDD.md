@@ -1,6 +1,6 @@
 ---
-version: 7.5
-date: 2026-12-04
+version: 7.6
+date: 2026-12-06
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
@@ -125,6 +125,8 @@ Chaque fondateur progresse dans son métier : chaque action rapporte de l'expér
 > - État dans `village_state.life` (`missions_done`, `duo_day`) : **aucune migration**, aucune nouvelle action ni opération d'API.
 
 > **Précisions V7.5.** Le niveau profite désormais aussi aux métiers dont les actions ne produisent pas de stock : leurs effets chiffrés sont multipliés par le bonus de niveau (+10 / +20 / +30 %).
+
+> **Précisions V7.6.** Marché & commandes sans énergie : `market_sale`, `market_sell_all` et `buy_supplies` coûtent 0 ⚡. Admission d'un nouveau : le dossier reste ouvert `MIGRANT_VOTE_HOURS` = 48 h à partir de sa création (au lieu d'attendre la séance du dimanche), puis veto de 6 h. Intendant (§5.16) : il sème aussi les parcelles libres (jamais semées ou ramassées à la main), avec sa dernière culture (`steward.crop`), sinon la plus rentable permise ; à l'embauche il sème tout de suite.
 > - **Trésorier & kiné** : santé rendue par la kiné, durée du strapping (4 jours à partir du niveau 3), audit (part récupérée et pression), montage andorran (gain et pression).
 > - **Curé & apothicaire** : soin des infections, remèdes préparés, cure de sevrage, thérapie, médiation, messe.
 > - **Défense** : tours de garde, mirador & herse, sangliers.

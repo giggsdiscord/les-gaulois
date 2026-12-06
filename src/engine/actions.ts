@@ -281,7 +281,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'buy_supplies', label: 'Commande fournisseur', description: 'Achat ou location au catalogue (BigMat, Gedimat, Thomas Sograma, Loxam, Kiloutou, Andorre).', anyone: true, apCost: 1, target: 'catalog',
+    code: 'buy_supplies', label: 'Commande fournisseur', description: 'Achat ou location au catalogue (BigMat, Gedimat, Thomas Sograma, Loxam, Kiloutou, Andorre).', anyone: true, apCost: 0, target: 'catalog',
     cost: (s, req) => {
       const item = findCatalogItem(req.catalog_item_id);
       return item ? purchaseCost(item, num(req.quantity, 1), s.village) : 0;
@@ -323,7 +323,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // ======================= Vie du village (V4.8) =======================
   {
-    code: 'market_sale', label: 'Vendre au marché d\'Organyà', description: 'Tomates, bois, conserves, fromage, ratafia, miel, pierre, fer, remèdes ou gasoil vendus pour la caisse commune ; le samedi, jour de marché, +30 %. Le marché sature au fil de la semaine.', anyone: true, apCost: 1, target: 'market',
+    code: 'market_sale', label: 'Vendre au marché d\'Organyà', description: 'Tomates, bois, conserves, fromage, ratafia, miel, pierre, fer, remèdes ou gasoil vendus pour la caisse commune ; le samedi, jour de marché, +30 %. Le marché sature au fil de la semaine.', anyone: true, apCost: 0, target: 'market',
     run: (ctx) => {
       const q = marketQuote(ctx.v, ctx.req.catalog_item_id, num(ctx.req.quantity, 1), ctx.now);
       ensure(q, 'Produit inconnu au marché.');
@@ -776,7 +776,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'market_sell_all', label: 'Tout vendre au marché', description: `Une seule descente à Organyà : tous les surplus vendus au prix du jour (le hameau garde ${C.MARKET_SELL_ALL_FOOD_DAYS} jours de rations, au moins ${C.MARKET_SELL_ALL_KEEP.rations}, et ${C.MARKET_SELL_ALL_KEEP.wood} stères), dans la limite de ce que le marché prend cette semaine ; le samedi, +30 %.`, anyone: true, apCost: 1, target: 'none',
+    code: 'market_sell_all', label: 'Tout vendre au marché', description: `Une seule descente à Organyà : tous les surplus vendus au prix du jour (le hameau garde ${C.MARKET_SELL_ALL_FOOD_DAYS} jours de rations, au moins ${C.MARKET_SELL_ALL_KEEP.rations}, et ${C.MARKET_SELL_ALL_KEEP.wood} stères), dans la limite de ce que le marché prend cette semaine ; le samedi, +30 %.`, anyone: true, apCost: 0, target: 'none',
     run: (ctx) => {
       ensure(!isAfter(ctx.v.track_blocked_until, ctx.now), 'Piste bloquée : impossible de descendre au marché.');
       const quotes = planMarketSellAll(ctx.v, ctx.now, marketKeepRations(ctx.s));

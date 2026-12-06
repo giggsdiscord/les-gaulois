@@ -97,7 +97,7 @@ export function businessesOf(v: BizVillage, playerId: string): PlayerBusinesses 
     vault_at: at,
     vault_level: Math.min(C.VAULT_LEVELS.length, Math.max(1, Math.floor(Number(raw?.vault_level ?? 1)) || 1)),
     collected_total_eur: money(Number(raw?.collected_total_eur ?? 0) || 0),
-    steward: st && typeof st === 'object' ? { since: String(st.since ?? ''), reinvest: !!st.reinvest } : null,
+    steward: st && typeof st === 'object' ? { since: String(st.since ?? ''), reinvest: !!st.reinvest, ...(typeof st.crop === 'string' ? { crop: st.crop } : {}) } : null,
   };
 }
 
@@ -317,6 +317,7 @@ export function hireSteward(s: GameSnapshot, fx: EngineEffects, player: Player, 
   player.private_wealth_eur = money(player.private_wealth_eur - C.STEWARD_HIRE_EUR);
   pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: -C.STEWARD_HIRE_EUR, label: 'Embauche de mon intendant', category: 'business', created_by: player.id });
   b.steward = { since: dayKey(now), reinvest };
+  stewardSow(s, fx, player, now); // il sème tout de suite les parcelles libres
 }
 
 export function stewardBlocker(v: BizVillage, playerId: string): string | null {
@@ -352,6 +353,39 @@ export function cheapestUpgrade(s: ActView, playerId: string): { kind: 'business
   return ok[0] ?? null;
 }
 
+/** Sème les parcelles libres : dernière culture de l'intendant, sinon la plus rentable que l'épargne et l'Acte permettent. */
+export function stewardSow(s: GameSnapshot, fx: EngineEffects, p: Player, now: Date): number {
+  const b = ensureBusinesses(s.village, p.id);
+  if (!b.steward) return 0;
+  const free = () => domainOf(s.village, p.id).crops.filter((c) => c === null).length;
+  let sown = 0;
+  const ranked = [...C.DOMAIN_CROPS].sort((x, y) => y.yield * y.unit_eur / y.hours - x.yield * x.unit_eur / x.hours);
+  const order = [b.steward.crop, ...ranked.map((c) => c.id)].filter((id): id is string => !!id && !!findCrop(id));
+  for (const id of order) {
+    while (free() > 0) {
+      const before = free();
+      try {
+        plantCrops(s, fx, p, id, now);
+      } catch {
+        // pas assez pour toutes les parcelles : une par une
+        const idx = domainOf(s.village, p.id).crops.findIndex((c) => c === null);
+        try {
+          plantCrops(s, fx, p, id, now, idx);
+        } catch {
+          break;
+        }
+      }
+      const after = free();
+      if (after >= before) break;
+      sown += before - after;
+      b.steward.crop = id;
+    }
+    if (free() === 0) break;
+    if (sown > 0) break; // il a semé ce qu'il pouvait de cette culture
+  }
+  return sown;
+}
+
 /** Chaque nuit (closeDay, après les domaines) : les intendants font leur tournée à minuit. */
 export function processStewards(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight: Date): void {
   const v = s.village;
@@ -377,11 +411,14 @@ export function processStewards(s: GameSnapshot, fx: EngineEffects, endedKey: st
         try {
           plantCrops(s, fx, p, crop, midnight, i);
           night.replanted += 1;
+          ensureBusinesses(v, p.id).steward!.crop = crop;
         } catch {
           break; // plus d'argent pour les graines ou culture plus permise : on s'arrête là
         }
       }
     }
+    // 2 bis. Parcelles encore libres (jamais semées, ou ramassées à la main) : il les sème aussi
+    night.replanted += stewardSow(s, fx, p, midnight);
     // 3. Le grenier : vendu si le cours du jour est bon ou s'il déborde bientôt
     const after = domainOf(v, p.id);
     const used = granaryUsed(after);

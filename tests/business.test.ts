@@ -156,6 +156,8 @@ describe('Intendant', () => {
     expect(businessesOf(s.village, ELY).steward?.reinvest).toBe(false);
     s = act(s, 'set_steward_reinvest', { on: true }).snapshot;
     expect(businessesOf(s.village, ELY).steward?.reinvest).toBe(true);
+    // V7.6 : l'intendant sème tout de suite les parcelles libres
+    expect(domainOf(s.village, ELY).crops.every((c) => c !== null)).toBe(true);
     s = act(s, 'dismiss_steward').snapshot;
     expect(businessesOf(s.village, ELY).steward).toBeNull();
     expect(act(s, 'dismiss_steward').error).toMatch(/pas d’intendant/);

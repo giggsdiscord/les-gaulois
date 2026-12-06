@@ -19,6 +19,8 @@ import type { AgoraProposal, EngineEffects, GameSnapshot, Migrant, Portfolio } f
 
 /** Délai pendant lequel une décision adoptée peut être frappée de veto avant exécution. */
 export const VETO_WINDOW_HOURS = 6;
+/** Admission d'un nouveau : 2 jours de vote, sans attendre la séance du dimanche (V7.6). */
+export const MIGRANT_VOTE_HOURS = 48;
 
 /** Semaine de jeu d'une séance d'Agora (identique à la fonction SQL agora_week_for). */
 export function agoraWeekFor(s: GameSnapshot, closesAt: Date, now: Date): number {
@@ -298,9 +300,9 @@ export function applyDuelConsequences(s: GameSnapshot, fx: EngineEffects, rng: R
 
 /** Dossier d'admission soumis automatiquement à l'Agora pour un candidat généré par l'IA. */
 export function admissionProposalDraft(s: GameSnapshot, migrant: Migrant, now: Date): Omit<AgoraProposal, 'id'> {
-  const closes = nextAgoraSession(now);
+  const closes = new Date(now.getTime() + MIGRANT_VOTE_HOURS * 3_600_000);
   return {
-    week_number: agoraWeekFor(s, closes, now),
+    week_number: agoraWeekFor(s, nextAgoraSession(now), now),
     proposer_id: null,
     kind: 'migrant_admission',
     title: `Admission de ${migrant.full_name} (${migrant.age} ans, ${migrant.origin})`,

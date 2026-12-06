@@ -380,6 +380,8 @@ export interface PlayerBusiness {
 export interface Steward {
   since: string;
   reinvest: boolean;
+  /** Dernière culture semée (ressemée sur les parcelles libres). */
+  crop?: string;
 }
 
 /** Entreprises privées d'un joueur (V6.6) : le coffre se remplit seul jusqu'à un plafond. */
