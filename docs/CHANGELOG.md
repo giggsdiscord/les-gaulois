@@ -1,5 +1,9 @@
 # Historique des versions du GDD
 
+### V7.7 — 06/12/2026 — Revenus communs plus généreux
+- La caisse du village s'appauvrissait (≈ −24 000 € de dépenses pour ≈ +3 900 € de recettes en 7 jours). **Coffre du village ×4** (base 20 €/h, installations 8, gîte 16, internet 12, sociétés 25), **antenne louée 80 / 180 / 400 €**, **toits loués 15 € par nuit**.
+- Aucune migration.
+
 ### V7.6 — 06/12/2026 — Marché sans énergie, admission en 2 jours, intendant corrigé
 - **Vendre au marché, « Tout vendre » et commander aux fournisseurs ne coûtent plus d'énergie** (0 ⚡).
 - **Admission des nouveaux** : 2 jours de vote (48 h) à partir de l'arrivée du dossier, plus d'attente de l'Agora du dimanche.

@@ -1892,11 +1892,11 @@ export const HAZARD_EVENT_PREFIX = 'Alerte : '; // [GDD §5.21]
 // Caisse du village : coffre commun, loyers, taxe votée, contrats de la région [GDD §5.22, V7.3]
 // ---------------------------------------------------------------------------
 /** Coffre du village : recette de base par heure, puis par installation qui tourne, gîte ouvert, niveau d'internet et grande société. */
-export const COMMONS_VAULT_BASE_EUR_H = 5; // [GDD §5.22]
-export const COMMONS_VAULT_PER_INSTALL_EUR_H = 2; // [GDD §5.22]
-export const COMMONS_VAULT_GITE_EUR_H = 4; // [GDD §5.22]
-export const COMMONS_VAULT_PER_INTERNET_EUR_H = 3; // [GDD §5.22]
-export const COMMONS_VAULT_PER_COMPANY_EUR_H = 6; // [GDD §5.22]
+export const COMMONS_VAULT_BASE_EUR_H = 20; // [GDD §5.22]
+export const COMMONS_VAULT_PER_INSTALL_EUR_H = 8; // [GDD §5.22]
+export const COMMONS_VAULT_GITE_EUR_H = 16; // [GDD §5.22]
+export const COMMONS_VAULT_PER_INTERNET_EUR_H = 12; // [GDD §5.22]
+export const COMMONS_VAULT_PER_COMPANY_EUR_H = 25; // [GDD §5.22]
 /** Heures de recette que le coffre du village peut contenir (au-delà, perdu). */
 export const COMMONS_VAULT_HOURS = 12; // [GDD §5.22]
 /** Part du coffre gardée par celui qui le relève (le reste va à la caisse). */
@@ -1906,9 +1906,9 @@ export const COMMONS_DAILY_BASE_EUR = 15; // [GDD §5.22]
 export const COMMONS_DAILY_STEP_EUR = 10; // [GDD §5.22]
 export const COMMONS_DAILY_MAX_STREAK = 7; // [GDD §5.22]
 /** Loyer de l'opérateur pour l'antenne, par nuit, selon le niveau d'internet (0 = rien … 3 = fibre). */
-export const ANTENNA_RENT_EUR: readonly number[] = [0, 30, 70, 150]; // [GDD §5.22]
+export const ANTENNA_RENT_EUR: readonly number[] = [0, 80, 180, 400]; // [GDD §5.22]
 /** Toits loués à une société d'énergie : loyer par nuit et par bâtisse en service (au plus 12). */
-export const ROOF_RENT_EUR = 5; // [GDD §5.22]
+export const ROOF_RENT_EUR = 15; // [GDD §5.22]
 export const ROOF_RENT_MAX_BUILDINGS = 12; // [GDD §5.22]
 /** Taxe communale sur les coffres des joueurs : taux possibles et taux de départ (voté à l'Agora, appliqué le lundi). */
 export const BUSINESS_TAX_RATES: readonly number[] = [5, 10, 15, 20, 25]; // [GDD §5.22]
