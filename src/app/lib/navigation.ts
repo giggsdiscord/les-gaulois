@@ -1,12 +1,12 @@
 /**
- * Organisation des écrans (V6.3) : 6 onglets selon ce que le joueur veut faire, anciennes routes
+ * Organisation des écrans (V6.3) : 5 onglets selon ce que le joueur veut faire, anciennes routes
  * redirigées (liens des notifications, signets), sous-onglets de l'Agora débloqués par Acte.
  * Pur (aucun DOM) : testé dans tests/app/navigation.test.ts.
  */
 /** Écran et paramètre lus dans l'ancre (#/agora/duels). */
 export type Route = { name: string; param: string | null };
 
-export type TabId = 'aujourdhui' | 'hameau' | 'economie' | 'villageois' | 'agora' | 'taverne';
+export type TabId = 'aujourdhui' | 'hameau' | 'economie' | 'agora' | 'taverne';
 
 export interface TabDef {
   id: TabId;
@@ -18,9 +18,8 @@ export interface TabDef {
 
 export const TABS: readonly TabDef[] = [
   { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Votre énergie, les 4 réserves du hameau, les 3 à 5 choses à faire maintenant (bouton « Faire ») et vos quêtes du jour, de la semaine et de l’Acte.' },
-  { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Dessous : les événements (visiteurs, voisins) et la gestion automatique (résidents, chauffage, entretien).' },
-  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'Tout ce qui rapporte : caisse, marché, installations automatiques, commandes, résidents au travail et fonds souverain.' },
-  { id: 'villageois', label: 'Villageois', emoji: '👥', summary: 'Vos résidents : poste de travail, humeur, caractère, et les ordres gratuits (prime, grâce, pilori, bannissement, exécution).' },
+  { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Dessous : les événements (visiteurs, voisins), vos villageois (postes, humeur, ordres gratuits : prime, grâce, pilori, bannissement, exécution) et la gestion automatique (résidents, chauffage, entretien).' },
+  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'Tout ce qui rapporte : caisse, marché, installations automatiques, commandes et fonds souverain.' },
   { id: 'agora', label: 'Agora', emoji: '🏛️', summary: 'La politique : scrutins, élections, immigration, tribunal, Constitution et duels.' },
   { id: 'taverne', label: 'Taverne', emoji: '🍻', summary: 'Le chat du hameau, la salle de l’Agora et les chuchotements, avec la Gazette du jour et le bilan de la semaine épinglés.' },
 ];
@@ -54,6 +53,10 @@ export function redirectOf(route: Route): Route | null {
   switch (route.name) {
     case 'carte':
       to = DEFAULT_ROUTE;
+      break;
+    case 'villageois':
+      // V7.8 : les villageois vivent dans l'onglet Hameau
+      to = { name: 'hameau', param: null };
       break;
     case 'metier':
       // Fiche et journal vont au menu du compte ; une catégorie d'actions reste une catégorie
@@ -94,8 +97,6 @@ export function tabOf(name: string): TabId | null {
       return 'hameau';
     case 'economie':
       return 'economie';
-    case 'villageois':
-      return 'villageois';
     case 'agora':
     case 'duel':
       return 'agora';

@@ -11,6 +11,7 @@ import { ActionSheet } from '../components/ActionSheet.tsx';
 import { AutopilotCard } from '../components/AutopilotCard.tsx';
 import { DomainSheet } from '../components/DomainCard.tsx';
 import { NeighborsCard } from '../components/NeighborsCard.tsx';
+import { ResidentsAtWork } from '../components/ResidentsAtWork.tsx';
 import { ResourceBoard } from '../components/ResourceBoard.tsx';
 import { HazardCard } from '../components/HazardCard.tsx';
 import { VisitorCard } from '../components/VisitorCard.tsx';
@@ -25,6 +26,7 @@ import { population } from '../lib/game.ts';
 import { ENERGY_LABEL } from '../lib/labels.ts';
 import { structurePreset } from '../lib/mapView.ts';
 import { priorityPlan } from '../lib/priorities.ts';
+import { residentWorkView } from '../lib/residentWork.ts';
 import { resourceBoard } from '../lib/resourceBoard.ts';
 import { navigate } from '../lib/router.ts';
 import { useData, useNow } from '../state/GameContext.tsx';
@@ -41,6 +43,8 @@ export function HamletScreen() {
   const plan = useMemo(() => priorityPlan(data, now), [data, now]);
   const happenings = useMemo(() => happeningsView(data, now), [data, now]);
   const autopilot = useMemo(() => autopilotView(data), [data]);
+  const work = useMemo(() => residentWorkView(data, now), [data, now]);
+  const idle = work.tonight.unassigned;
   const resources = useMemo(() => resourceBoard(data, now), [data, now]);
   const urgentShortages = resources.alerts.filter((a) => a.urgent).length;
   const domains = useMemo(() => mapDomains(data, now), [data, now]);
@@ -70,6 +74,16 @@ export function HamletScreen() {
         <HazardCard />
         <VisitorCard full />
         <NeighborsCard full />
+      </Fold>
+
+      <Fold
+        id="hameau-villagers"
+        emoji="👥"
+        title="Villageois"
+        summary={work.workforce.length === 0 ? 'Aucun résident pour l’instant' : `${work.workforce.length} résident${work.workforce.length > 1 ? 's' : ''} · ${work.tonight.workers} au travail${idle ? ` · ${idle} sans poste` : ''}`}
+        badge={idle > 0 ? <Badge tone="ember">{idle}</Badge> : undefined}
+      >
+        <ResidentsAtWork />
       </Fold>
 
       <Fold

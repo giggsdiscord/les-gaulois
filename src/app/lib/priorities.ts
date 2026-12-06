@@ -652,9 +652,9 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       key: 'residents_idle', emoji: '🧑‍🌾', title: `Donner un poste à ${n} ${plural(n, 'résident', 'résidents')}`, urgent: false, score: 64,
       short: `${n} ${plural(n, 'résident mange', 'résidents mangent')} sans rien produire.`,
       why: `Chaque résident mange ${C.RATIONS_ADULT_DAY} ration par jour. Au potager, en forêt, au chantier, à la forge, au pâturage, sur le réseau d'eau ou sur la piste, il produit chaque nuit — bien plus au poste de sa spécialité.`,
-      actionCode: null, route: { name: 'villageois' },
+      actionCode: null, route: { name: 'hameau' },
       steps: [
-        'Villageois → touchez un résident pour choisir son poste (gratuit, sans énergie, tout le monde peut le faire).',
+        'Hameau → Villageois → touchez un résident pour choisir son poste (gratuit, sans énergie, tout le monde peut le faire).',
         'Poste conseillé : celui de sa spécialité (maçon → chantier, maraîcher → potager, berger → pâturage, soudeur → forge…).',
       ],
       gain: 'Rations, bois, chantiers ou outils chaque nuit',

@@ -5,9 +5,9 @@ import { shouldShowTour, tourKey, tourSteps } from '../../src/app/lib/tour.ts';
 
 const r = (hash: string) => resolveRoute(parseRoute(hash));
 
-describe('6 onglets (V6.3, V7.8)', () => {
+describe('5 onglets (V6.3)', () => {
   it('Aujourd’hui, Hameau, Économie, Agora, Taverne', () => {
-    expect(TABS.map((t) => t.id)).toEqual(['aujourdhui', 'hameau', 'economie', 'villageois', 'agora', 'taverne']);
+    expect(TABS.map((t) => t.id)).toEqual(['aujourdhui', 'hameau', 'economie', 'agora', 'taverne']);
     for (const t of TABS) expect(t.summary.length).toBeGreaterThan(20);
   });
 
@@ -80,7 +80,7 @@ describe('Visite guidée', () => {
   it('bienvenue, un écran par onglet, puis l’avatar ; une fois par joueur', () => {
     const steps = tourSteps();
     expect(steps[0]!.key).toBe('welcome');
-    expect(steps.slice(1, 7).map((s) => s.tab)).toEqual(TABS.map((t) => t.id));
+    expect(steps.slice(1, 6).map((s) => s.tab)).toEqual(TABS.map((t) => t.id));
     expect(steps.at(-1)!.key).toBe('account');
     expect(steps[0]!.text).toContain('énergie');
     expect(tourKey('p1')).not.toBe(tourKey('p2'));

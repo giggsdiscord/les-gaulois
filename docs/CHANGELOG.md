@@ -1,7 +1,11 @@
 # Historique des versions du GDD
 
+### V7.9 — 06/12/2026 — Villageois dans l'onglet Hameau
+- Le 6e onglet est retiré : la liste des villageois et leurs ordres sont une section repliable de l'onglet **Hameau** (barre du bas à nouveau à 5 onglets).
+- Aucune migration.
+
 ### V7.8 — 06/12/2026 — Onglet Villageois & ordres aux résidents
-- **Nouvel onglet 👥 Villageois** (6e onglet) : la liste de vos résidents (poste, humeur, caractère) quitte Économie ; touchez-en un pour lui donner des ordres, **gratuits en énergie**.
+- **Section 👥 Villageois** : la liste de vos résidents (poste, humeur, caractère) quitte Économie ; touchez-en un pour lui donner des ordres, **gratuits en énergie**.
 - **Ordres** : offrir une prime (25 €), gracier, mettre au pilori (3 jours), chasser du hameau, exécuter. Les trois sanctions n'ont pas de vote : une par joueur et par jour, un écart à confesser, un événement public « Sans procès », et la peur gagne les autres résidents. Encourager devient gratuit.
 - Aucune migration ; test `residentOrders`.
 
