@@ -4,7 +4,8 @@
  * Produit une réponse au même format JSON que l'IA (elle passe ensuite par le même bornage).
  * Tous les tirages sont déterministes (graine fournie par l'appelant).
  */
-import { createRng, type Rng, type TemptationEffects } from '../../engine/index.ts';
+import { constants as C, createRng, sexFromName, TEMPTATION_BONUS_KEYS, type Rng, type TemptationEffects } from '../../engine/index.ts';
+const TRADES = C.TRADES;
 import type { GmContext, GmTask } from './prompt.ts';
 import { DELTA_KEYS, TEMPTATION_EFFECT_KEYS } from './schema.ts';
 import {
@@ -243,9 +244,26 @@ const LEFT_BASE: Record<string, number> = {
   'Extrême gauche / Collectiviste': 90,
 };
 const SPECIALTY_WEIGHTS: [string, number][] = [
-  ['mason', 16], ['carpenter', 12], ['welder', 10], ['farmer', 16], ['mechanic', 12], ['electrician', 10], ['shepherd', 9], ['unskilled', 15],
+  ['mason', 8], ['carpenter', 6], ['welder', 7], ['farmer', 8], ['mechanic', 7], ['electrician', 6], ['shepherd', 5], ['unskilled', 6],
+  // Métiers hors chantier (V8.1) : ~45 % des dossiers
+  ...TRADES.map((tr): [string, number] => [`trade:${tr.code}`, tr.weight + 3]),
 ];
+// Prénoms supplémentaires par origine (V8.1) : de quoi varier, avec autant de femmes que d'hommes
+const MORE_NAMES: Record<string, string[]> = {
+  'Catalogne rurale (Pallars)': ['Laia Ferrer', 'Marta Roca', 'Joan Serra', 'Mercè Pons'],
+  'Andalousie (Jaén)': ['Lucía Navarro', 'Inés Delgado', 'Pablo Herrera', 'Marisol Cano'],
+  'Maghreb (Maroc)': ['Khadija Mansouri', 'Amina Tazi', 'Omar Bennani', 'Leila Cherkaoui'],
+  'Afrique subsaharienne (Sénégal)': ['Mariama Ba', 'Fanta Cissé', 'Cheikh Gueye', 'Binta Diallo'],
+  "Europe de l'Est (Roumanie)": ['Daniela Ionescu', 'Mihai Radu', 'Natalia Ciobanu', 'Bogdan Lazar'],
+  "Europe de l'Est (Ukraine)": ['Oksana Tkachenko', 'Tetiana Lysenko', 'Taras Boyko', 'Natalya Kravets'],
+  'Amérique latine (Colombie)': ['Camila Ortiz', 'Daniela Pardo', 'Felipe Cardona', 'Isabela Rincón'],
+  'Amérique latine (Argentine)': ['Camila Ledesma', 'Julia Benítez', 'Matías Sosa', 'Lucía Paz'],
+  'Asie (Philippines)': ['Imelda Cruz', 'Joy Mendoza', 'Rizal Navarro', 'Ana Villanueva'],
+  'France (Occitanie)': ['Camille Roux', 'Manon Delmas', 'Julien Cazes', 'Emma Gaillard'],
+  'Pays-Bas (Utrecht)': ['Femke Jansen', 'Ilse van Dijk', 'Daan Mulder', 'Eva Hoekstra'],
+};
 const SPECIALTY_PITCH: Record<string, string> = {
+  ...Object.fromEntries(TRADES.map((tr) => [`trade:${tr.code}`, tr.pitch])),
   mason: 'Maçon : remonte un mur en pierre sèche sans plan, et sans permis s\'il le faut.',
   carpenter: 'Charpentier : remet une toiture hors d\'eau en une semaine avec du bois de récupération.',
   welder: 'Soudeur : répare herses, remorques et portails ; sait parler aux postes à souder capricieux.',
@@ -263,12 +281,18 @@ function weighted<T>(rng: Rng, items: [T, number][]): T {
 
 export function generateMigrantDraft(rng: Rng): Record<string, unknown> {
   const profile = rng.pick(ORIGINS);
-  const fullName = rng.pick(profile.names);
+  // Moitié de femmes, moitié d'hommes (V8.1)
+  const sex = rng.chance(50) ? 'f' : 'm';
+  const pool = [...profile.names, ...(MORE_NAMES[profile.origin] ?? [])];
+  const sameSex = pool.filter((n) => sexFromName(n) === sex);
+  const fullName = rng.pick(sameSex.length > 0 ? sameSex : pool);
   const religion = weighted(rng, profile.religions);
   const leaning = weighted(rng, LEANING_WEIGHTS);
   const left = Math.max(0, Math.min(100, (LEFT_BASE[leaning] ?? 40) + rng.int(-8, 8)));
-  const specialty = weighted(rng, SPECIALTY_WEIGHTS);
-  const level = specialty === 'unskilled' ? 1 : rng.int(1, 5);
+  const pick = weighted(rng, SPECIALTY_WEIGHTS);
+  const trade = pick.startsWith('trade:') ? pick.slice(6) : undefined;
+  const specialty = trade ? (TRADES.find((tr) => tr.code === trade)?.base ?? 'unskilled') : pick;
+  const level = specialty === 'unskilled' && !trade ? 1 : rng.int(1, 5);
   const children = weighted(rng, [[0, 40], [1, 25], [2, 20], [3, 12], [4, 3]]);
   const backFragility = rng.chance(15);
   const pathology = rng.chance(10) ? rng.pick(PATHOLOGIES) : null;
@@ -293,12 +317,14 @@ export function generateMigrantDraft(rng: Rng): Record<string, unknown> {
     specialty_level: level,
     children_count: children,
     spanish_speaker: rng.chance(profile.spanish),
-    value_proposition: `${SPECIALTY_PITCH[specialty]}${children > 0 ? ` Arrive avec ${children} enfant(s).` : ''}`,
+    value_proposition: `${SPECIALTY_PITCH[trade ? `trade:${trade}` : specialty]}${children > 0 ? ` Arrive avec ${children} enfant(s).` : ''}`,
     hidden_risk_note: risks.length > 0 ? `À surveiller : ${risks.join(', ')}.` : null,
     pathology_note: pathology,
     back_fragility: backFragility,
     addiction_level_pct: addiction,
     faction_type: faction,
+    ...(trade ? { trade } : {}),
+    sex: sexFromName(fullName),
   };
 }
 
@@ -316,7 +342,10 @@ function migrantFallback(rng: Rng): RawGmResponse {
 // Tentations & Dérives : banque de situations (temptationBank.ts, V4.5)
 // ---------------------------------------------------------------------------
 function effectsObject(e: TemptationEffects): Record<string, number> {
-  return Object.fromEntries(TEMPTATION_EFFECT_KEYS.map((k) => [k, e[k] ?? 0]));
+  const base: Record<string, number> = Object.fromEntries(TEMPTATION_EFFECT_KEYS.map((k) => [k, e[k] ?? 0]));
+  // Atouts (V8.1) : seulement s'ils existent
+  for (const k of TEMPTATION_BONUS_KEYS) if (e[k]) base[k] = e[k]!;
+  return base;
 }
 
 function temptationFallback(task: Extract<GmTask, { kind: 'temptation' }>, ctx: GmContext, rng: Rng): RawGmResponse {

@@ -9,7 +9,7 @@ import { ProposalCard } from '../components/ProposalCard.tsx';
 import { Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, Tabs, TextArea } from '../components/ui.tsx';
 import { availableActions, canFight, nextAgoraWeek, playerName, population } from '../lib/game.ts';
 import { countdown, dateTime } from '../lib/format.ts';
-import { CATEGORY_LABEL, DUEL_CONTEXT, DUEL_MODE, MIGRANT_STATUS, PORTFOLIO_LABEL, SENTENCE_LABEL, SPECIALTY_LABEL } from '../lib/labels.ts';
+import { CATEGORY_LABEL, DUEL_CONTEXT, DUEL_MODE, MIGRANT_STATUS, PORTFOLIO_LABEL, SENTENCE_LABEL, jobText } from '../lib/labels.ts';
 import { agoraTabOfParam, agoraTabs, type AgoraTab } from '../lib/navigation.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import { agoraTabOf, unvotedProposals } from '../lib/todo.ts';
@@ -254,7 +254,7 @@ function Immigration() {
               <Badge>{m.religion}</Badge>
               <Badge tone="river">{m.political_leaning}</Badge>
               <Badge tone="wood">
-                {SPECIALTY_LABEL[m.specialty_code]} · niv. {m.specialty_level}
+                {jobText(m)} · niv. {m.specialty_level}
               </Badge>
               <Badge>Force {m.physical_strength}</Badge>
               {m.children_count > 0 && <Badge tone="moss">{m.children_count} enfant(s)</Badge>}

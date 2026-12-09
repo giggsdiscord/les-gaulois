@@ -7,6 +7,7 @@ import { FOUNDER_ROLES, LEFT_SCORE_BY_LEANING, SPECIALTY_POLE } from './constant
 import { welcomeMigrantChildren } from './demography.ts';
 import { pushEvent } from './effects.ts';
 import { clamp, gauge } from './math.ts';
+import { normalizeTrade, pickTrade, sexFromName, tradeDef, type Sex } from './trades.ts';
 import { countPopulation, findMigrant, findPlayer } from './population.ts';
 import type { Rng } from './rng.ts';
 import type {
@@ -66,6 +67,9 @@ export interface MigrantDraft {
   back_fragility: boolean;
   addiction_level_pct: number;
   faction_type: FactionType;
+  /** Métier hors chantier et sexe (V8.1) : rangés dans `traits` à la création. */
+  trade?: import('./constants.ts').TradeCode;
+  sex?: Sex;
 }
 
 export interface DraftValidation {
@@ -127,6 +131,8 @@ export function validateMigrantDraft(raw: unknown): DraftValidation {
       back_fragility: r.back_fragility === true,
       addiction_level_pct: Number.isFinite(Number(r.addiction_level_pct)) ? gauge(Number(r.addiction_level_pct)) : 0,
       faction_type: faction,
+      trade: normalizeTrade(r.trade),
+      sex: r.sex === 'f' || r.sex === 'm' ? r.sex : sexFromName(fullName),
     },
   };
 }
@@ -140,9 +146,22 @@ export function createCandidate(
 ): Migrant {
   const loyalty: Partial<Record<RoleCode, number>> = {};
   for (const role of FOUNDER_ROLES) loyalty[role] = 40;
+  // Métier (V8.1) : un candidat sans qualification de chantier reçoit un métier tiré au sort
+  const { trade: draftTrade, sex, ...base } = draft;
+  let trade = draftTrade;
+  let level = base.specialty_level;
+  let value = base.value_proposition;
+  if (!trade && base.specialty_code === 'unskilled') {
+    trade = pickTrade(rng);
+    level = rng.int(1, 5);
+    value = `${value} ${tradeDef(trade)!.pitch}`.slice(0, 600);
+  }
   const migrant: Migrant = {
     id: rng.uuid(),
-    ...draft,
+    ...base,
+    specialty_level: level,
+    value_proposition: value,
+    traits: { ...(trade ? { trade } : {}), sex: sex ?? sexFromName(base.full_name) },
     health_pct: draft.back_fragility ? 80 : 90,
     injury_type: null,
     status: 'candidate',

@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V8.1 — 09/12/2026 — Immigrés variés & tentations à atouts
+- **Immigration** : sept nouveaux métiers (boulanger·ère, pêcheur·se, infirmier·ère, instituteur·trice, musicien·ne, apiculteur·trice, fromager·ère), chacun avec un **atout** chaque nuit (rations, santé, moral, miel, fromage) ; autant de femmes que d'hommes ; moins de maçons et de charpentiers.
+- **Tentations** : cinq nouveaux thèmes (désir, coups de chance, bien-être, talents & occasions, chasse-pêche-cueillette) et 28 situations, dont beaucoup **rapportent** (argent, énergie, santé, vivres, points de métier). 117 situations, 20 thèmes.
+- Aucune migration.
+
 ### V8.0 — 09/12/2026 — La maison rapporte de l’énergie dès la maison de pierre
 - Énergie en plus chaque matin : cabane 0, **maison de pierre +1**, mas catalan +2, villa +2, palais +3 (plafond 5 inchangé). Avant, rien avant le mas catalan (Acte II).
 - PIB par habitant : vérifié, il compte déjà joueurs, résidents admis et enfants (aucun changement).

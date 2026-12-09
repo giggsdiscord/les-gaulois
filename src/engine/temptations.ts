@@ -21,7 +21,28 @@ const EFFECT_BOUNDS: Record<keyof TemptationEffects, number> = {
   left_wing_ideology_pct: 3,
   admin_pressure_pct: 10,
   international_notoriety_pct: 5,
+  action_points: 3,
+  health_pct: 10,
+  skill_xp: 40,
+  food_rations: 40,
+  wood_stock: 30,
 };
+
+/** Clés d'atouts (V8.1), hors du schéma de l'IA : seule la banque de situations les utilise. */
+export const TEMPTATION_BONUS_KEYS = ['action_points', 'health_pct', 'skill_xp', 'food_rations', 'wood_stock'] as const;
+
+/** « +1 ⚡, +20 rations… » : les atouts d'un choix, pour le récit. */
+export function describeTemptationGains(e: TemptationEffects): string {
+  const parts: string[] = [];
+  if (e.private_wealth_eur) parts.push(`${e.private_wealth_eur > 0 ? '+' : '−'}${Math.abs(e.private_wealth_eur)} €`);
+  if (e.treasury_eur) parts.push(`${e.treasury_eur > 0 ? '+' : '−'}${Math.abs(e.treasury_eur)} € pour la caisse`);
+  if (e.action_points) parts.push(`${e.action_points > 0 ? '+' : '−'}${Math.abs(e.action_points)} ⚡`);
+  if (e.health_pct) parts.push(`santé ${e.health_pct > 0 ? '+' : '−'}${Math.abs(e.health_pct)} %`);
+  if (e.skill_xp) parts.push(`+${e.skill_xp} points de métier`);
+  if (e.food_rations) parts.push(`${e.food_rations > 0 ? '+' : '−'}${Math.abs(e.food_rations)} rations`);
+  if (e.wood_stock) parts.push(`${e.wood_stock > 0 ? '+' : '−'}${Math.abs(e.wood_stock)} stères`);
+  return parts.join(', ');
+}
 
 export function boundTemptationEffects(raw: unknown): TemptationEffects {
   const out: TemptationEffects = {};
@@ -99,7 +120,12 @@ function applyEffects(s: GameSnapshot, fx: EngineEffects, playerId: string, e: T
     v.treasury_eur = money(v.treasury_eur + delta);
     pushLedger(fx, s, { account: 'treasury', amount_eur: delta, label, category: 'temptation' });
   }
+  if (e.food_rations) v.food_rations = money(Math.max(0, v.food_rations + e.food_rations));
+  if (e.wood_stock) v.wood_stock = money(Math.max(0, v.wood_stock + e.wood_stock));
   if (p) {
+    if (e.action_points) p.action_points = Math.max(0, Math.min(10, p.action_points + e.action_points));
+    if (e.health_pct) p.health_pct = Math.round(clamp(p.health_pct + e.health_pct, 0, 100));
+    if (e.skill_xp) p.skill_xp += e.skill_xp;
     if (e.addiction_level_pct) p.addiction_level_pct = gauge(p.addiction_level_pct + e.addiction_level_pct);
     if (e.private_wealth_eur) {
       const delta = Math.max(-p.private_wealth_eur, e.private_wealth_eur);
@@ -136,12 +162,14 @@ export function respondToTemptation(
     p.pending_ap_penalty = Math.min(3, p.pending_ap_penalty + TEMPTATION_AP_PENALTY);
     p.temptation_guilt_pct = Math.round(clamp(p.temptation_guilt_pct + 30, 0, 100));
     applyEffects(s, fx, p.id, t.yield_effects, `Tentation : ${t.title}`);
-    return { ok: true, error: null, narrative: 'Vous avez cédé. Moral +20 %, mais −2 PA demain… et Brunel attend votre confession avant La Gazette.' };
+    const gain = describeTemptationGains(t.yield_effects);
+    return { ok: true, error: null, narrative: `Vous avez cédé. Moral +20 %${gain ? `, ${gain}` : ''}, mais −2 PA demain… et Brunel attend votre confession avant La Gazette.` };
   }
   t.choice = 'resisted';
   p.skill_xp += 10;
   applyEffects(s, fx, p.id, t.resist_effects, `Tentation repoussée : ${t.title}`);
-  return { ok: true, error: null, narrative: 'Vous avez résisté. La vertu ne fait pas de bruit, mais elle compte.' };
+  const kept = describeTemptationGains(t.resist_effects);
+  return { ok: true, error: null, narrative: `Vous avez résisté. La vertu ne fait pas de bruit, mais elle compte${kept ? ` (${kept})` : ''}.` };
 }
 
 /** À la parution de La Gazette : chaque écart non confessé devient un scandale public. */

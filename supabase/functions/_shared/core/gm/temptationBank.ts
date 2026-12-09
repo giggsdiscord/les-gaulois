@@ -139,6 +139,41 @@ export const TEMPTATION_THEMES = {
     weight: 1,
     keys: ['voix preponderante', 'kine', 'minage', 'forge', 'laboratoire', 'confession', 'sacristie', 'plans'],
   },
+  desire: {
+    label: 'Désir & nuits chaudes',
+    hint: 'cliente du gîte, bains nocturnes, soirée naturiste, rencontre de passage, voisin ou voisine qui fait signe, photos pour un site de rencontres, soirée entre adultes consentants (jamais explicite : suggéré, adulte, consentant)',
+    category: 'sentimental',
+    weight: 2,
+    keys: ['nuit chaude', 'naturiste', 'sans maillot', 'cliente du gite', 'nus', 'amant', 'rencontres', 'entre adultes', 'borda voisine', 'massage complet'],
+  },
+  windfall: {
+    label: 'Coups de chance & bonnes affaires',
+    hint: 'héritage inattendu, trésor trouvé dans une ruine, truffes, enchères, prime européenne, voisin reconnaissant, concours rémunéré : des gains d\'argent, avec une petite entorse à la règle',
+    category: 'ideological_financial',
+    weight: 1.5,
+    keys: ['heritage', 'legue', 'antiquaire', 'truffe', 'enchere', 'prime europeenne', 'voisin reconnaissant', 'concours de sculpture', 'coffre'],
+  },
+  wellbeing: {
+    label: 'Bien-être & plaisirs',
+    hint: 'thermes, festin chez une grand-mère, retraite yoga, source chaude dans la neige : des plaisirs qui font du bien à la santé et à l\'énergie',
+    category: 'festive',
+    weight: 1.5,
+    keys: ['thermes', 'festin', 'yoga', 'source chaude', 'hammam', 'ermitage', 'tisane'],
+  },
+  opportunity: {
+    label: 'Talents & belles occasions',
+    hint: 'stage de formation, vieux maître, concours de bûcherons, salon des producteurs, troc de graines, banquier complaisant : des occasions qui font progresser le joueur ou enrichissent le hameau',
+    category: 'ideological_financial',
+    weight: 1.2,
+    keys: ['stage', 'formation', 'vieux maitre', 'concours de bucherons', 'salon des producteurs', 'troc de graines', 'taux d\'ami'],
+  },
+  nature: {
+    label: 'Chasse, pêche & cueillette',
+    hint: 'truites d\'un tronçon réservé, sanglier hors saison, cèpes d\'une réserve, arbre tombé en zone classée, battue nocturne : de quoi remplir le garde-manger, sans permis',
+    category: 'festive',
+    weight: 1,
+    keys: ['truite', 'sanglier', 'cepes', 'battue', 'chene', 'braconn', 'reserve naturelle'],
+  },
 } as const satisfies Record<string, ThemeDef>;
 
 export type TemptationTheme = keyof typeof TEMPTATION_THEMES;
@@ -712,6 +747,171 @@ const TEMPLATES: TemptationTemplate[] = [
     key: 'call_sacristie', theme: 'calling', category: 'festive', title: 'Le vin de messe', only: ['priest_apoth'],
     prompt: () => 'La sacristie vient de recevoir trois caisses de vin de messe, un excellent Montsant. Personne d\'autre que vous ne tient l\'inventaire de la sacristie.',
     yield_effects: { alcohol_consumption_pct: 2, addiction_level_pct: 5, morale_pct: 8 }, resist_effects: {},
+  },
+  // --- Désir & nuits chaudes (V8.1) -----------------------------------------
+  {
+    key: 'des_cliente', theme: 'desire', category: 'sentimental', title: 'Une cliente du gîte',
+    prompt: () => 'Une cliente du gîte, ici pour la semaine, vous glisse son numéro et une invitation à « visiter la cave » après le service. Elle repart samedi, et personne n\'en saura rien… sauf le village, qui sait toujours.',
+    yield_effects: { morale_pct: 10, action_points: 1, international_notoriety_pct: -1 }, resist_effects: { morale_pct: -1 },
+  },
+  {
+    key: 'des_bains', theme: 'desire', category: 'sentimental', title: 'Soirée « sans maillot » à Caldea',
+    prompt: () => 'Des amis vous entraînent à une soirée naturiste aux bains de Caldea : vapeur, tisane, lumières tamisées, et une soirée qui finit rarement au vestiaire. Entrée : 30 €.',
+    yield_effects: { morale_pct: 8, health_pct: 3, private_wealth_eur: -30 }, resist_effects: {},
+  },
+  {
+    key: 'des_marche', theme: 'desire', category: 'sentimental', title: 'Le photographe du marché de la Seu',
+    prompt: () => 'Au marché de la Seu d\'Urgell, un photographe de passage vous propose de poser pour lui, puis de visiter son camping-car. Il repart à l\'aube vers Perpignan, « sans histoires, promis ».',
+    yield_effects: { morale_pct: 10, action_points: 1 }, resist_effects: { morale_pct: -1 },
+  },
+  {
+    key: 'des_gour', theme: 'desire', category: 'sentimental', title: 'Bain de minuit dans le gour', when: mild,
+    prompt: () => 'Après la Festa Major, des amis proposent un bain de minuit dans le gour de la Noguera, tous nus, « comme avant ». L\'eau est à douze degrés ; l\'ambiance, un peu moins.',
+    yield_effects: { morale_pct: 9, health_pct: 2, action_points: 1 }, resist_effects: {},
+  },
+  {
+    key: 'des_profil', theme: 'desire', category: 'sentimental', title: 'Photos pour un site de rencontres',
+    prompt: () => 'Un site de rencontres de montagne cherche des « profils authentiques » du hameau : 300 € la séance, chemise ouverte sur fond de Pyrénées. Votre visage serait partout, y compris chez votre belle-famille.',
+    yield_effects: { private_wealth_eur: 300, morale_pct: 6, international_notoriety_pct: 2 }, resist_effects: {},
+  },
+  {
+    key: 'des_massage', theme: 'desire', category: 'sentimental', title: 'Massage « complet » à Escaldes',
+    prompt: () => 'Un institut d\'Escaldes, côté andorran, propose un « massage complet, discrétion assurée ». Votre dos mérite une trêve ; votre conscience, un peu moins. 80 €, en liquide.',
+    yield_effects: { morale_pct: 8, health_pct: 4, private_wealth_eur: -80 }, resist_effects: {},
+  },
+  {
+    key: 'des_borda', theme: 'desire', category: 'sentimental', title: 'La lampe de la borda voisine',
+    prompt: () => 'Quelqu\'un de la borda voisine vous fait signe chaque soir depuis sa fenêtre. Ce soir, la lampe est allumée, la porte entrouverte et le vin déjà servi. Vous n\'avez pas besoin d\'un dessin.',
+    yield_effects: { morale_pct: 10, action_points: 1 }, resist_effects: { morale_pct: -1 },
+  },
+  {
+    key: 'des_mas', theme: 'desire', category: 'sentimental', title: 'Soirée « entre adultes » près de Tremp',
+    prompt: () => 'Un carton d\'invitation sans nom circule : une soirée « entre adultes consentants » dans un mas près de Tremp, mot de passe à l\'entrée, téléphones dans un panier. Pas de photos, pas de regrets, promis.',
+    yield_effects: { morale_pct: 10, private_wealth_eur: -50, admin_pressure_pct: 1 }, resist_effects: {},
+  },
+
+  // --- Coups de chance & bonnes affaires (V8.1) ------------------------------
+  {
+    key: 'win_oncle', theme: 'windfall', category: 'ideological_financial', title: 'L\'oncle d\'Argentine',
+    prompt: () => 'Un notaire de Lleida vous écrit : un oncle d\'Argentine vous a légué « une somme modeste et un perroquet ». Pour débloquer le tout, il suffit de signer ici, et de ne pas trop parler de la somme au fisc.',
+    yield_effects: { private_wealth_eur: 400, morale_pct: 6, admin_pressure_pct: 1 }, resist_effects: {},
+  },
+  {
+    key: 'win_coffre', theme: 'windfall', category: 'ideological_financial', title: 'Le coffre de la ruine',
+    prompt: () => 'En vidant une bâtisse en ruine, vous tombez sur un coffre de pièces et de médailles anciennes. Un antiquaire d\'Andorre en offre 480 €, sans poser de questions ni sur la provenance, ni sur la déclaration au patrimoine.',
+    yield_effects: { private_wealth_eur: 480, admin_pressure_pct: 3 }, resist_effects: {},
+  },
+  {
+    key: 'win_truffe', theme: 'windfall', category: 'ideological_financial', title: 'Les truffes du bois de Montagut',
+    prompt: () => 'Un chien truffier vous a désigné un coin de bois que tout le monde croyait stérile : trois kilos de truffes noires. Un restaurateur de Barcelone paie 350 € cash, ce soir, sans facture.',
+    yield_effects: { private_wealth_eur: 350, morale_pct: 6 }, resist_effects: {},
+  },
+  {
+    key: 'win_enchere', theme: 'windfall', category: 'ideological_financial', title: 'Faillite d\'une ferme à Tremp',
+    prompt: () => 'Une ferme est vendue aux enchères à Tremp. Un lot d\'outils part à 100 €, et vous savez qu\'au hameau on le paierait trois fois plus. Il suffit de lever la main au bon moment, et de ne rien dire à la caisse commune.',
+    yield_effects: { private_wealth_eur: 220, morale_pct: 4 }, resist_effects: {},
+  },
+  {
+    key: 'win_prime', theme: 'windfall', category: 'ideological_financial', title: 'Prime européenne « à peu près » bio',
+    prompt: () => 'Un conseiller agricole vous parle d\'une prime européenne qui s\'applique « à peu près » au hameau, à condition de cocher la case bio. Le dossier fait trois pages, et personne ne vérifie jamais les cases.',
+    yield_effects: { treasury_eur: 300, morale_pct: 4, admin_pressure_pct: 2 }, resist_effects: {},
+  },
+  {
+    key: 'win_voisin', theme: 'windfall', category: 'ideological_financial', title: 'Le voisin reconnaissant',
+    prompt: () => 'Un voisin dont vous avez dépanné le tracteur veut vous payer en liquide et en cagettes : 150 € et de quoi nourrir un régiment. Il refuse catégoriquement que vous l\'inscriviez au registre.',
+    yield_effects: { private_wealth_eur: 150, food_rations: 8, morale_pct: 4 }, resist_effects: {},
+  },
+  {
+    key: 'win_sculpture', theme: 'windfall', category: 'ideological_financial', title: 'Concours de sculpture à la tronçonneuse',
+    prompt: () => 'La foire de la Seu organise un concours de sculpture à la tronçonneuse : un ours, un aigle, ce que vous voulez, en trois heures. 200 € au gagnant, et une photo dans la presse locale. Vous avez déjà sculpté un banc… à peu près.',
+    yield_effects: { private_wealth_eur: 200, morale_pct: 6, skill_xp: 10, international_notoriety_pct: 1 }, resist_effects: {},
+  },
+
+  // --- Bien-être & plaisirs (V8.1) -------------------------------------------
+  {
+    key: 'well_thermes', theme: 'wellbeing', category: 'festive', title: 'Une journée aux thermes',
+    prompt: () => 'Une cliente reconnaissante du gîte vous offre un bon pour une journée complète aux thermes : bassins, hammam, tisanes, rien à faire de huit heures à dix-huit heures. Le chantier continuera sans vous.',
+    yield_effects: { morale_pct: 10, health_pct: 5, action_points: 1 }, resist_effects: { morale_pct: -2 },
+  },
+  {
+    key: 'well_festin', theme: 'wellbeing', category: 'festive', title: 'Festin chez la grand-mère de Sort',
+    prompt: () => 'Une grand-mère de Sort vous invite à déjeuner : escudella, botifarra, crema catalana et deux heures de récits. Vous repartirez en roulant, rassasié et un peu en retard sur le programme.',
+    yield_effects: { morale_pct: 8, health_pct: 3, action_points: 1 }, resist_effects: { morale_pct: -1 },
+  },
+  {
+    key: 'well_yoga', theme: 'wellbeing', category: 'festive', title: 'Retraite yoga à l\'ermitage',
+    prompt: () => 'Une voisine anime une retraite yoga et silence à l\'ermitage, un week-end de respirations, de tisane et de chants d\'oiseaux. 40 € le séjour, téléphone au vestiaire.',
+    yield_effects: { morale_pct: 6, health_pct: 4, private_wealth_eur: -40 }, resist_effects: {},
+  },
+  {
+    key: 'well_source', theme: 'wellbeing', category: 'festive', title: 'La source chaude du col', when: cold,
+    prompt: () => 'Un berger vous confie le secret d\'une source chaude au bord de la piste, dans la neige : eau à trente-huit degrés, vue sur les crêtes, personne à des kilomètres. Il y a pire, pour finir une journée.',
+    yield_effects: { morale_pct: 9, health_pct: 4, action_points: 1 }, resist_effects: {},
+  },
+
+  {
+    key: 'well_hammam', theme: 'wellbeing', category: 'festive', title: 'Le hammam privé du gîte',
+    prompt: () => 'Le gîte est vide jusqu\'à demain et le hammam est encore chaud. Une heure de vapeur, un thé à la menthe et personne pour vous réclamer quoi que ce soit : le genre d\'heure qu\'on ne rattrape pas.',
+    yield_effects: { morale_pct: 7, health_pct: 3, action_points: 1 }, resist_effects: {},
+  },
+
+  // --- Talents & belles occasions (V8.1) -------------------------------------
+  {
+    key: 'opp_stage', theme: 'opportunity', category: 'ideological_financial', title: 'Stage de perfectionnement à Lleida',
+    prompt: () => 'Un organisme de Lleida propose une formation intensive à votre métier : trois jours avec les meilleurs, 60 € de frais, et un certificat qui impressionne les inspecteurs. Il faudra laisser le hameau se débrouiller.',
+    yield_effects: { skill_xp: 30, private_wealth_eur: -60, morale_pct: 4 }, resist_effects: {},
+  },
+  {
+    key: 'opp_mentor', theme: 'opportunity', category: 'ideological_financial', title: 'Un vieux maître vous prend sous son aile',
+    prompt: () => 'Un vieux maître de la vallée, réputé intraitable, propose de vous enseigner ses secrets de métier cet après-midi, avant de prendre sa retraite. Il demande seulement un déjeuner et que vous n\'en parliez pas aux autres.',
+    yield_effects: { skill_xp: 35, morale_pct: 4 }, resist_effects: {},
+  },
+  {
+    key: 'opp_bucherons', theme: 'opportunity', category: 'ideological_financial', title: 'Concours de bûcherons à Tremp',
+    prompt: () => 'Un concours de bûcherons se tient à Tremp : épreuves à la hache et à la scie, bois offert aux finalistes. Vous pourriez rapporter des stères et quelques tours de main utiles.',
+    yield_effects: { skill_xp: 15, wood_stock: 12, morale_pct: 6 }, resist_effects: {},
+  },
+  {
+    key: 'opp_salon', theme: 'opportunity', category: 'ideological_financial', title: 'Salon des producteurs de montagne',
+    prompt: () => 'Un salon des producteurs de montagne vous offre un stand gratuit : dégustation, cartes de visite, journalistes gourmands. Vous y gagneriez des contacts, quelques ventes, et peut-être un article.',
+    yield_effects: { private_wealth_eur: 200, skill_xp: 10, international_notoriety_pct: 2 }, resist_effects: {},
+  },
+  {
+    key: 'opp_graines', theme: 'opportunity', category: 'ideological_financial', title: 'Troc de graines anciennes',
+    prompt: () => 'Une association organise un troc de graines anciennes : haricots de Santa Pau, tomates roses de Barbastro, oignons doux. Vous repartiriez avec de quoi remplir le garde-manger, et des conseils de culture.',
+    yield_effects: { food_rations: 15, morale_pct: 4, skill_xp: 8 }, resist_effects: {},
+  },
+  {
+    key: 'opp_banquier', theme: 'opportunity', category: 'ideological_financial', title: 'Prêt à « taux d\'ami »',
+    prompt: () => 'Un banquier de la Seu vous propose un prêt à « taux d\'ami » pour la caisse du hameau : 300 € de plus tout de suite, un petit papier à signer, et une bonne amitié à entretenir. Il aimerait connaître votre prochain projet.',
+    yield_effects: { treasury_eur: 300, admin_pressure_pct: 2, morale_pct: 3 }, resist_effects: {},
+  },
+
+  // --- Chasse, pêche & cueillette (V8.1) ------------------------------------
+  {
+    key: 'nat_truites', theme: 'nature', category: 'festive', title: 'Truites du gour interdit',
+    prompt: () => 'Le gour du haut regorge de truites, dans un tronçon réservé à la pêche à la mouche. À la nuit tombée, une ligne et un seau suffiraient. Les gardes ne montent jamais avant sept heures.',
+    yield_effects: { food_rations: 20, morale_pct: 6, admin_pressure_pct: 3 }, resist_effects: {},
+  },
+  {
+    key: 'nat_sanglier', theme: 'nature', category: 'festive', title: 'Un sanglier hors saison',
+    prompt: () => 'Un sanglier ravage le potager de la borda voisine, en pleine période de fermeture de la chasse. Un chasseur du coin vous propose de s\'en occuper ce soir, et de partager la viande.',
+    yield_effects: { food_rations: 30, morale_pct: 6, admin_pressure_pct: 4 }, resist_effects: {},
+  },
+  {
+    key: 'nat_cepes', theme: 'nature', category: 'festive', title: 'Cèpes de la réserve naturelle',
+    prompt: () => 'Les cèpes sortent par centaines dans la réserve naturelle voisine, où la cueillette est interdite. Un panier plein vaut 150 € au marché, et une amende de quelques centaines d\'euros si un garde passe.',
+    yield_effects: { private_wealth_eur: 150, food_rations: 10, admin_pressure_pct: 2 }, resist_effects: {},
+  },
+  {
+    key: 'nat_chene', theme: 'nature', category: 'festive', title: 'Le chêne centenaire tombé',
+    prompt: () => 'La tempête a couché un chêne centenaire sur un terrain communal. Une nuit de tronçonneuse et le bois de chauffage de l\'hiver est assuré, mais l\'arbre est classé « arbre remarquable ».',
+    yield_effects: { wood_stock: 20, morale_pct: 4, admin_pressure_pct: 2 }, resist_effects: {},
+  },
+  {
+    key: 'nat_battue', theme: 'nature', category: 'festive', title: 'Battue sans permis',
+    prompt: () => 'Des amis chasseurs organisent une battue nocturne dans une zone où le permis est obligatoire. Vous n\'avez que le permis de principe, mais vous avez le meilleur nez du groupe. Garde-manger plein à l\'aube.',
+    yield_effects: { food_rations: 25, morale_pct: 8, admin_pressure_pct: 5 }, resist_effects: {},
   },
 ];
 

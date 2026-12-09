@@ -9,7 +9,8 @@ import { Badge, Button, Card, ConfirmButton, Empty, ListRow, Sheet, cx } from '.
 import { postChoices, residentWorkView, skillLabel, totalsParts } from '../lib/residentWork.ts';
 import { lastStory, residentPersona } from '../lib/residentLife.ts';
 import { playerName } from '../lib/game.ts';
-import { MIGRANT_STATUS, SPECIALTY_LABEL } from '../lib/labels.ts';
+import { tradeGainText, tradeOfMigrant } from '../engine.ts';
+import { MIGRANT_STATUS, jobText } from '../lib/labels.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
 /** Travail des résidents (V4.9) : un poste par résident, production de la nuit. */
@@ -95,7 +96,7 @@ export function ResidentsAtWork() {
                     title={m.full_name}
                     subtitle={
                       <>
-                        {SPECIALTY_LABEL[m.specialty_code]} {m.specialty_level}
+                        {jobText(m)} {m.specialty_level}
                         {post ? ` · ${post.label}` : ''}
                         {m.status === 'forced_labor' ? ' · travaux forcés' : ''}
                         <span className="block text-xs">{p.moodIcon} {p.moodLabel} {p.mood} · {p.temper.icon} {p.temper.label}</span>
@@ -115,9 +116,14 @@ export function ResidentsAtWork() {
         {selected && (
           <div className="space-y-3">
             <p className="text-sm text-ink-soft">
-              {SPECIALTY_LABEL[selected.specialty_code]} niveau {selected.specialty_level} · {selected.origin} · santé {selected.health_pct} %
+              {jobText(selected)} niveau {selected.specialty_level} · {selected.origin} · santé {selected.health_pct} %
               {selected.patron_player_id ? ` · protégé de ${playerName(data.players, selected.patron_player_id)}` : ''}
             </p>
+            {tradeOfMigrant(selected) && (
+              <p className="rounded-lg bg-moss/10 p-2 text-sm">
+                <strong>Atout :</strong> {tradeOfMigrant(selected)!.perk} ({tradeGainText(tradeOfMigrant(selected)!, selected.specialty_level)} chaque nuit, s’il est en forme).
+              </p>
+            )}
             <div className="flex flex-wrap gap-1.5">
               {selected.is_naturalized && <Badge tone="moss">Citoyen</Badge>}
               <Badge tone={selected.status === 'forced_labor' ? 'ember' : 'neutral'}>{MIGRANT_STATUS[selected.status]}</Badge>

@@ -3,7 +3,7 @@
  * absence de répétition rapprochée pour un même joueur, effets bornés, thème transmis à l'IA.
  */
 import { describe, expect, it } from 'vitest';
-import { boundTemptationEffects, constants, createRng, validateTemptationDraft } from '../../src/engine/index.ts';
+import { boundTemptationEffects, constants, TEMPTATION_BONUS_KEYS, createRng, validateTemptationDraft } from '../../src/engine/index.ts';
 import { fallbackResponse } from '../../supabase/functions/_shared/core/gm/fallback.ts';
 import { buildUserMessage, SYSTEM_PROMPT, type GmContext, type PlayerBrief, type RecentTemptation } from '../../supabase/functions/_shared/core/gm/prompt.ts';
 import { createGm, type LlmPort } from '../../supabase/functions/_shared/core/gm/runner.ts';
@@ -61,9 +61,9 @@ function successive(player: PlayerBrief, n: number, c: TemptationConditions = MI
 }
 
 describe('Banque des propositions discrètes', () => {
-  it('est nettement plus variée : ≥ 80 situations, 15 thèmes, les 3 catégories bien fournies', () => {
-    expect(TEMPTATION_TEMPLATES.length).toBeGreaterThanOrEqual(80);
-    expect(TEMPTATION_THEME_CODES).toHaveLength(15);
+  it('est nettement plus variée : ≥ 110 situations, 20 thèmes, les 3 catégories bien fournies', () => {
+    expect(TEMPTATION_TEMPLATES.length).toBeGreaterThanOrEqual(110);
+    expect(TEMPTATION_THEME_CODES).toHaveLength(20);
     for (const code of TEMPTATION_THEME_CODES) {
       expect(TEMPTATION_TEMPLATES.filter((t) => t.theme === code).length, code).toBeGreaterThanOrEqual(5);
     }
@@ -80,7 +80,7 @@ describe('Banque des propositions discrètes', () => {
   it('garde des effets modestes, toujours dans les bornes du moteur', () => {
     for (const t of TEMPTATION_TEMPLATES) {
       for (const fx of [t.yield_effects, t.resist_effects]) {
-        for (const key of Object.keys(fx)) expect(TEMPTATION_EFFECT_KEYS as readonly string[], `${t.key}.${key}`).toContain(key);
+        for (const key of Object.keys(fx)) expect([...TEMPTATION_EFFECT_KEYS, ...TEMPTATION_BONUS_KEYS] as readonly string[], `${t.key}.${key}`).toContain(key);
         expect(boundTemptationEffects(fx), t.key).toEqual(fx);
       }
       expect(t.yield_effects.morale_pct ?? 0, t.key).toBeLessThanOrEqual(12);

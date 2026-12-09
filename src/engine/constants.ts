@@ -160,6 +160,37 @@ export const SPECIALTY_POLE: Record<SpecialtyCode, RoleCode | null> = {
 };
 
 // ---------------------------------------------------------------------------
+// Métiers des immigrés (V8.1) [GDD §4.2 bis] — en plus des huit spécialités du chantier
+// ---------------------------------------------------------------------------
+export type TradeCode = 'baker' | 'fisher' | 'nurse' | 'teacher' | 'musician' | 'beekeeper' | 'cheesemaker';
+export type TradeGain = 'rations' | 'health' | 'morale' | 'honey' | 'cheese';
+export interface TradeDef {
+  code: TradeCode;
+  icon: string;
+  label_m: string;
+  label_f: string;
+  /** Spécialité de base en base de données (la contrainte SQL n'accepte que les huit d'origine). */
+  base: SpecialtyCode;
+  /** Poids dans le tirage du générateur de secours. */
+  weight: number;
+  /** Atout de la nuit : grandeur touchée et gain par niveau (1 à 5). */
+  gain: TradeGain;
+  per_level: number;
+  perk: string;
+  pitch: string;
+}
+export const TRADES: readonly TradeDef[] = [
+  { code: 'baker', icon: '🥖', label_m: 'Boulanger', label_f: 'Boulangère', base: 'farmer', weight: 7, gain: 'rations', per_level: 2, perk: 'cuit du pain chaque nuit : rations en plus', pitch: 'Boulangerie : pétrit et cuit au feu de bois, le pain du hameau ne sera plus jamais rassis.' },
+  { code: 'fisher', icon: '🎣', label_m: 'Pêcheur', label_f: 'Pêcheuse', base: 'unskilled', weight: 6, gain: 'rations', per_level: 1.5, perk: 'pêche truites et écrevisses : rations en plus', pitch: 'Pêche : connaît les gours et les truites de montagne, rentre toujours avec de quoi nourrir la table.' },
+  { code: 'nurse', icon: '🩺', label_m: 'Infirmier', label_f: 'Infirmière', base: 'unskilled', weight: 7, gain: 'health', per_level: 1, perk: 'soigne les blessés et les fatigués : santé en plus pour chacun', pitch: 'Infirmerie : soigne, panse et rassure, y compris à trois heures du matin.' },
+  { code: 'teacher', icon: '📚', label_m: 'Instituteur', label_f: 'Institutrice', base: 'unskilled', weight: 6, gain: 'morale', per_level: 0.3, perk: 'fait la classe et la veillée : moral du hameau en hausse', pitch: 'Enseignement : fait la classe aux enfants et lit à voix haute le soir, tout le hameau en profite.' },
+  { code: 'musician', icon: '🎻', label_m: 'Musicien', label_f: 'Musicienne', base: 'unskilled', weight: 6, gain: 'morale', per_level: 0.5, perk: 'joue le soir : moral du hameau en hausse', pitch: 'Musique : accordéon, violon ou guitare, il y aura de la musique à la veillée.' },
+  { code: 'beekeeper', icon: '🐝', label_m: 'Apiculteur', label_f: 'Apicultrice', base: 'farmer', weight: 6, gain: 'honey', per_level: 0.2, perk: 'soigne les ruches : miel en plus', pitch: 'Apiculture : monte des ruches et sait lire une floraison, le miel viendra tout seul.' },
+  { code: 'cheesemaker', icon: '🧀', label_m: 'Fromager', label_f: 'Fromagère', base: 'shepherd', weight: 6, gain: 'cheese', per_level: 0.3, perk: 'affine des tommes : fromage en plus', pitch: 'Fromagerie : tomme de brebis et de chèvre, affinée à la cave du hameau.' },
+];
+export const TRADE_MIN_HEALTH = 30;
+
+// ---------------------------------------------------------------------------
 // Insécurité [GDD §3.3 formule 2]
 // ---------------------------------------------------------------------------
 export const INSECURITY_BASE_TENSIONS = 5;

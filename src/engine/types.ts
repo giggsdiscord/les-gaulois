@@ -201,6 +201,8 @@ export interface VillageLife {
   pantry?: Partial<Record<'cheese_kg' | 'ratafia_bottles' | 'plums_kg' | 'honey_kg', number>>;
   /** Bilan de la nuit dernière : filières, péremption, surplus perdu (V5.6). */
   supply_last?: SupplyNight | null;
+  /** Atouts des métiers de la nuit dernière (V8.1). */
+  trades_last?: { day: string; lines: Array<{ id: string; trade: string; gain: string; amount: number }> } | null;
   /** Dernière petite histoire des résidents (V5.7), reprise par la Gazette. */
   story_last?: ResidentStory | null;
   /** Relations avec les voisins (V5.8) : jauges 0–100 (50 par défaut). */
@@ -749,6 +751,9 @@ export interface NeighborMissionResult {
 
 /** Personnalité d'un résident (V5.7, `village_migrants.traits`) : clés facultatives. */
 export interface ResidentTraits {
+  /** Métier du candidat (V8.1) et sexe (f / m) : voir `trades.ts`. */
+  trade?: string;
+  sex?: 'f' | 'm';
   temper?: string;
   /** Humeur 0–100. */
   mood?: number;
@@ -1097,6 +1102,12 @@ export interface TemptationEffects {
   left_wing_ideology_pct?: number;
   admin_pressure_pct?: number;
   international_notoriety_pct?: number;
+  /** Atouts (V8.1) : énergie, santé du joueur, expérience de métier, rations et bois du hameau. */
+  action_points?: number;
+  health_pct?: number;
+  skill_xp?: number;
+  food_rations?: number;
+  wood_stock?: number;
 }
 
 export interface Temptation {

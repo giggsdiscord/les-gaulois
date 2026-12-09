@@ -1,3 +1,4 @@
+import { jobLabel } from '../engine.ts';
 /** Libellés français de l'interface. */
 
 export const ROLE_SHORT: Record<string, string> = {
@@ -195,3 +196,9 @@ export const PLAYER_STATUS: Record<string, string> = {
   banished: 'Banni',
   executed: 'Exécuté',
 };
+
+/** Métier d'un résident (V8.1) : « 🥖 Boulangère » ou sa spécialité de chantier. */
+export function jobText(m: { specialty_code: string; full_name: string; traits?: unknown }): string {
+  const j = jobLabel(m as never, SPECIALTY_LABEL[m.specialty_code] ?? m.specialty_code);
+  return j.perk ? `${j.icon} ${j.label}` : j.label;
+}

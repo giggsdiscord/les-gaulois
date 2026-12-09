@@ -25,6 +25,7 @@ import { emptyEffects, pushEvent, pushLedger, pushTrigger } from './effects.ts';
 import { processWear } from './upkeep.ts';
 import { processSupply } from './supply.ts';
 import { processResidentLife } from './personality.ts';
+import { processTrades } from './trades.ts';
 import {
   actForAutonomy,
   computeAutonomy,
@@ -92,6 +93,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processWear(s, fx, season);
   autoUpkeep(s, endedKey);
   processSupply(s, fx, season);
+  // Métiers des immigrés (V8.1) : pain, pêche, soins, musique, miel, fromage
+  processTrades(s, endedKey, midnight);
   // Installations et commandes régulières (V6.1)
   processIncome(s, fx, season, endedKey);
   // Mon domaine (V6.5) : loyers des chambres et confort des maisons privées

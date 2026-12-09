@@ -17,7 +17,7 @@ import { servicesChoices } from '../lib/services.ts';
 import { confessionChoices } from '../lib/confession.ts';
 import { hazardChoices } from '../lib/hazards.ts';
 import { commonsChoices } from '../lib/commons.ts';
-import { MIGRANT_STATUS, SPECIALTY_LABEL, STRUCTURE_STATUS } from '../lib/labels.ts';
+import { MIGRANT_STATUS, STRUCTURE_STATUS, jobText } from '../lib/labels.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 import { Avatar, Badge, Button, Field, Input, Segmented, Select, Sheet, Stepper, TextArea, cx } from './ui.tsx';
 
@@ -330,7 +330,7 @@ export function ActionSheet({
               <option value="">— Choisir —</option>
               {[...(def.code === 'assign_work_post' || def.code === 'cheer_resident' ? [] : candidates), ...residents].map((m) => (
                 <option key={m.id} value={`m:${m.id}`}>
-                  {m.full_name} — {def.code === 'assign_work_post' ? `${SPECIALTY_LABEL[m.specialty_code]} ${m.specialty_level}` : MIGRANT_STATUS[m.status]}
+                  {m.full_name} — {def.code === 'assign_work_post' ? `${jobText(m)} ${m.specialty_level}` : MIGRANT_STATUS[m.status]}
                 </option>
               ))}
             </Select>
