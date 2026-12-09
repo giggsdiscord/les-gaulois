@@ -33,11 +33,11 @@ beforeEach(() => {
 });
 
 describe('Avantages de la maison (interface)', () => {
-  it('cabane : pas de chambre d’ami ni d’énergie ; palais : +2 ⚡', () => {
+  it('cabane : pas de chambre d’ami ni d’énergie ; palais : +3 ⚡', () => {
     const cabane = housePerks(1);
     expect(cabane.find((p) => p.icon === '🛏️')?.on).toBe(false);
     expect(cabane.find((p) => p.icon === '⚡')?.on).toBe(false);
-    expect(housePerks(5).find((p) => p.icon === '⚡')?.label).toContain('+2');
+    expect(housePerks(5).find((p) => p.icon === '⚡')?.label).toContain('+3');
     expect(housePerks(0).every((p) => p.icon === '🌾' || !p.on || p.icon === '🌾')).toBe(true);
   });
 

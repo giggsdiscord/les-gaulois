@@ -1324,10 +1324,10 @@ export interface HouseLevelDef {
 }
 export const HOUSE_LEVELS: readonly HouseLevelDef[] = [
   { level: 1, name: 'Cabane', icon: '🛖', cost_eur: 400, minAct: 1, storage: 150, rooms: 0, room_eur: 0, comfort: 1, prestige: 1, energy: 0, guest: false }, // [GDD §5.15]
-  { level: 2, name: 'Maison de pierre', icon: '🏠', cost_eur: 1200, minAct: 1, storage: 300, rooms: 1, room_eur: 36, comfort: 2, prestige: 3, energy: 0, guest: true }, // [GDD §5.15]
-  { level: 3, name: 'Mas catalan', icon: '🏡', cost_eur: 3500, minAct: 2, storage: 600, rooms: 2, room_eur: 44, comfort: 3, prestige: 6, energy: 1, guest: true }, // [GDD §5.15]
-  { level: 4, name: 'Villa', icon: '🏛️', cost_eur: 9000, minAct: 2, storage: 1200, rooms: 4, room_eur: 56, comfort: 4, prestige: 10, energy: 1, guest: true }, // [GDD §5.15]
-  { level: 5, name: 'Palais', icon: '🏰', cost_eur: 24000, minAct: 3, storage: 2500, rooms: 6, room_eur: 70, comfort: 5, prestige: 15, energy: 2, guest: true }, // [GDD §5.15]
+  { level: 2, name: 'Maison de pierre', icon: '🏠', cost_eur: 1200, minAct: 1, storage: 300, rooms: 1, room_eur: 36, comfort: 2, prestige: 3, energy: 1, guest: true }, // [GDD §5.15]
+  { level: 3, name: 'Mas catalan', icon: '🏡', cost_eur: 3500, minAct: 2, storage: 600, rooms: 2, room_eur: 44, comfort: 3, prestige: 6, energy: 2, guest: true }, // [GDD §5.15]
+  { level: 4, name: 'Villa', icon: '🏛️', cost_eur: 9000, minAct: 2, storage: 1200, rooms: 4, room_eur: 56, comfort: 4, prestige: 10, energy: 2, guest: true }, // [GDD §5.15]
+  { level: 5, name: 'Palais', icon: '🏰', cost_eur: 24000, minAct: 3, storage: 2500, rooms: 6, room_eur: 70, comfort: 5, prestige: 15, energy: 3, guest: true }, // [GDD §5.15]
 ];
 /** Chambre d'ami (V7.0) : l'invité dort chez l'hôte (fatigue, santé, santé mentale) ; l'hôte gagne en santé mentale ; la chambre n'est pas louée cette nuit-là. */
 export const HOUSE_GUEST = { fatigue: 20, health: 3, mental: 5, host_mental: 2 } as const; // [GDD §5.15]

@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V8.0 — 09/12/2026 — La maison rapporte de l’énergie dès la maison de pierre
+- Énergie en plus chaque matin : cabane 0, **maison de pierre +1**, mas catalan +2, villa +2, palais +3 (plafond 5 inchangé). Avant, rien avant le mas catalan (Acte II).
+- PIB par habitant : vérifié, il compte déjà joueurs, résidents admis et enfants (aucun changement).
+- Aucune migration.
+
 ### V7.9 — 06/12/2026 — Villageois dans l'onglet Hameau
 - Le 6e onglet est retiré : la liste des villageois et leurs ordres sont une section repliable de l'onglet **Hameau** (barre du bas à nouveau à 5 onglets).
 - Aucune migration.

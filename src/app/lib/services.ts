@@ -199,7 +199,7 @@ export function housePerks(level: number): HousePerk[] {
   const G = C.HOUSE_GUEST;
   return [
     { icon: '😴', label: h ? `Confort ${h.comfort} : fatigue −${2 * h.comfort} chaque nuit${h.comfort >= 2 ? ', santé +1' : ''}${h.comfort >= 3 ? ', santé mentale +1' : ''}` : 'Confort : pas encore de maison', on: !!h },
-    { icon: '⚡', label: h && h.energy > 0 ? `+${h.energy} ⚡ d’énergie chaque matin` : 'Énergie en plus chaque matin : dès le mas catalan', on: !!h && h.energy > 0 },
+    { icon: '⚡', label: h && h.energy > 0 ? `+${h.energy} ⚡ d’énergie chaque matin` : 'Énergie en plus chaque matin : dès la maison de pierre', on: !!h && h.energy > 0 },
     { icon: '🌾', label: `Grenier de ${h?.storage ?? C.DOMAIN_GRANARY_BASE} unités`, on: !!h },
     { icon: '🛏️', label: h?.guest ? `Chambre d’ami : invité fatigue −${G.fatigue}, santé +${G.health}, moral +${G.mental}` : 'Chambre d’ami : dès la maison de pierre', on: !!h?.guest },
     { icon: '🔑', label: h && h.rooms > 0 ? `${h.rooms} chambre${h.rooms > 1 ? 's' : ''} louée${h.rooms > 1 ? 's' : ''} chaque nuit (${h.room_eur} €)` : 'Chambres à louer : dès la maison de pierre', on: !!h && h.rooms > 0 },

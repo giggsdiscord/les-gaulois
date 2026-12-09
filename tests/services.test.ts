@@ -30,16 +30,17 @@ const pl = (s: GameSnapshot, id: string) => s.players.find((p) => p.id === id)!;
 const house = (level: number): PlayerDomain => ({ plots: 2, field_level: 1, crops: [null, null], granary: {}, house_level: level });
 
 describe('Avantages de la maison', () => {
-  it('le mas catalan donne +1 ⚡ chaque matin, le palais +2 (plafond 5)', () => {
+  it('la maison de pierre donne +1 ⚡ chaque matin, le palais +3, la cabane rien (plafond 5)', () => {
     const s = seedSnapshot();
     s.village.last_tick_at = T0.toISOString();
-    s.village.life = { domains: { [ELY]: house(3), [BOB]: house(5) } };
+    s.village.life = { domains: { [ELY]: house(2), [BOB]: house(5), [playerId(4)]: house(1) } };
     const r = applyElapsedTime(s, at(24));
     const ely = pl(r.snapshot, ELY);
     const bob = pl(r.snapshot, BOB);
     const other = pl(r.snapshot, playerId(3));
     expect(ely.action_points).toBe(other.action_points + 1);
-    expect(bob.action_points).toBe(Math.min(C.HOUSE_ENERGY_CAP, other.action_points + 2));
+    expect(bob.action_points).toBe(Math.min(C.HOUSE_ENERGY_CAP, other.action_points + 3));
+    expect(pl(r.snapshot, playerId(4)).action_points).toBe(other.action_points);
   });
 
   it('chambre d’ami : invitation, repos de l’invité, chambre non louée', () => {
