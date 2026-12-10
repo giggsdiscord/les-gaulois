@@ -2,7 +2,7 @@
 
 ### V8.2 — 10/12/2026 — Correctif « Erreur interne du moteur »
 - La base limitait l'énergie à 3 : dès qu'une maison en donnait une de plus, chaque action échouait. Le jeu enregistre désormais l'énergie plafonnée à 3 si la base la refuse.
-- **Migration à appliquer** : `20261210000100_energie_max.sql` (limite portée à 10) pour que le bonus des maisons fonctionne.
+- Migration `20261210000100_energie_max.sql` (limite portée à 10) appliquée en production : le bonus des maisons fonctionne.
 
 ### V8.1 — 09/12/2026 — Immigrés variés & tentations à atouts
 - **Immigration** : sept nouveaux métiers (boulanger·ère, pêcheur·se, infirmier·ère, instituteur·trice, musicien·ne, apiculteur·trice, fromager·ère), chacun avec un **atout** chaque nuit (rations, santé, moral, miel, fromage) ; autant de femmes que d'hommes ; moins de maçons et de charpentiers.
