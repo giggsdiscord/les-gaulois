@@ -1,6 +1,6 @@
 -- ============================================================================
 -- LES GAULOIS & MICRO-ÉTAT — Installation complète (généré par npm run sql:bundle)
--- Migrations : 20261126000100_v38_schema.sql, 20261127000100_engine_commit.sql, 20261128000100_target_trial.sql, 20261129000100_safeupdate_where.sql, 20261130000100_notifications.sql, 20261201000100_vie_du_village.sql + seed.sql
+-- Migrations : 20261126000100_v38_schema.sql, 20261127000100_engine_commit.sql, 20261128000100_target_trial.sql, 20261129000100_safeupdate_where.sql, 20261130000100_notifications.sql, 20261201000100_vie_du_village.sql, 20261210000100_energie_max.sql + seed.sql
 -- À coller dans Supabase > SQL Editor > New query, puis « Run ». Ne pas modifier à la main.
 -- ============================================================================
 
@@ -2474,6 +2474,20 @@ SELECT id, full_name, age, origin, religion, political_leaning, physical_strengt
        forced_labor_until, is_detained_until, admission_proposal_id, generated_by, arrived_at, decided_at,
        work_post, traits
 FROM village_migrants;
+
+
+-- >>> migrations/20261210000100_energie_max.sql
+-- ============================================================================
+-- V8.2 — Énergie au-delà de 3 (correctif « Erreur interne du moteur »)
+-- ============================================================================
+-- Le schéma d'origine limitait players.action_points à 0–3. Depuis la V7.0, la maison
+-- (et la corvée achetée à un autre joueur) donne de l'énergie en plus, jusqu'à 5
+-- (HOUSE_ENERGY_CAP) : la base refusait alors toute l'écriture du moteur.
+-- La limite est élargie à 0–10. Seule la règle change : aucune donnée n'est touchée.
+-- Rejouable. À exécuter SEULE dans le SQL Editor (jamais setup_complete.sql).
+-- ============================================================================
+ALTER TABLE players DROP CONSTRAINT IF EXISTS players_action_points_check;
+ALTER TABLE players ADD CONSTRAINT players_action_points_check CHECK (action_points BETWEEN 0 AND 10);
 
 
 -- >>> seed.sql

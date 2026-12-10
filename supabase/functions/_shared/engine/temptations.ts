@@ -4,7 +4,7 @@
  * Céder : +20 % de moral immédiat, −2 PA le lendemain, et scandale dans La Gazette
  * si le joueur ne se confesse pas à Brunel avant la parution.
  */
-import { TEMPTATION_AP_PENALTY, TEMPTATION_MORALE_BONUS } from './constants.ts';
+import { HOUSE_ENERGY_CAP, TEMPTATION_AP_PENALTY, TEMPTATION_MORALE_BONUS } from './constants.ts';
 import { pushEvent, pushLedger, pushTrigger } from './effects.ts';
 import { clamp, gauge, money } from './math.ts';
 import { findPlayer } from './population.ts';
@@ -124,7 +124,7 @@ function applyEffects(s: GameSnapshot, fx: EngineEffects, playerId: string, e: T
   if (e.food_rations) v.food_rations = money(Math.max(0, v.food_rations + e.food_rations));
   if (e.wood_stock) v.wood_stock = money(Math.max(0, v.wood_stock + e.wood_stock));
   if (p) {
-    if (e.action_points) p.action_points = Math.max(0, Math.min(10, p.action_points + e.action_points));
+    if (e.action_points) p.action_points = Math.max(0, Math.min(HOUSE_ENERGY_CAP, p.action_points + e.action_points));
     if (e.health_pct) p.health_pct = Math.round(clamp(p.health_pct + e.health_pct, 0, 100));
     if (e.skill_xp) p.skill_xp += e.skill_xp;
     if (e.addiction_level_pct) p.addiction_level_pct = gauge(p.addiction_level_pct + e.addiction_level_pct);

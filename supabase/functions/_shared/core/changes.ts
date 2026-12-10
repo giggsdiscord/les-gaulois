@@ -79,3 +79,19 @@ export function isTrivialChange(initial: GameState, current: GameState, extras: 
   }
   return true;
 }
+
+/**
+ * Repli (V8.2) : une base pas encore migrée limite l'énergie à 3 (`players_action_points_check`).
+ * Renvoie la même charge avec l'énergie ramenée à cette limite, pour que le jeu ne se bloque pas ;
+ * inutile dès que la migration `20261210000100_energie_max.sql` est appliquée.
+ */
+export function capEnergy(payload: CommitPayload, max = 3): CommitPayload {
+  if (!payload.players) return payload;
+  return {
+    ...payload,
+    players: payload.players.map((row) => {
+      const p = row as { action_points?: number };
+      return typeof p.action_points === 'number' && p.action_points > max ? { ...p, action_points: max } : row;
+    }),
+  };
+}

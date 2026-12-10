@@ -8,6 +8,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { capEnergy } from '../../supabase/functions/_shared/core/changes.ts';
 import { createGm } from '../../supabase/functions/_shared/core/gm/runner.ts';
 import { GameSession } from '../../supabase/functions/_shared/core/session.ts';
 import type { GameState } from '../../supabase/functions/_shared/core/types.ts';
@@ -114,5 +115,32 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
     const [row] = await rows<{ traits: { temper: string; mood: number; cheered_day: string } }>(`SELECT traits FROM village_migrants WHERE id = '${m!.id}'`);
     expect(row!.traits).toMatchObject({ temper: 'joker', mood: 35 });
     expect(row!.traits.cheered_day).toHaveLength(10);
+  });
+
+  it('nuit avec une maison (V8.2) : l\'énergie au-delà de 3 est acceptée par la base', async () => {
+    await db.query(
+      `UPDATE village_state SET life = jsonb_set(life, '{domains}', jsonb_build_object($1::text,
+         '{"plots":2,"field_level":1,"crops":[null,null],"granary":{},"house_level":5}'::jsonb)) WHERE TRUE`,
+      [GUILLEM],
+    );
+    const out = await play('spanish_lesson', TIPHAINE, new Date(Date.now() + 2 * 86_400_000));
+    expect(out.result.ok, out.result.error ?? '').toBe(true);
+    const after = await loadState();
+    expect(after.snapshot.players.find((p) => p.id === GUILLEM)!.action_points).toBeGreaterThan(3);
+  });
+
+  it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {
+    await db.exec(`UPDATE players SET action_points = 3 WHERE action_points > 3;
+      ALTER TABLE players DROP CONSTRAINT players_action_points_check;
+      ALTER TABLE players ADD CONSTRAINT players_action_points_check CHECK (action_points BETWEEN 0 AND 3);`);
+    const state = await loadState();
+    const session = new GameSession(state, { now: new Date(Date.now() + 3 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
+    session.tick();
+    const payload = session.commitPayload();
+    const send = (p: unknown) => db.query('SELECT engine_commit($1, $2::jsonb)', [state.snapshot.village.revision, JSON.stringify(p)]);
+    await expect(send(payload)).rejects.toThrow('players_action_points_check');
+    await send(capEnergy(payload));
+    const after = await loadState();
+    expect(after.snapshot.players.find((p) => p.id === GUILLEM)!.action_points).toBe(3);
   });
 });

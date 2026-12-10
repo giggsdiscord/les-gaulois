@@ -18,6 +18,7 @@ import type {
 } from '../engine/index.ts';
 import { constants } from '../engine/index.ts';
 import type { CarlageDuelRow, CarlageMoveRow, CommitPayload, GameState, RecentEvent, TargetResultRow, TemptationHistoryRow } from '../core/types.ts';
+import { capEnergy } from '../core/changes.ts';
 import type { FunctionEnv } from './env.ts';
 
 export type Db = SupabaseClient;
@@ -127,7 +128,13 @@ export async function loadGameState(db: Db, now: Date, options: LoadOptions = {}
 }
 
 export async function commitChanges(db: Db, expectedRevision: number, payload: CommitPayload): Promise<number> {
-  const { data, error } = await db.rpc('engine_commit', { p_expected_revision: expectedRevision, p_changes: payload });
+  const commit = (changes: CommitPayload) => db.rpc('engine_commit', { p_expected_revision: expectedRevision, p_changes: changes });
+  let { data, error } = await commit(payload);
+  // Base pas encore migrée (énergie limitée à 3) : on enregistre quand même, énergie plafonnée
+  if (error && /players_action_points_check/.test(error.message)) {
+    console.warn('Énergie plafonnée à 3 : appliquer la migration 20261210000100_energie_max.sql.');
+    ({ data, error } = await commit(capEnergy(payload)));
+  }
   if (error) {
     if (error.code === '40001' || /revision_conflict/.test(error.message)) throw new RevisionConflict();
     throw new Error(`engine_commit : ${error.message}`);
