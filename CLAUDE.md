@@ -4,7 +4,7 @@ Lu automatiquement au début de chaque session. À tenir à jour à chaque étap
 
 ## Contexte
 - Jeu web mobile-first asynchrone pour 7 amis (10 max), en **français**. L'utilisateur écrit en français : répondre en français.
-- Spécification de référence : `docs/GDD.md` (version dans l’en-tête YAML, actuellement 7.5). Les PDF précédents (dont la V3.7 d'origine) sont dans `docs/archive/`.
+- Spécification de référence : `docs/GDD.md` (version dans l’en-tête YAML, actuellement 8.3). Les PDF précédents (dont la V3.7 d'origine) sont dans `docs/archive/`.
 - Mission découpée en 5 étapes (voir README « État d'avancement ») : 1 SQL ✅, 2 moteur ✅, 3 Edge Functions ✅, 4 React ✅, 5 guide de déploiement ✅ (`docs/DEPLOIEMENT.md`).
 - **Déployé le 2026-11-26** : dépôt public `giggsdiscord/les-gaulois`, site `https://giggsdiscord.github.io/les-gaulois/`, projet Supabase `fojkfobtzuihxpgndshl` (setup_complete.sql, secrets `CRON_SECRET` + `ALLOWED_ORIGIN`, 3 Edge Functions, cron `gaulois-nightly` + `gaulois-maintenance`). `npm run deploy:check` vert (valeurs dans `.env.deploy`, secret cron dans `.env.cron`, tous deux ignorés). `ANTHROPIC_API_KEY` posée par l'utilisateur. Incident du 1er déploiement : SQL collé sans `-Encoding UTF8` → texte abîmé, réparé par effacement du schéma public + réinstallation (partie vierge).
 - **Copie de travail = `C:\dev\les-gaulois`** (dépôt Git) ; le dossier OneDrive d'origine n'est plus suivi. Désormais, une nouvelle migration = l'exécuter seule dans le SQL Editor, jamais `setup_complete.sql`. L'utilisateur veut un coût limité à l'API de l'IA (infra gratuite : GitHub Pages + Supabase Free).
@@ -110,6 +110,7 @@ Lu automatiquement au début de chaque session. À tenir à jour à chaque étap
 - Realtime : chuchotements protégés par RLS non diffusés à anon → la Taverne les relit toutes les 15 s (onglet Chuchotements) et à chaque envoi.
 - (V4.2) **Supabase active pg_safeupdate** : tout `UPDATE`/`DELETE` sans `WHERE` échoue depuis l'API, même dans une fonction SQL (`WHERE TRUE` si voulu). PGlite ne l'émule pas → contrôle statique des fonctions installées dans `sql:check` ; `tests/functions/commitRoundtrip.test.ts` rejoue une action réelle jusqu'à `engine_commit`.
 - Connecteur MCP Supabase branché (lecture des journaux : `query_logs`, source `function_logs`). Écriture en production : `execute_sql` refusé par le mode auto sans demande explicite ; quand l’utilisateur demande de l’appliquer lui-même, `apply_migration` (migration V4.3 appliquée ainsi le 2026-11-26). Sinon, faire coller la migration dans le SQL Editor.
+- (V8.3) **Ne jamais lever `40001` dans une fonction SQL** : PostgREST rejoue la requête sans limite → pool saturé, site bloqué sur « Chargement » (incident du 15/12/2026, migration `20261216000100` appliquée en production le 16/12). Diagnostic : `query_logs` (`postgrest_logs` PGRST003, `postgres_logs` répétés).
 - PGlite (check-sql) ne sait pas revenir d'un `SET SESSION AUTHORIZATION` : les tests « appel non fiable » restent en fin de script.
 
 ## Reste à faire (prochaines étapes)

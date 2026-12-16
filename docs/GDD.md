@@ -1,6 +1,6 @@
 ---
-version: 8.2
-date: 2026-12-10
+version: 8.3
+date: 2026-12-16
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
@@ -1177,6 +1177,8 @@ Le Village Gaulois/
 ```
 
 - **Source de vérité :** le moteur s'exécute dans l'Edge Function `game-engine` (service_role) qui charge l'instantané complet, applique `applyElapsedTime()` puis l'action, et écrit le résultat avec contrôle de révision (concurrence optimiste). Le client exécute le même moteur pour l'aperçu instantané.
+
+> **Précisions V8.3.** Le conflit de révision lève `P0001` (« revision_conflict ») et jamais `40001` : PostgREST rejoue sans limite toute transaction en `40001`, avec la même révision périmée, jusqu'à épuiser le pool de connexions (incident du 15/12/2026). Seul le moteur réessaie (3 fois). `npm run sql:check` refuse toute fonction installée qui utilise `40001`.
 - **Compatibilité Deno :** le moteur importe ses modules avec l'extension `.ts` et n'utilise que des API standard (`Intl`, `structuredClone`) ; il est copié dans `supabase/functions/_shared/engine/` au déploiement.
 - **Interface (V4.0) :** React 19, Vite, Tailwind CSS v4, routeur par ancre (`#/agora`, compatible GitHub Pages sans configuration). Le client choisit `SupabaseApi` si `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` sont fournies au build, sinon `DemoApi`. Il importe le moteur via la copie `_shared/engine` et n'écrit jamais l'état du village lui-même : toute action passe par `game-engine` ou une RPC contrôlée.
 - **Application installable (V4.2) :** le site est une *Progressive Web App*. Un manifeste (`public/manifest.webmanifest` : nom, icônes, affichage `standalone`, chemins relatifs pour GitHub Pages) et un service worker (`public/sw.js`) permettent l'installation ; l'interface propose un bouton « Installer l'appli » (`components/InstallApp.tsx`, `lib/install.ts`).

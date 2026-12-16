@@ -78,6 +78,12 @@ console.log('• pg_safeupdate (UPDATE / DELETE avec WHERE)');
   check(`aucune requête refusée par pg_safeupdate (${procs.length} fonctions)`, offenders.length === 0, offenders.join(' | '));
 }
 
+// PostgREST rejoue sans limite une transaction en 40001 : pool saturé, jeu bloqué (V8.3).
+{
+  const retried = (await db.query(`SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.prosrc LIKE '%40001%'`)).rows;
+  check('aucune fonction ne lève 40001', retried.length === 0, retried.map((r) => r.proname).join(', '));
+}
+
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
 const setToken = (token) => db.query(`SELECT set_config('request.headers', $1, false)`, [JSON.stringify(token ? { 'x-player-token': token } : {})]);
 

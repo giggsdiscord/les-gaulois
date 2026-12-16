@@ -1,5 +1,9 @@
 # Historique des versions du GDD
 
+### V8.3 — 16/12/2026 — Correctif « le jeu ne s'ouvre plus »
+- Depuis le 15/12, le site restait sur « Chargement » : des écritures en conflit étaient rejouées sans fin par l'API de Supabase (code `40001`) et occupaient toutes les connexions à la base.
+- Migration `20261216000100_conflit_revision_sans_reessai.sql` (code `P0001`), appliquée en production. Aucune donnée modifiée, aucune fonction à redéployer.
+
 ### V8.2 — 10/12/2026 — Correctif « Erreur interne du moteur »
 - La base limitait l'énergie à 3 : dès qu'une maison en donnait une de plus, chaque action échouait. Le jeu enregistre désormais l'énergie plafonnée à 3 si la base la refuse.
 - Migration `20261210000100_energie_max.sql` (limite portée à 10) appliquée en production : le bonus des maisons fonctionne.
