@@ -400,7 +400,7 @@ function Constitution() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const act = data.village.act_number;
-  if (act < 3) return <Empty>La Constitution du Micro-État se rédige à l'Acte III (85 % d'autonomie). Autonomie actuelle : {data.village.autonomy_pct} %.</Empty>;
+  if (act < 3) return <Empty>La Constitution du Micro-État se rédige à l'Acte III (70 % d'autonomie). Autonomie actuelle : {data.village.autonomy_pct} %.</Empty>;
   const votes = sortProposals(data.proposals.filter((p) => p.kind === 'constitution_article' || p.kind === 'independence'));
   const edit = (n: number) => {
     const a = data.constitution.find((x) => x.article_number === n);
@@ -588,7 +588,7 @@ export function AgoraScreen() {
       <Tabs<AgoraTab> value={tab} onChange={setTab} tabs={tabs.map((t) => ({ id: t.id, label: t.label, badge: t.badge }))} />
       {current.locked ? (
         <Empty>
-          {current.unlock} ({current.id === 'constitution' ? 'à 85 % d’autonomie' : 'plus tard'}). Autonomie actuelle : {Math.round(data.village.autonomy_pct)} %.
+          {current.unlock} ({current.id === 'constitution' ? 'à 70 % d’autonomie' : 'plus tard'}). Autonomie actuelle : {Math.round(data.village.autonomy_pct)} %.
         </Empty>
       ) : (
         <>

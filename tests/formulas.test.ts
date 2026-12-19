@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  actForAutonomy,
   alcoholInsecurity,
   alcoholProductivityMalus,
   alcoholTier,
@@ -140,5 +141,13 @@ describe('Logistique, contrebande & Messe', () => {
   it('la friction culturelle réduit l\'efficacité morale de la Messe', () => {
     expect(massMoraleGain(seedSnapshot({ cultural_friction_pct: 10 }).village)).toBe(12);
     expect(massMoraleGain(seedSnapshot({ cultural_friction_pct: 70 }).village)).toBe(6);
+  });
+});
+
+describe('Passage d\'Acte [GDD §1.3, V8.4]', () => {
+  it('l\'Acte III s\'ouvre à 70 % d\'autonomie et ne régresse jamais', () => {
+    expect(actForAutonomy(2, 69)).toBe(2);
+    expect(actForAutonomy(2, 70)).toBe(3);
+    expect(actForAutonomy(3, 10)).toBe(3);
   });
 });

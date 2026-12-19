@@ -373,7 +373,7 @@ export const PORTFOLIO_UNLOCK_ACT: Record<Portfolio, 1 | 2 | 3> = {
   media: 3,
 };
 export const PRESIDENT_ROLE: RoleCode = 'mayor_agri';
-export const ACT_THRESHOLDS = { act2: 35, act3: 85 } as const; // [GDD §1.3]
+export const ACT_THRESHOLDS = { act2: 35, act3: 70 } as const; // [GDD §1.3, V8.4 : 85 → 70]
 export const DELEGATION_BUDGET_CAP_EUR = 2000;
 
 // ---------------------------------------------------------------------------

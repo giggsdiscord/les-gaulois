@@ -1,5 +1,9 @@
 # Historique des versions du GDD
 
+### V8.4 — 19/12/2026 — L'Acte III s'ouvre à 70 % d'autonomie
+- Seuil de l'Acte III abaissé de 85 % à 70 % : Constitution, indépendance et énergie de palier 5 ne s'obtiennent qu'à l'Acte III, donc l'ancien seuil exigeait de rembourser presque toute la dette.
+- Moteur (`ACT_THRESHOLDS.act3`), textes de l'interface et GDD §1.3 mis à jour. Aucune migration ; Edge Functions à redéployer.
+
 ### V8.3 — 16/12/2026 — Correctif « le jeu ne s'ouvre plus »
 - Depuis le 15/12, le site restait sur « Chargement » : des écritures en conflit étaient rejouées sans fin par l'API de Supabase (code `40001`) et occupaient toutes les connexions à la base.
 - Migration `20261216000100_conflit_revision_sans_reessai.sql` (code `P0001`), appliquée en production. Aucune donnée modifiée, aucune fonction à redéployer.

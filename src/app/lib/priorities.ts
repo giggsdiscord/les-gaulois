@@ -3,7 +3,7 @@
  *
  * Lit l'état public (village, bâtisses, population) et le calcul d'autonomie du moteur
  * (6 piliers : énergie 25, eau 15, nourriture 20, dette 20, logement 10, souveraineté 10 ;
- * Acte II à 35 %, Acte III à 85 %) pour proposer l'étape suivante de chaque chantier :
+ * Acte II à 35 %, Acte III à 70 %) pour proposer l'étape suivante de chaque chantier :
  * ce qu'il faut faire, pourquoi, qui peut le faire, les verrous (PLU, budget) et ce que ça
  * rapporte. Les urgences (vivres, outils, caisse, réseau d'eau…) passent devant.
  * Pur (aucun DOM) : testé dans tests/app/priorities.test.ts.

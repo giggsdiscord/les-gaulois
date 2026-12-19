@@ -174,7 +174,7 @@ export function ProgressSheet({ plan, onClose, onOpen }: { plan: PriorityPlan; o
       <div className="space-y-4 pb-4 text-sm leading-relaxed text-ink">
         <p>
           Le but : rendre le hameau <strong>autonome</strong>, puis en faire un Micro-État. L'autonomie (0 à 100 %) se gagne sur six piliers ; l'Acte II
-          s'ouvre à 35 % (nouveaux ministères), l'Acte III à 85 % (Constitution, indépendance).
+          s'ouvre à 35 % (nouveaux ministères), l'Acte III à 70 % (Constitution, indépendance).
         </p>
         <p className="text-ink-soft">
           Chacun a 3 ⚡ d'énergie par jour (points d'action). Toute dépense de plus de 500 € doit être validée par le trésorier, et tout chantier a besoin de l'accord PLU de
