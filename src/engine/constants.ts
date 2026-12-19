@@ -1623,7 +1623,9 @@ export interface SovereignTierDef {
   name: string;
   icon: string;
   /** PIB par habitant à dépasser (code ISO du pays). */
-  pass_pc: string;
+  pass_pc?: string;
+  /** PIB nominal total à dépasser (code ISO du pays), V8.6. */
+  pass_total?: string;
   /** Il faut une grande société de finance installée. */
   finance: boolean;
   /** Puissance minimale des grandes sociétés (somme des jauges). */
@@ -1635,8 +1637,8 @@ export interface SovereignTierDef {
 }
 export const SOVEREIGN_TIERS: readonly SovereignTierDef[] = [
   { tier: 1, name: 'Micro-État reconnu', icon: '🏳️', pass_pc: 'SMR', finance: false, power: 0, bonus_eur: 20_000, morale: 5, summary: 'Plus riche par habitant que Saint-Marin : les chancelleries répondent enfin au courrier. Entreprises jusqu’au niveau 100, 16 parcelles par domaine.' },
-  { tier: 2, name: 'Paradis fiscal', icon: '🏦', pass_pc: 'LUX', finance: true, power: 0, bonus_eur: 50_000, morale: 5, summary: 'Devant le Luxembourg, avec une banque ou un assureur installé : les capitaux affluent.' },
-  { tier: 3, name: 'Puissance régionale', icon: '🦅', pass_pc: 'MCO', finance: false, power: 80, bonus_eur: 100_000, morale: 8, summary: 'Devant Monaco, avec 80 points de puissance : le hameau pèse dans les Pyrénées et au-delà.' },
+  { tier: 2, name: 'Paradis fiscal', icon: '🏦', pass_total: 'SMR', finance: true, power: 0, bonus_eur: 50_000, morale: 5, summary: 'PIB total devant Saint-Marin, avec une banque ou un assureur installé : les capitaux affluent.' },
+  { tier: 3, name: 'Puissance régionale', icon: '🦅', pass_total: 'AND', finance: false, power: 80, bonus_eur: 100_000, morale: 8, summary: 'PIB total devant Andorre, avec 80 points de puissance : le hameau pèse dans les Pyrénées et au-delà.' },
 ]; // [GDD §5.18]
 
 // ---------------------------------------------------------------------------

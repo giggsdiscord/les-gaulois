@@ -34,13 +34,14 @@ const withLife = (life: VillageLife, extra: Partial<GameSnapshot['village']> = {
 const income = (eurPerNight: number) => ({ day: '2026-11-24', eur: eurPerNight, wood: 0, lines: [] });
 /** Revenu de nuit qui donne ce PIB par habitant (le reste du PIB étant nul). */
 const nightFor = (s: GameSnapshot, perCapita: number) => (perCapita * countPopulation(s).total) / 365;
+const totalNight = (gdpEurYear: number) => gdpEurYear / 365;
 const pcOf = (iso3: string) => Math.round(C.WORLD_COUNTRIES.find((c) => c.iso3 === iso3)!.pcap_usd! * C.USD_TO_EUR);
 
 describe('Catalogue des pays', () => {
   it('Vatican en estimation, les autres dans la Banque mondiale ; codes uniques', () => {
     expect(new Set(C.WORLD_COUNTRIES.map((c) => c.iso3)).size).toBe(C.WORLD_COUNTRIES.length);
     expect(C.WORLD_COUNTRIES.filter((c) => !c.wb).map((c) => c.iso3)).toEqual(['VAT']);
-    for (const t of C.SOVEREIGN_TIERS) expect(C.WORLD_COUNTRIES.find((c) => c.iso3 === t.pass_pc)?.pcap_usd).toBeGreaterThan(0);
+    for (const t of C.SOVEREIGN_TIERS) expect(C.WORLD_COUNTRIES.find((c) => c.iso3 === (t.pass_pc ?? t.pass_total))?.gdp_usd).toBeGreaterThan(0);
   });
 });
 
@@ -170,15 +171,15 @@ describe('Acte IV « Puissance souveraine »', () => {
     expect(fx2.ledger).toHaveLength(0);
   });
 
-  it('paradis fiscal : devant le Luxembourg ET une société de finance', () => {
+  it('paradis fiscal : PIB total devant Saint-Marin ET une société de finance', () => {
     const s = withLife({}, { act_number: 3 });
-    s.village.life!.income_last = income(nightFor(s, pcOf('LUX') * 1.1));
+    s.village.life!.income_last = income(totalNight(C.WORLD_COUNTRIES.find((c) => c.iso3 === 'SMR')!.gdp_usd * C.USD_TO_EUR * 1.1));
     processGdp(s, emptyFx(), '2026-11-24');
     expect(sovereignTier(s.village)).toBe(1);
     const checks = sovereignChecks(s);
     expect(checks[1]!.conditions.find((c) => c.label.includes('banque'))!.ok).toBe(false);
     s.village.life!.companies = { axe_assurances: { since: '2026-11-20', unhappy: 0, tax_paid_eur: 0 } };
-    s.village.life!.income_last = income(nightFor(s, pcOf('LUX') * 1.1));
+    s.village.life!.income_last = income(totalNight(C.WORLD_COUNTRIES.find((c) => c.iso3 === 'SMR')!.gdp_usd * C.USD_TO_EUR * 1.1));
     const fx = emptyFx();
     processGdp(s, fx, '2026-11-25');
     expect(sovereignTier(s.village)).toBe(2);

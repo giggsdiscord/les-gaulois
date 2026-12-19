@@ -240,10 +240,12 @@ export function sovereignChecks(s: View, report: GdpReport = gdpReport(s)): Tier
   const finance = C.FOREIGN_COMPANIES.some((d) => installed[d.id] && d.sector === 'finance');
   const power = totalPower(planCompanies(s).power);
   return C.SOVEREIGN_TIERS.map((def) => {
-    const country = findCountry(def.pass_pc)!;
+    const total = !!def.pass_total;
+    const iso = (def.pass_total ?? def.pass_pc)!;
+    const country = findCountry(iso)!;
     const conditions = [
       { label: 'Acte III atteint', ok: v.act_number >= 3 },
-      { label: `PIB par habitant devant ${country.name} ${country.flag}`, ok: report.aheadPc.includes(def.pass_pc) },
+      { label: `${total ? 'PIB total' : 'PIB par habitant'} devant ${country.name} ${country.flag}`, ok: (total ? report.aheadTotal : report.aheadPc).includes(iso) },
       ...(def.finance ? [{ label: 'Une banque ou un assureur installé', ok: finance }] : []),
       ...(def.power > 0 ? [{ label: `Puissance ${power}/${def.power}`, ok: power >= def.power }] : []),
     ];

@@ -58,7 +58,7 @@ export function ActProgress({ plan }: { plan: PriorityPlan }) {
       <p className="mt-1 text-xs text-ink-soft">
         {plan.nextAct ? `Autonomie du hameau : l'Acte ${plan.nextAct.act === 2 ? 'II' : 'III'} commence à ${plan.nextAct.at} %.` : plan.goals.act >= 4
           ? 'Acte IV atteint : montez les paliers de puissance (Économie → PIB & rang mondial).'
-          : 'Autonomie : elle compte pour la souveraineté (Constitution, indépendance, énergie). L’Acte IV se gagne par le PIB par habitant (Économie → PIB & rang mondial).'}
+          : 'Autonomie : elle compte pour la souveraineté (Constitution, indépendance, énergie). L’Acte IV s’ouvre, à la maintenance de nuit, quand le PIB par habitant dépasse Saint-Marin (Économie → PIB & rang mondial).'}
       </p>
     </div>
   );

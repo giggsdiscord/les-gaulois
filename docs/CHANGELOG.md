@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V8.6 — 19/12/2026 — Acte IV : paliers 2 et 3 au PIB nominal
+- Le PIB par habitant était déjà dépassé partout (Monaco, Luxembourg, Suisse). Palier 1 inchangé ; palier 2 = PIB total devant Saint-Marin + banque ; palier 3 = PIB total devant Andorre + 80 de puissance.
+- Le texte de la barre d'autonomie précise que l'Acte IV est vérifié à la maintenance de nuit.
+- Moteur + interface ; aucune migration ; Edge Functions à redéployer.
+
 ### V8.5 — 19/12/2026 — Barre d'autonomie claire après l'Acte III
 - À l'Acte III, la barre affichait « 72 % » et « Dernier acte ». Elle explique maintenant que l'Acte IV se gagne par le PIB par habitant, et l'intitulé passe à « Acte IV » une fois atteint.
 - Interface seulement : aucune migration, aucune fonction à redéployer.
