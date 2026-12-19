@@ -47,7 +47,7 @@ export function ActProgress({ plan }: { plan: PriorityPlan }) {
   return (
     <div className="px-4">
       <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-ink-soft">
-        <span>{ACT_LABEL[plan.act] ?? `Acte ${plan.act}`}</span>
+        <span>{ACT_LABEL[plan.goals.act] ?? `Acte ${plan.goals.act}`}</span>
         <span className="shrink-0 font-semibold text-ink">
           {Math.round(plan.autonomy)} %{plan.nextAct ? ` / ${plan.nextAct.at} %` : ''}
         </span>
@@ -56,7 +56,9 @@ export function ActProgress({ plan }: { plan: PriorityPlan }) {
         <div className="h-full rounded-full bg-gradient-to-r from-wood-500 to-moss-600" style={{ width: `${Math.min(100, (plan.autonomy / target) * 100)}%` }} />
       </div>
       <p className="mt-1 text-xs text-ink-soft">
-        {plan.nextAct ? `Autonomie du hameau : l'Acte ${plan.nextAct.act === 2 ? 'II' : 'III'} commence à ${plan.nextAct.at} %.` : 'Dernier acte : visez la souveraineté.'}
+        {plan.nextAct ? `Autonomie du hameau : l'Acte ${plan.nextAct.act === 2 ? 'II' : 'III'} commence à ${plan.nextAct.at} %.` : plan.goals.act >= 4
+          ? 'Acte IV atteint : montez les paliers de puissance (Économie → PIB & rang mondial).'
+          : 'Autonomie : elle compte pour la souveraineté (Constitution, indépendance, énergie). L’Acte IV se gagne par le PIB par habitant (Économie → PIB & rang mondial).'}
       </p>
     </div>
   );

@@ -174,6 +174,7 @@ export const ACT_LABEL: Record<number, string> = {
   1: 'Acte I — Le Chantier des Ruines',
   2: "Acte II — L'Autarcie Pyrénéenne",
   3: 'Acte III — La Principauté des Gaulois',
+  4: 'Acte IV — Puissance souveraine',
 };
 
 export const APPROVAL_KIND: Record<string, string> = {

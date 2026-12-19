@@ -1,5 +1,9 @@
 # Historique des versions du GDD
 
+### V8.5 — 19/12/2026 — Barre d'autonomie claire après l'Acte III
+- À l'Acte III, la barre affichait « 72 % » et « Dernier acte ». Elle explique maintenant que l'Acte IV se gagne par le PIB par habitant, et l'intitulé passe à « Acte IV » une fois atteint.
+- Interface seulement : aucune migration, aucune fonction à redéployer.
+
 ### V8.4 — 19/12/2026 — L'Acte III s'ouvre à 70 % d'autonomie
 - Seuil de l'Acte III abaissé de 85 % à 70 % : Constitution, indépendance et énergie de palier 5 ne s'obtiennent qu'à l'Acte III, donc l'ancien seuil exigeait de rembourser presque toute la dette.
 - Moteur (`ACT_THRESHOLDS.act3`), textes de l'interface et GDD §1.3 mis à jour. Aucune migration ; Edge Functions à redéployer.
