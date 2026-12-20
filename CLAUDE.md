@@ -112,6 +112,7 @@ Lu automatiquement au début de chaque session. À tenir à jour à chaque étap
 - Connecteur MCP Supabase branché (lecture des journaux : `query_logs`, source `function_logs`). Écriture en production : `execute_sql` refusé par le mode auto sans demande explicite ; quand l’utilisateur demande de l’appliquer lui-même, `apply_migration` (migration V4.3 appliquée ainsi le 2026-11-26). Sinon, faire coller la migration dans le SQL Editor.
 - (V8.3) **Ne jamais lever `40001` dans une fonction SQL** : PostgREST rejoue la requête sans limite → pool saturé, site bloqué sur « Chargement » (incident du 15/12/2026, migration `20261216000100` appliquée en production le 16/12). Diagnostic : `query_logs` (`postgrest_logs` PGRST003, `postgres_logs` répétés).
 - PGlite (check-sql) ne sait pas revenir d'un `SET SESSION AUTHORIZATION` : les tests « appel non fiable » restent en fin de script.
+- (V8.7) Semis par parcelle : `plant_crop` accepte `params.plan` = « parcelle:culture,… » (tout ou rien, `plantOrders`) en plus de `crop` (+ `plot` liste) ; l'interface (`SowPicker`) construit ce plan. Les Edge Functions embarquent une copie du moteur : à redéployer pour que le serveur accepte `plan`.
 
 ## Reste à faire (prochaines étapes)
 - Déploiement fait et `deploy:check` vert ; workflow CLI v3 validé en réel. Reste à observer en jeu réel : `SupabaseApi` (connexion, PIN, actions), Realtime, première Gazette de nuit (`net._http_response` doit répondre 200). Facultatif : ajouter `ANTHROPIC_API_KEY`.

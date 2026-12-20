@@ -24,6 +24,7 @@ import {
   maxPlots,
   plantBlocker,
   planHarvest,
+  plantPlanBlocker,
   prestigeOf,
   produceDayFactor,
   quoteProduceGift,
@@ -150,6 +151,36 @@ export function domainView(data: DomainData, playerId: string, now: Date): Domai
       blocked: (v.act_number ?? 1) < c.minAct ? `À partir de l’Acte ${c.minAct}` : null,
     })),
   };
+}
+
+/** Affectation du semis : numéro de parcelle → culture (V8.7). */
+export type SowAssignment = Record<number, string>;
+
+/** Texte du paramètre « plan » de l'action : « 0:radis,2:tomates ». */
+export function sowPlanText(a: SowAssignment): string {
+  return Object.entries(a)
+    .map(([plot, crop]) => [Number(plot), crop] as const)
+    .sort((x, y) => x[0] - y[0])
+    .map(([plot, crop]) => `${plot}:${crop}`)
+    .join(',');
+}
+
+export interface SowQuote {
+  count: number;
+  cost: number;
+  byCrop: { def: C.DomainCropDef; plots: number }[];
+  /** Pourquoi le semis est impossible (aucune parcelle, épargne trop juste, culture pas encore permise…). */
+  blocked: string | null;
+}
+
+/** Ce que coûterait ce semis (pur) : graines par culture, et le refus éventuel du moteur. */
+export function sowQuote(data: DomainData, a: SowAssignment): SowQuote {
+  const orders = Object.entries(a).map(([plot, crop]) => ({ plot: Number(plot), crop }));
+  const byCrop = C.DOMAIN_CROPS.map((def) => ({ def, plots: orders.filter((o) => o.crop === def.id).length })).filter((x) => x.plots > 0);
+  const cost = Math.round(byCrop.reduce((n, x) => n + x.def.seed_eur * x.plots, 0) * 100) / 100;
+  let blocked = plantPlanBlocker(view(data), data.me.id, orders);
+  if (!blocked && data.me.private_wealth_eur < cost) blocked = `Graines : ${cost} € ; votre épargne n’a que ${data.me.private_wealth_eur.toFixed(2).replace('.', ',')} €.`;
+  return { count: orders.length, cost, byCrop, blocked };
 }
 
 /** Durée lisible : « 45 min », « 3 h », « 1 j 12 h ». */

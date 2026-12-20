@@ -1,5 +1,11 @@
 # Historique des versions du GDD
 
+### V8.7 — 20/12/2026 — Semer parcelle par parcelle
+- Demandé par l'utilisateur : choisir la culture de chaque parcelle (ex. 5 de tomates, 4 d'une autre, 1 d'une troisième) au lieu d'une seule culture pour tout le champ, avec une sélection groupée.
+- Moteur : `plant_crop` accepte un plan « parcelle:culture » (`params.plan`), tout ou rien, graines payées en une fois, durée de pousse propre à chaque culture ; `params.plot` accepte une liste.
+- Interface : la fiche « Semer » choisit une culture puis les parcelles à lui donner ; boutons « Toutes », « Le reste », « Vider » ; coût des graines en direct.
+- Aucune migration, aucune fonction à redéployer (le moteur des Edge Functions est une copie : à redéployer pour que le serveur accepte le plan).
+
 ### V8.6 — 19/12/2026 — Acte IV : paliers 2 et 3 au PIB nominal
 - Le PIB par habitant était déjà dépassé partout (Monaco, Luxembourg, Suisse). Palier 1 inchangé ; palier 2 = PIB total devant Saint-Marin + banque ; palier 3 = PIB total devant Andorre + 80 de puissance.
 - Le texte de la barre d'autonomie précise que l'Acte IV est vérifié à la maintenance de nuit.

@@ -4,7 +4,7 @@ import { DemoApi } from '../../src/app/api/demo.ts';
 import type { GameData } from '../../src/app/api/types.ts';
 import { demoPlayerId } from '../../src/app/demo/seed.ts';
 import { categoryOf } from '../../src/app/lib/actionCategories.ts';
-import { bestCrop, domainBoard, domainChoices, domainTodo, domainView, hoursText, mapDomains, ofName } from '../../src/app/lib/domain.ts';
+import { bestCrop, domainBoard, domainChoices, domainTodo, domainView, hoursText, mapDomains, ofName, sowPlanText, sowQuote } from '../../src/app/lib/domain.ts';
 import { gainsBetween } from '../../src/app/lib/gains.ts';
 import { priorityPlan } from '../../src/app/lib/priorities.ts';
 import { todayFeed } from '../../src/app/lib/today.ts';
@@ -87,6 +87,22 @@ describe('Mon domaine (interface + démo)', () => {
     expect(r.ok).toBe(true);
     data = await api.loadAll();
     expect(data.me.private_wealth_eur).toBeGreaterThan(wealth);
+  });
+
+  it('V8.7 : semis parcelle par parcelle (devis, plan, démo)', async () => {
+    const api = await demo();
+    let data = await api.loadAll();
+    expect(sowPlanText({ 1: 'tomates', 0: 'radis' })).toBe('0:radis,1:tomates');
+    const q = sowQuote(data, { 0: 'tomates', 1: 'radis' });
+    expect(q).toMatchObject({ count: 2, cost: 4, blocked: null });
+    expect(q.byCrop.map((x) => [x.def.id, x.plots])).toEqual([['radis', 1], ['tomates', 1]]);
+    expect(sowQuote(data, {}).count).toBe(0);
+    expect(sowQuote(data, { 0: 'mais' }).blocked).toMatch(/Acte 2/);
+    const r = await api.action({ action_code: 'plant_crop', params: { plan: sowPlanText({ 0: 'radis', 1: 'tomates' }) } });
+    expect(r.ok).toBe(true);
+    data = await api.loadAll();
+    expect(domainOf(data.village, data.me.id).crops.map((c) => c?.crop)).toEqual(['radis', 'tomates']);
+    expect(sowQuote(data, { 0: 'radis' }).blocked).toMatch(/déjà semée/);
   });
 
   it('choix du formulaire : cultures, puis tout le grenier ou une culture', async () => {

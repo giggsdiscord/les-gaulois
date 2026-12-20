@@ -22,7 +22,7 @@ import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
 import { buyService, buyServiceBlocker, findPlayerService, serviceOfferBlocker, offerService, performBlocker, performService, rateBlocker, rateService, withdrawService } from './services.ts';
-import { buildHouse, domainOf, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, houseDef, inviteGuest, plantBlocker, plantCrops, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
+import { buildHouse, domainOf, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, houseDef, inviteGuest, parsePlantPlan, plantBlocker, plantCrops, plantOrders, plantPlanBlocker, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
 import { businessRate, claimDailyBonus, collectVault, marketKeepRations, ownerBlocker, dismissSteward, hireSteward, hireStewardBlocker, openBusiness, openBusinessBlocker, setStewardReinvest, stewardBlocker, upgradeBusiness, upgradeBusinessBlocker, upgradeVault, vaultUpgradeBlocker } from './business.ts';
 import { corpTaxBlocker, findCompany, installInternet, internetBlocker, nextInternet, offerBlocker, voteCompanyOffer, voteCorpTax } from './companies.ts';
 import { recordWeekAction } from './chronicle.ts';
@@ -554,13 +554,23 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // Mon domaine (V6.5) [GDD §5.15] : champ privé, grenier, maison — argent privé, sans énergie sauf la maison
   {
-    code: 'plant_crop', label: 'Semer dans mon champ', description: 'Semer une culture sur les parcelles libres de votre champ (graines payées sur votre épargne). La pousse suit la météo réelle ; revenez ramasser à temps, sinon la récolte s’abîme.', anyone: true, apCost: 0, delegable: false, target: 'none',
-    precheck: (s, req) => plantBlocker(s, req.actor_id, req.params?.crop),
+    code: 'plant_crop', label: 'Semer dans mon champ', description: 'Semer votre champ (graines payées sur votre épargne) : une culture sur toutes les parcelles libres, ou parcelle par parcelle avec une culture différente selon la parcelle (paramètre « plan », ex. 0:radis,1:tomates). La pousse suit la météo réelle ; revenez ramasser à temps, sinon la récolte s’abîme.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => {
+      try {
+        const orders = parsePlantPlan(req.params?.plan);
+        return orders ? plantPlanBlocker(s, req.actor_id, orders) : plantBlocker(s, req.actor_id, req.params?.crop);
+      } catch (e) {
+        return e instanceof Error ? e.message : 'Plan de semis illisible.';
+      }
+    },
     run: (ctx) => {
-      const r = asAction(() => plantCrops(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop, ctx.now, ctx.req.params?.plot));
-      const h = r.hours < 1 ? `${Math.round(r.hours * 60)} min` : `${Math.round(r.hours * 10) / 10} h`;
+      const orders = asAction(() => parsePlantPlan(ctx.req.params?.plan));
+      const r = asAction(() => (orders ? plantOrders(ctx.s, ctx.fx, ctx.actor, orders, ctx.now) : plantCrops(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.crop, ctx.now, ctx.req.params?.plot)));
+      const dur = (hours: number) => (hours < 1 ? `${Math.round(hours * 60)} min` : `${Math.round(hours * 10) / 10} h`);
       const n = r.planted > 1 ? 's' : '';
-      return `${r.crop.icon} ${r.crop.label} : ${r.planted} parcelle${n} semée${n}${r.cost > 0 ? ` (${r.cost} € de graines)` : ''}, récolte dans ${h}. ${r.weather.label}.`;
+      const seeds = r.cost > 0 ? ` (${r.cost} € de graines)` : '';
+      if (r.groups.length > 1) return `${r.planted} parcelles semées${seeds} : ${r.groups.map((g) => `${g.crop.icon} ${g.crop.label} ×${g.plots.length} (récolte dans ${dur(g.hours)})`).join(', ')}. ${r.weather.label}.`;
+      return `${r.crop.icon} ${r.crop.label} : ${r.planted} parcelle${n} semée${n}${seeds}, récolte dans ${dur(r.hours)}. ${r.weather.label}.`;
     },
   },
   {

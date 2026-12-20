@@ -202,34 +202,110 @@ export function plantBlocker(s: Pick<GameSnapshot, 'village'>, playerId: string,
   return null;
 }
 
+/** Une consigne de semis : cette culture sur cette parcelle (V8.7). */
+export interface PlotOrder {
+  plot: number;
+  crop: string;
+}
+
+/**
+ * Lit un plan de semis (V8.7) : « 0:radis,1:radis,3:tomates » (parcelle:culture, séparés par des virgules).
+ * Renvoie `null` si le texte est absent ; lève une Error s'il est mal formé. Une parcelle citée deux fois garde la dernière culture.
+ */
+export function parsePlantPlan(raw: unknown): PlotOrder[] | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const orders = new Map<number, string>();
+  for (const part of String(raw).split(',')) {
+    const [a, b] = part.split(':').map((x) => x.trim());
+    const plot = Number(a);
+    if (!a || !Number.isInteger(plot) || plot < 0 || !b) throw new Error('Plan de semis illisible (attendu : parcelle:culture).');
+    orders.set(plot, b);
+  }
+  return [...orders].map(([plot, crop]) => ({ plot, crop }));
+}
+
+/** Parcelles visées par `plot` : un numéro, ou plusieurs séparés par des virgules (« 0,2,3 »). */
+function parsePlots(raw: unknown): number[] {
+  const plots = String(raw).split(',').map((x) => x.trim()).filter((x) => x !== '').map(Number);
+  if (plots.length === 0 || plots.some((n) => !Number.isInteger(n) || n < 0)) throw new Error('Parcelle inconnue.');
+  return [...new Set(plots)];
+}
+
+/** Refus d'un plan de semis (null si tout est permis) : cultures, Acte, parcelles existantes et libres. */
+export function plantPlanBlocker(s: Pick<GameSnapshot, 'village'>, playerId: string, orders: PlotOrder[]): string | null {
+  if (orders.length === 0) return 'Choisissez au moins une parcelle à semer.';
+  const d = domainOf(s.village, playerId);
+  for (const o of orders) {
+    const crop = findCrop(o.crop);
+    if (!crop) return 'Choisissez une culture.';
+    if (actOf(s) < crop.minAct) return `${crop.label} : à partir de l’Acte ${crop.minAct}.`;
+    if (o.plot >= d.plots) return `La parcelle n° ${o.plot + 1} n’existe pas.`;
+    if (d.crops[o.plot] !== null) return `La parcelle n° ${o.plot + 1} est déjà semée.`;
+  }
+  return null;
+}
+
+export interface PlantGroup {
+  crop: C.DomainCropDef;
+  plots: number[];
+  hours: number;
+  cost: number;
+}
+
 export interface PlantResult {
   crop: C.DomainCropDef;
   planted: number;
   cost: number;
   hours: number;
   weather: GrowthWeather;
+  /** Une ligne par culture semée (V8.7 : plusieurs cultures en un seul semis). */
+  groups: PlantGroup[];
 }
 
-/** Sème la culture sur toutes les parcelles libres (ou sur une seule) ; graines payées sur l'argent privé. */
+/**
+ * Sème chaque parcelle de la liste avec sa propre culture (V8.7) ; graines payées en une fois sur l'argent privé.
+ * Tout ou rien : si une consigne est refusée ou si l'épargne ne suffit pas, rien n'est semé.
+ */
+export function plantOrders(s: GameSnapshot, fx: EngineEffects, player: Player, orders: PlotOrder[], now: Date): PlantResult {
+  const blocker = plantPlanBlocker(s, player.id, orders);
+  if (blocker) throw new Error(blocker);
+  const d = ensureDomain(s.village, player.id);
+  const groups: PlantGroup[] = [];
+  for (const o of orders) {
+    const crop = findCrop(o.crop)!;
+    let g = groups.find((x) => x.crop.id === crop.id);
+    if (!g) {
+      g = { crop, plots: [], hours: growHours(crop, s.village, d.field_level), cost: 0 };
+      groups.push(g);
+    }
+    g.plots.push(o.plot);
+    g.cost = money(g.cost + crop.seed_eur);
+  }
+  const cost = money(groups.reduce((a, g) => a + g.cost, 0));
+  if (player.private_wealth_eur < cost) throw new Error(`Graines : ${cost} € ; votre épargne n’a que ${player.private_wealth_eur.toFixed(2)} €.`);
+  const planted = orders.length;
+  if (cost > 0) {
+    player.private_wealth_eur = money(player.private_wealth_eur - cost);
+    const what = groups.length === 1 ? groups[0].crop.label : groups.map((g) => `${g.crop.label} ×${g.plots.length}`).join(', ');
+    pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: -cost, label: `Graines — ${what} (${planted} parcelle${planted > 1 ? 's' : ''})`, category: 'domain', created_by: player.id });
+  }
+  for (const g of groups) {
+    const readyAt = new Date(now.getTime() + g.hours * HOUR_MS).toISOString();
+    for (const i of g.plots) d.crops[i] = { crop: g.crop.id, planted_at: now.toISOString(), ready_at: readyAt };
+  }
+  return { crop: groups[0].crop, planted, cost, hours: groups[0].hours, weather: growthWeather(s.village, d.field_level), groups };
+}
+
+/** Sème la culture sur toutes les parcelles libres, ou sur celles de `plot` (un numéro ou une liste « 0,2 ») ; graines payées sur l'argent privé. */
 export function plantCrops(s: GameSnapshot, fx: EngineEffects, player: Player, cropId: unknown, now: Date, plot?: unknown): PlantResult {
   const blocker = plantBlocker(s, player.id, cropId);
   if (blocker) throw new Error(blocker);
   const crop = findCrop(cropId)!;
   const d = ensureDomain(s.village, player.id);
   const free = d.crops.map((c, i) => (c === null ? i : -1)).filter((i) => i >= 0);
-  const wanted = plot === undefined || plot === null || plot === '' ? free : free.filter((i) => i === Number(plot));
+  const wanted = plot === undefined || plot === null || plot === '' ? free : free.filter((i) => parsePlots(plot).includes(i));
   if (wanted.length === 0) throw new Error('Cette parcelle est déjà semée.');
-  const cost = money(crop.seed_eur * wanted.length);
-  if (player.private_wealth_eur < cost) throw new Error(`Graines : ${cost} € ; votre épargne n’a que ${player.private_wealth_eur.toFixed(2)} €.`);
-  if (cost > 0) {
-    player.private_wealth_eur = money(player.private_wealth_eur - cost);
-    pushLedger(fx, s, { account: 'private', player_id: player.id, amount_eur: -cost, label: `Graines — ${crop.label} (${wanted.length} parcelle${wanted.length > 1 ? 's' : ''})`, category: 'domain', created_by: player.id });
-  }
-  const weather = growthWeather(s.village, d.field_level);
-  const hours = growHours(crop, s.village, d.field_level);
-  const readyAt = new Date(now.getTime() + hours * HOUR_MS).toISOString();
-  for (const i of wanted) d.crops[i] = { crop: crop.id, planted_at: now.toISOString(), ready_at: readyAt };
-  return { crop, planted: wanted.length, cost, hours, weather };
+  return plantOrders(s, fx, player, wanted.map((i) => ({ plot: i, crop: crop.id })), now);
 }
 
 export interface DomainHarvest {

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { constants as C } from '../engine.ts';
 import { countdown, eur, num } from '../lib/format.ts';
 import { guestView, housePerks } from '../lib/services.ts';
-import { bestCrop, domainBoard, domainView, giftText, hoursText, ofName, type DomainView, type PlotView } from '../lib/domain.ts';
+import { bestCrop, domainBoard, domainView, giftText, hoursText, ofName, sowPlanText, sowQuote, type DomainView, type PlotView, type SowAssignment } from '../lib/domain.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 import { Badge, Button, ConfirmButton, Sheet, cx } from './ui.tsx';
 
@@ -43,31 +43,111 @@ function Plot({ p, onTap }: { p: PlotView; onTap?: () => void }) {
   );
 }
 
-/** Choix de la culture : toutes les parcelles libres d'un coup. */
-function CropPicker({ dv, busy, onPlant }: { dv: DomainView; busy: boolean; onPlant: (crop: string) => void }) {
+/**
+ * Semis parcelle par parcelle (V8.7) : on choisit une culture (le « pinceau »), puis on touche les parcelles
+ * libres pour la leur donner ; « Toutes les libres » / « Vider » font la sélection groupée.
+ */
+function SowPicker({ dv, busy, focus, onSow }: { dv: DomainView; busy: boolean; focus: number | null; onSow: (plan: string) => void }) {
+  const data = useData();
   const best = bestCrop(dv);
+  const freePlots = useMemo(() => dv.plots.filter((p) => p.tone === 'empty').map((p) => p.index), [dv.plots]);
+  const [brush, setBrush] = useState<string>(best?.def.id ?? dv.crops[0]!.def.id);
+  const [assign, setAssign] = useState<SowAssignment>(() => {
+    const first = best?.def.id;
+    if (!first) return {};
+    return Object.fromEntries((focus !== null && freePlots.includes(focus) ? [focus] : freePlots).map((i) => [i, first]));
+  });
+  const quote = useMemo(() => sowQuote(data, assign), [data, assign]);
+  const tap = (i: number) =>
+    setAssign((a) => {
+      const next = { ...a };
+      if (next[i] === brush) delete next[i];
+      else next[i] = brush;
+      return next;
+    });
+  const fillAll = () => setAssign(Object.fromEntries(freePlots.map((i) => [i, brush])));
+  const fillRest = () => setAssign((a) => ({ ...a, ...Object.fromEntries(freePlots.filter((i) => a[i] === undefined).map((i) => [i, brush])) }));
+  const cropOf = (id: string | undefined) => dv.crops.find((c) => c.def.id === id);
   return (
-    <ul className="space-y-1.5" aria-label="Cultures">
-      {dv.crops.map((c) => (
-        <li key={c.def.id} className="flex items-center gap-2 rounded-lg border border-parchment-200 bg-white px-2 py-1.5">
-          <span className="text-xl" aria-hidden>
-            {c.def.icon}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold leading-snug">
-              {c.def.label} <span className="font-normal text-ink-soft">· {hoursText(c.hours)}</span>
-              {best?.def.id === c.def.id && <Badge tone="moss" className="ml-1">conseillé</Badge>}
-            </p>
-            <p className="text-xs text-ink-soft">
-              {c.blocked ?? `${c.units} ${c.def.unit} ≈ ${eur(c.value, true)} · graines ${c.def.seed_eur ? eur(c.def.seed_eur * dv.free) : 'gratuites'}`}
-            </p>
+    <div className="space-y-3">
+      <p className="text-sm text-ink-soft">1. Choisissez une culture. 2. Touchez les parcelles où la semer (retouchez pour retirer). Recommencez avec une autre culture : chaque parcelle peut avoir la sienne.</p>
+      <ul className="space-y-1.5" aria-label="Cultures">
+        {dv.crops.map((c) => {
+          const n = quote.byCrop.find((x) => x.def.id === c.def.id)?.plots ?? 0;
+          const on = brush === c.def.id;
+          return (
+            <li key={c.def.id}>
+              <button
+                type="button"
+                data-crop={c.def.id}
+                aria-pressed={on}
+                disabled={c.blocked !== null}
+                onClick={() => setBrush(c.def.id)}
+                className={cx('flex w-full items-center gap-2 rounded-lg border px-2 py-1.5 text-left', on ? 'border-moss-500 bg-moss-100 ring-2 ring-moss-500/50' : 'border-parchment-200 bg-white', c.blocked !== null && 'opacity-50')}
+              >
+                <span className="text-xl" aria-hidden>
+                  {c.def.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold leading-snug">
+                    {c.def.label} <span className="font-normal text-ink-soft">· {hoursText(c.hours)}</span>
+                    {best?.def.id === c.def.id && <Badge tone="moss" className="ml-1">conseillé</Badge>}
+                  </span>
+                  <span className="block text-xs text-ink-soft">{c.blocked ?? `${c.units} ${c.def.unit} ≈ ${eur(c.value, true)} par parcelle · graines ${c.def.seed_eur ? eur(c.def.seed_eur) : 'gratuites'}`}</span>
+                </span>
+                {n > 0 && <Badge tone="moss">×{n}</Badge>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div>
+        <div className="mb-1 flex flex-wrap items-center justify-between gap-1">
+          <h4 className="text-sm font-semibold">Vos parcelles libres</h4>
+          <div className="flex gap-1">
+            <Button size="sm" variant="secondary" onClick={fillAll} disabled={freePlots.length === 0}>
+              Toutes → {cropOf(brush)?.def.icon}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={fillRest} disabled={freePlots.every((i) => assign[i] !== undefined)}>
+              Le reste → {cropOf(brush)?.def.icon}
+            </Button>
+            <Button size="sm" variant="secondary" onClick={() => setAssign({})} disabled={quote.count === 0}>
+              Vider
+            </Button>
           </div>
-          <Button size="sm" disabled={busy || c.blocked !== null || dv.free === 0} onClick={() => onPlant(c.def.id)}>
-            Semer
-          </Button>
-        </li>
-      ))}
-    </ul>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {dv.plots.map((p) => {
+            const free = p.tone === 'empty';
+            const picked = cropOf(assign[p.index]);
+            return (
+              <button
+                key={p.index}
+                type="button"
+                data-sow-plot={p.index}
+                data-sow-crop={assign[p.index] ?? ''}
+                disabled={!free}
+                aria-pressed={!!picked}
+                onClick={() => tap(p.index)}
+                className={cx('flex min-h-[64px] flex-col items-center justify-center rounded-xl border p-1 text-center', picked ? 'border-moss-500 bg-moss-100 ring-2 ring-moss-500/50' : free ? 'border-dashed border-parchment-300 bg-parchment-50' : 'border-parchment-200 bg-parchment-200 opacity-50')}
+              >
+                <span className="text-xl leading-none" aria-hidden>
+                  {picked ? picked.def.icon : free ? '➕' : (p.crop?.icon ?? '🌱')}
+                </span>
+                <span className="mt-0.5 text-[11px] font-semibold leading-tight text-ink">n° {p.index + 1}{!free ? ' · occupée' : picked ? '' : ' · libre'}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {quote.blocked && quote.count > 0 && <p className="text-xs text-ember-600">{quote.blocked}</p>}
+      <Button className="w-full" disabled={busy || quote.count === 0 || quote.blocked !== null} onClick={() => onSow(sowPlanText(assign))}>
+        🌱 Semer {quote.count} parcelle{quote.count > 1 ? 's' : ''}
+        {quote.count > 0 ? ` · graines ${quote.cost > 0 ? eur(quote.cost) : 'gratuites'}` : ''}
+      </Button>
+    </div>
   );
 }
 
@@ -81,6 +161,12 @@ export function DomainCard({ playerId }: { playerId?: string }) {
   const board = useMemo(() => domainBoard(data), [data]);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  /** Parcelle touchée pour ouvrir le semis (ne sème qu'elle au départ). */
+  const [focus, setFocus] = useState<number | null>(null);
+  const openSow = (plot: number | null) => {
+    setFocus(plot);
+    setPicking(true);
+  };
   const owner = data.players.find((p) => p.id === id);
 
   async function run(action_code: string, params: Record<string, string> = {}, target_player_id?: string) {
@@ -121,7 +207,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
         </div>
         <div className="grid grid-cols-3 gap-2">
           {dv.plots.map((p) => (
-            <Plot key={p.index} p={p} onTap={mine ? () => (p.tone === 'empty' ? setPicking(true) : p.tone !== 'growing' ? void run('harvest_field') : undefined) : undefined} />
+            <Plot key={p.index} p={p} onTap={mine ? () => (p.tone === 'empty' ? openSow(p.index) : p.tone !== 'growing' ? void run('harvest_field') : undefined) : undefined} />
           ))}
         </div>
         {mine && (
@@ -129,7 +215,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
             <Button disabled={busy || (dv.ready === 0 && dv.lost === 0)} onClick={() => void run('harvest_field')} variant={dv.ready > 0 ? 'primary' : 'secondary'}>
               🧺 Ramasser{dv.ready > 0 ? ` (${dv.ready})` : ''}
             </Button>
-            <Button disabled={busy || dv.free === 0} variant="secondary" onClick={() => setPicking(true)}>
+            <Button disabled={busy || dv.free === 0} variant="secondary" onClick={() => openSow(null)}>
               🌱 Semer{dv.free > 0 ? ` (${dv.free})` : ''}
             </Button>
           </div>
@@ -245,12 +331,13 @@ export function DomainCard({ playerId }: { playerId?: string }) {
 
       {mine && (
         <Sheet open={picking} onClose={() => setPicking(false)} title={`Semer (${dv.free} parcelle${dv.free > 1 ? 's' : ''} libre${dv.free > 1 ? 's' : ''})`}>
-          <p className="mb-2 text-sm text-ink-soft">Courtes cultures : revenez souvent. Longues cultures : plus rentables si vous passez peu. Une récolte oubliée s’abîme.</p>
-          <CropPicker
+          <SowPicker
+            key={focus ?? 'all'}
             dv={dv}
             busy={busy}
-            onPlant={(crop) =>
-              void run('plant_crop', { crop }).then((ok) => {
+            focus={focus}
+            onSow={(plan) =>
+              void run('plant_crop', { plan }).then((ok) => {
                 if (ok) setPicking(false);
               })
             }
