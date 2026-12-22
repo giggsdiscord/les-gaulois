@@ -322,7 +322,11 @@ export function processCompanies(s: GameSnapshot, fx: EngineEffects, endedKey: s
     pushLedger(fx, s, { account: 'treasury', amount_eur: plan.taxNight, label: `Impôt sur les sociétés (${plan.lines.length} société${plan.lines.length > 1 ? 's' : ''}, ${corpTaxPct(v)} %)`, category: 'companies' });
     const E = C.COMPANY_POWER_EFFECTS;
     const p = plan.power;
-    v.rd_progress_pct = Math.min(100, Math.round((v.rd_progress_pct + p.innovation * E.innovation_rd_pct) * 100) / 100);
+    // rd_progress_pct est un INT en base : seule la partie entière y est écrite, la fraction s'accumule dans `life` (V8.8).
+    const rdAcc = (Number(life.companies_rd_acc) || 0) + p.innovation * E.innovation_rd_pct;
+    const rdGain = Math.floor(rdAcc + 1e-9);
+    v.rd_progress_pct = Math.min(100, Math.round(v.rd_progress_pct) + rdGain);
+    ensureLife(v).companies_rd_acc = v.rd_progress_pct >= 100 ? 0 : Math.round((rdAcc - rdGain) * 1000) / 1000;
     v.perimeter_threat_pct = Math.max(0, Math.round((v.perimeter_threat_pct - p.deterrence * E.deterrence_threat_pct) * 100) / 100);
     v.fuel_stock_l = Math.round(v.fuel_stock_l + p.energy * E.energy_fuel_l);
     if (p.finance) {

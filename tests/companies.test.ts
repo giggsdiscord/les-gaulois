@@ -141,6 +141,20 @@ describe('Proposition, impôt de nuit, départ', () => {
     expect(companiesOf(s.village).enjie_solaire!.tax_paid_eur).toBeGreaterThan(0);
   });
 
+  it('V8.8 : la R&D apportée par l’innovation reste entière (colonne INT) et la fraction s’accumule', () => {
+    const s = ready();
+    s.village.life!.companies = { capgemeaux: { since: '2026-11-20', unhappy: 0, tax_paid_eur: 0 }, enjie_solaire: { since: '2026-11-20', unhappy: 0, tax_paid_eur: 0 } };
+    s.village.rd_progress_pct = 6;
+    const perNight = planCompanies(s).power.innovation * C.COMPANY_POWER_EFFECTS.innovation_rd_pct;
+    expect(perNight).toBeGreaterThan(0);
+    const nights = 30;
+    for (let i = 0; i < nights; i++) {
+      processCompanies(s, emptyFx(), `2026-11-${String(i + 1).padStart(2, '0')}`, createRng(`rd:${i}`));
+      expect(Number.isInteger(s.village.rd_progress_pct)).toBe(true);
+    }
+    expect(s.village.rd_progress_pct).toBe(6 + Math.floor(nights * perNight + 1e-6));
+  });
+
   it('à l’échéance sans réponse, la proposition est perdue', () => {
     const s = ready();
     s.village.life!.company_offer = { id: 'enjie_solaire', day: '2026-11-23', due_day: '2026-11-25', votes: {} };

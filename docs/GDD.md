@@ -1,6 +1,6 @@
 ---
-version: 8.7
-date: 2026-12-20
+version: 8.8
+date: 2026-12-22
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
 
@@ -560,6 +560,8 @@ Demandé par l'utilisateur le 03/12/2026 : « des sociétés qui viennent s'inst
 **Arrivée.** Chaque nuit sans proposition en cours (et après 2 nuits de pause suivant un refus ou un départ), une société qui remplit toutes ses conditions peut, avec 40 % de chances, **proposer de s'installer** (les plus exigeantes ont plus de poids). Les joueurs votent **oui ou non** (Agora → Sociétés, sans énergie) : la majorité des joueurs actifs décide aussitôt ; sinon, au bout de 3 jours, le oui l'emporte s'il dépasse le non, et une proposition sans réponse est perdue. Acceptée, la société verse son **droit d'implantation** à la caisse.
 
 **Chaque nuit.** Impôt = chiffre d'affaires × taux ÷ 7, versé à la caisse. Les emplois sont pourvus par les **résidents** (dans l'ordre du catalogue) ; une société sans aucun résident ne réalise que 50 % de son chiffre d'affaires. Puissance par secteur et ses effets chaque nuit : **innovation** (tech) +0,02 % de R&D par point, **dissuasion** (défense) −0,05 % de menace sur le périmètre par point, **énergie** +0,5 L de carburant par point, **finance** +3 € au fonds souverain par point, **prestige** (luxe) +0,01 % de notoriété internationale par point, **santé** (pharmacie) +0,1 remède par point.
+
+> **Précisions V8.8 — Correctif « Erreur interne du moteur » (R&D des sociétés).** Depuis V6.7, chaque nuit avec des grandes sociétés installées, l'innovation ajoutait `innovation × 0,02` point à `rd_progress_pct` : un décimal (ex. 6,1) dans une colonne `INT`, que la base refusait (`invalid input syntax for type integer: "6.1"`) ; toute la maintenance (cron de 15 min) répondait alors 500. La jauge reste désormais **entière** : la fraction s'accumule dans `life.companies_rd_acc` et seule la partie entière est ajoutée (même principe que `companies_acc` pour les remèdes). Aucune migration.
 
 **Départ.** Une société est mécontente quand l'attractivité passe sous son seuil moins 15, ou quand le courant ou internet ne suffisent plus. La première nuit, elle **menace de partir** ; après **3 nuits d'affilée**, elle s'en va. Arrivées, menaces, départs et impôt voté paraissent dans la Gazette (section « Grandes sociétés »).
 

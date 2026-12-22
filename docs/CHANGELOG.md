@@ -1,5 +1,10 @@
 # Historique des versions du GDD
 
+### V8.8 — 22/12/2026 — Correctif « Erreur interne du moteur » (R&D des sociétés)
+- Cause (journaux Supabase) : `engine_commit : invalid input syntax for type integer: "6.1"`. `processCompanies` écrivait des décimales dans `village_state.rd_progress_pct` (INT) ; la maintenance de nuit et le cron échouaient en 500.
+- Moteur : la fraction de R&D s'accumule dans `life.companies_rd_acc`, la jauge reste entière. Test de non-régression (`tests/companies.test.ts`, 30 nuits).
+- Aucune migration ; Edge Functions à redéployer (push).
+
 ### V8.7 — 20/12/2026 — Semer parcelle par parcelle
 - Demandé par l'utilisateur : choisir la culture de chaque parcelle (ex. 5 de tomates, 4 d'une autre, 1 d'une troisième) au lieu d'une seule culture pour tout le champ, avec une sélection groupée.
 - Moteur : `plant_crop` accepte un plan « parcelle:culture » (`params.plan`), tout ou rien, graines payées en une fois, durée de pousse propre à chaque culture ; `params.plot` accepte une liste.

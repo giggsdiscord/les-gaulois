@@ -307,6 +307,8 @@ export interface VillageLife {
   companies_last?: CompaniesNight | null;
   /** Part fractionnaire des remèdes livrés par la pharmacie (V6.7). */
   companies_acc?: number;
+  /** Part fractionnaire de la R&D apportée par l'innovation des sociétés (V8.8) : la colonne rd_progress_pct est entière. */
+  companies_rd_acc?: number;
   /** Chiffres réels des pays (V6.8) : code ISO → PIB relevé la nuit (Banque mondiale) ou simulé (démo). */
   world_gdp?: Record<string, WorldGdpFigure>;
   /** PIB du hameau, un point par nuit (V6.8), du plus ancien au plus récent. */
