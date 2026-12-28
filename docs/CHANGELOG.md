@@ -1,5 +1,15 @@
 # Historique des versions du GDD
 
+### V9.2 — 28/12/2026 — L'Espagne et la France, avec une vraie carte
+- **147 nouveaux territoires réels** : 49 provinces, Ceuta, Melilla et les 96 départements métropolitains (INE 2025, INSEE 2023), voisinages vérifiés sur les contours officiels.
+- **Carte tactile** plein écran avec les vrais contours : zoom, déplacement, quatre couleurs, fiche au toucher, progression par pays, et une vue en liste. Contours à licence libre, téléchargés seulement à l'ouverture.
+- **Bateaux** : îles, Ceuta, Melilla et Corse se prennent depuis un port conquis.
+- **Garnisons automatiques**, payées sur le tribut. Trop faibles : agitation, puis révolte annoncée 2 jours à l'avance.
+- **Contre-attaques** annoncées sur le front, jamais sur le hameau ni l'Alt Urgell ; on défend ensemble (1 ⚡).
+- **Fronts simultanés** (1, 2 après l'Andorre, 3 après l'Espagne ou la France), **capitulation** (capitale et 60 % du pays), territoires coupés du hameau.
+- Équilibrage : tribut des territoires plus élevé (racine de la population, au lieu de 0,75 ×), pertes en troupes réduites d'environ moitié, défense des provinces très peuplées adoucie. À 7 joueurs : Espagne vers la nuit 107, France vers la nuit 183.
+- Une partie commencée en V9.1 continue sans rien perdre. Aucune migration ; Edge Functions à redéployer (push).
+
 ### V9.1 — 28/12/2026 — Premières conquêtes : la vallée et l'Andorre
 - **21 territoires réels** : 14 comarques de la province de Lleida et les 7 paroisses d'Andorre, avec codes, voisins et populations officiels (sources au GDD §5.25).
 - **On n'attaque qu'un territoire voisin d'un territoire tenu**, à partir de l'Acte III ; l'Alt Urgell d'abord, et l'Andorre s'ouvre dès qu'il est tenu.

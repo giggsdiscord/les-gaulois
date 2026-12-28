@@ -1,5 +1,5 @@
 ---
-version: 9.1
+version: 9.2
 date: 2026-12-28
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -703,6 +703,7 @@ Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commu
 | 🛸 Drones | II | 3 000 € | 18 | 20 € |
 | 🚜 Blindés | III | 12 000 € | 80 | 70 € |
 | ✈️ Aviation | III | 40 000 € | 300 | 200 € |
+| ⛵ Bateau (V9.2, avec un port conquis) | III | 20 000 € | 140 | 110 € |
 
 | Caserne | Acte | Prix | Places | Expérience par entraînement |
 |---|---|---|---|---|
@@ -733,61 +734,248 @@ La solde d'un village moyen reste sous 30 % de ses recettes même caserne pleine
 
 > **Précisions V9.0.** Moteur `src/engine/army.ts` (`armyOf` normalisé, `armyPower`, `recruitTroops` / `upgradeBarracks` → `spendOrVote`, `voteArmyOrder`, `drillTroops`, `processArmy` dans `closeDay` après `processCompanies`). Constantes `ARMY_*`, `BARRACKS_LEVELS`. État `village_state.life.army` (`units`, `barracks`, `xp`, `morale`, `spent`, `order`, `drills`, `unpaid_nights`, `last`, `founded`). Actions `recruit_troops` (0 ⚡, `params.unit`, `quantity`), `upgrade_barracks` (0 ⚡), `vote_army_order` (0 ⚡, `params.answer`), `train_troops` (1 ⚡, geste d'entraide du bilan). Grand livre : catégorie `army`. Événements titrés « Armée : … ». **Aucune migration.**
 
-### 5.25 Premières conquêtes : la vallée, la province de Lleida, l'Andorre (V9.1)
+### 5.25 Conquêtes : la vallée et l'Andorre (V9.1), l'Espagne et la France (V9.2)
 
 Demandé par l'utilisateur le 28/12/2026 : conquérir petit à petit, de façon réaliste, en commençant par les voisins. Les invasions s'ouvrent à l'**Acte III**. Géographie, frontières, populations et météo sont vraies ; seule la force des armées est réduite pour rester jouable. Ton humoristique : aucun dirigeant réel, aucun civil visé.
 
-1. **On n'attaque qu'un territoire qui touche un territoire tenu**, à partir du hameau. Le premier est donc l'**Alt Urgell**. Une fois tenu, il ouvre six voisins de la province et quatre paroisses d'Andorre.
-2. **Proposer (0 ⚡), puis voter.** Celui qui propose vote oui d'office ; la majorité des joueurs actifs décide aussitôt. Sinon, à la fin du lendemain, il suffit de plus de oui que de non. Une seule campagne à la fois.
-3. **La caisse paie au départ** : 300 €, 10 rations et 20 L de gasoil **par frontière à franchir depuis le hameau**, plus 1 ration pour 5 troupes. La réserve de 1 000 € n'est jamais entamée. S'il manque quelque chose, la campagne attend jusqu'à l'échéance du vote, puis tombe.
-4. **Aider (1 ⚡, une fois par jour et par joueur)**, 5 coups de main utiles par rôle : 🔭 *renseignement* (défense en face −5 % chacun), 🥖 *ravitaillement* (pertes −10 % chacun ; 3 effacent la neige), 🎺 *assaut* (puissance +5 % chacun).
-5. **Bataille la nuit du lendemain.** Chance de victoire = **P² ÷ (P² + D²)**, entre 5 % et 95 %, affichée avant le vote avec les pertes et le coût. P = puissance de l'armée (§5.24) × assaut × neige (−25 % en montagne dès 5 cm de neige réelle). D = 2 × racine(population) × relief (plaine 1 ; collines 1,1 ; montagne 1,25) × capitale (1,3) × résistance, diminuée par le renseignement.
-6. **Résistance** : plus un pays a perdu de territoires, plus il renforce les autres (jusqu'à presque ×2). **Chez nous** : l'Alt Urgell se défend à 30 %, on y connaît tout le monde.
-7. **Victoire** : butin de 10 nuits de tribut, puis **tribut chaque nuit** (0,75 × racine de la population), moral du village +2, expérience des troupes +4. Pertes : 8 % des troupes au plus, d'autant moins que l'écart est grand.
-8. **Défaite** : 10 à 20 % des troupes, moral du village −2, **3 jours de repos**. Jamais de perte de maison, de champ ni d'argent privé.
-9. **Ensembles complets** : 5 000 € et moral +5 pour toute l'Andorre, 10 000 € et moral +5 pour toute la province de Lleida.
-10. **PIB** : nouvelle part « Empire » = tribut × 365, jamais le PIB réel des territoires. Elle compte dans le classement mais **pas dans les paliers de l'Acte IV** (§5.18).
+**168 territoires** : 14 comarques de la province de Lleida, 7 paroisses d'Andorre, les 49 autres provinces d'Espagne avec Ceuta et Melilla, et les 96 départements de France métropolitaine.
+
+1. **On n'attaque qu'un territoire qui touche un territoire tenu**, à partir du hameau. Le premier est donc l'**Alt Urgell**. Une fois tenu, il ouvre ses voisins de la province, Barcelona et quatre paroisses d'Andorre.
+2. **Îles, Ceuta et Melilla** : seulement par la mer, depuis un port tenu et avec des bateaux (1 pour les Baléares, Ceuta, Melilla et la Corse ; 2 pour les Canaries). Le **bateau** (⛵ 20 000 €, puissance 140, solde 110 € par nuit) s'achète dans la carte Armée dès qu'un port est tenu ; la traversée ne le consomme pas.
+3. **Proposer (0 ⚡), puis voter.** Celui qui propose vote oui d'office ; la majorité des joueurs actifs décide aussitôt. Sinon, à la fin du lendemain, il suffit de plus de oui que de non.
+4. **Fronts simultanés** : 1 campagne au départ, 2 après l'Andorre, 3 après l'Espagne ou la France. Les troupes se partagent : puissance × 1 sur le premier front, × 0,75 sur le deuxième, × 0,6 sur le troisième, avec des pertes réduites d'autant.
+5. **La caisse paie au départ** : 300 €, 10 rations et 20 L de gasoil **par frontière à franchir depuis le hameau** (6 au plus : au-delà, les dépôts des territoires conquis prennent le relais), plus 1 ration pour 5 troupes. La réserve de 1 000 € n'est jamais entamée. S'il manque quelque chose, la campagne attend jusqu'à l'échéance du vote, puis tombe.
+6. **Aider (1 ⚡, une fois par jour, par joueur et par campagne)**, 5 coups de main utiles par rôle : 🔭 *renseignement* (défense en face −5 % chacun), 🥖 *ravitaillement* (pertes −10 % chacun ; 3 effacent la neige), 🎺 *assaut* (puissance +5 % chacun).
+7. **Bataille la nuit** du lendemain (comarque, paroisse) ou du surlendemain (province, département). Chance de victoire = **P² ÷ (P² + D²)**, entre 5 % et 95 %, affichée avant le vote avec les pertes et le coût. P = puissance de l'armée (§5.24) × assaut × neige (−25 % en montagne dès 5 cm de neige réelle) × front. D = 2 × racine(population) × relief (plaine 1 ; collines 1,1 ; montagne 1,25) × capitale (1,3) × résistance, diminuée par le renseignement. Au-delà de 120 000 habitants, la défense ne suit plus que la racine quatrième, pour que Madrid ou Paris restent prenables.
+8. **Résistance** : plus un pays a perdu de territoires, plus il renforce les autres (jusqu'à presque ×2). La province de Lleida résiste pour elle-même. **Chez nous** : l'Alt Urgell se défend à 30 %, on y connaît tout le monde.
+9. **Victoire** : butin de 10 nuits de tribut, puis **tribut chaque nuit** (racine de la population ; × 0,8 pour une province ou un département), moral du village +2, expérience des troupes +4. Pertes : 4 % des troupes au plus.
+10. **Défaite** : 6 à 12 % des troupes, moral du village −2, **3 jours de repos**. Jamais de perte de maison, de champ ni d'argent privé.
+11. **Garnisons**, payées sur le tribut du territoire et **réglées toutes seules** : forte sur la ligne de front (35 % du tribut), petite à l'intérieur (10 %), aucune dans l'Alt Urgell. N'importe quel joueur peut les changer (0 ⚡). Trop faible, l'agitation monte de 10 par nuit et par niveau manquant (elle part de 30 après la prise) ; à 60, une **révolte est annoncée 2 jours à l'avance**. Rétablir la garnison l'annule ; sinon le territoire est perdu.
+12. **Contre-attaques** : à partir de 8 territoires tenus, l'ennemi peut attaquer un territoire du front (35 % de chances par nuit, 4 jours de pause entre deux), **annoncé 2 jours à l'avance**, jamais le hameau ni l'Alt Urgell. Défense = (garnison + 25 % de l'armée) × coups de main (1 ⚡, +20 % chacun, 5 au plus). Repoussée : 3 nuits de tribut en prime. Perdue : le territoire est repris, et on peut le reconquérir.
+13. **Territoire coupé du hameau** : tribut suspendu, aucun renfort de l'armée, garnison à moitié de sa force.
+14. **Capitulation** : la capitale et 60 % des territoires d'un pays, et tout le reste se rend sans combattre, îles comprises.
+15. **Ensembles complets**, prime unique : Andorre 5 000 €, province de Lleida 10 000 €, Espagne 50 000 €, France 60 000 € ; moral +5 ou +10.
+16. **PIB** : part « Empire » = tribut × 365, jamais le PIB réel des territoires. Elle compte dans le classement mais **pas dans les paliers de l'Acte IV** (§5.18).
+
+**À l'écran.** Économie → Monde → pli « Conquêtes », replié (un lien d'Aujourd'hui l'ouvre directement, `#/economie/conquetes`) : quatre étapes numérotées (Choisir, Voter, Aider, Bataille), une phrase « quoi faire maintenant », puis le bouton **Ouvrir la carte**, la contre-attaque, les territoires en difficulté, les campagnes et les deux meilleures cibles. La **carte tactile** plein écran montre les vrais contours : glisser, pincer ou utiliser les boutons pour zoomer, quatre couleurs (à nous, attaquable, en guerre, libre), les liaisons en bateau en pointillés, la progression par pays (« France : 12 / 96 », un appui y mène). Toucher un territoire ouvre sa fiche avec ce qu'on peut y faire. Le bouton « Liste » donne les territoires tenus, attaquables et en guerre sans la carte. Aujourd'hui : un seul conseil à la fois (révolte, défense, vote, coup de main, cible) et un coup de main par front. La Gazette titre chaque prise, avec la progression du pays ; capitulations et victoires entrent dans la frise.
+
+**Équilibrage** (`node scripts/simulate-army.mjs 60 --conquest`, puis `200` : nuits jouées par le vrai moteur à l'Acte III, 15 tirages par village sur 60 nuits et 7 sur 200, médianes et étendue). Sur 60 nuits :
+
+| Village (60 nuits, Acte III) | Puissance J7 / J30 / J60 | Alt Urgell | Andorre | Province de Lleida | Espagne | France | Territoires | Gagnées / perdues | Repris ou révoltés | Tribut net / nuit | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Pauvre | 30 / 78 / 106 | nuit 43 (32–54) | — | — | — | — | 2/168 | 2 / 2 | 0 | 156 € | 14 % | 899 → 2 733 € |
+| Moyen | 363 / 1 569 / 2 863 | nuit 4 (4–14) | nuit 24 (18–33) | 4 tirages sur 15 | — | — | 28/168 | 28 / 4 | 1 | 4 019 € | 10 % | 17 107 → 29 533 € |
+| Moyen, 7 joueurs | 380 / 1 615 / 2 937 | nuit 4 (4–14) | nuit 23 (18–33) | 4 tirages sur 15 | — | — | 30/168 | 30 / 3 | 0 | 4 683 € | 10 % | 16 677 → 35 070 € |
+| Riche | 1 189 / 4 720 / 9 694 | nuit 2 (2–7) | nuit 12 (12–22) | — | — | — | 34/168 | 32 / 2 | 0 | 11 643 € | 12 % | 35 313 → 74 523 € |
+
+Sur 200 nuits :
+
+| Village (200 nuits, Acte III) | Puissance J7 / J30 / J90 / J200 | Alt Urgell | Andorre | Province de Lleida | Espagne | France | Territoires | Gagnées / perdues | Repris ou révoltés | Tribut net / nuit | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Pauvre | 30 / 78 / 141 / 254 | nuit 43 (32–54) | — | — | — | — | 7/168 | 7 / 8 | 0 | 431 € | 20 % | 889 → 5 037 € |
+| Moyen | 363 / 1 615 / 5 819 / 48 011 | nuit 4 (4–9) | nuit 23 (20–33) | nuit 76 (38–156) | nuit 109 (86–156) | nuit 182 (158–200) | 168/168 | 113 / 9 | 2 | 87 674 € | 20 % | 17 388 → 316 647 € |
+| Moyen, 7 joueurs | 374 / 1 661 / 5 806 / 48 129 | nuit 4 (4–9) | nuit 23 (18–33) | nuit 76 (38–156) | nuit 107 (89–156) | nuit 183 (166–191) | 168/168 | 113 / 8 | 2 | 87 674 € | 20 % | 16 677 → 318 711 € |
+| Riche | 1 189 / 4 720 / 19 363 / 54 646 | nuit 2 (2–7) | nuit 12 (12–17) | nuit 77 (68–85) | nuit 77 (68–85) | nuit 155 (141–166) | 168/168 | 101 / 7 | 1 | 87 674 € | 29 % | 29 151 → 335 195 € |
+
+À 7 joueurs, l'Alt Urgell tombe la première semaine, l'Andorre en trois semaines, l'Espagne en trois mois et demi et la France en six mois : le rythme visé était de 4 à 6 mois pour les deux. Un village pauvre, à 2 joueurs actifs, prend l'Alt Urgell au bout de six semaines et quelques voisins ensuite.
+
+**La vallée et l'Andorre** (défense de départ, avant résistance) :
 
 | Code | Territoire | Population | Relief | Défense de départ | Tribut par nuit | Voisins |
 |---|---|---|---|---|---|---|
-| ES-25-04 | Alt Urgell | 21 477 | montagne | 110 | 110 € | le hameau, Gósol (Berguedà), Cerdanya (part de Lleida), Noguera, Pallars Jussà, Pallars Sobirà, Solsonès, La Massana, Sant Julià de Lòria, Andorra la Vella, Escaldes-Engordany |
-| ES-25-14 | Gósol (Berguedà) | 207 | montagne | 36 | 11 € | Alt Urgell, Solsonès |
-| ES-25-15 | Cerdanya (part de Lleida) | 3 806 | montagne | 154 | 46 € | Alt Urgell, Encamp, Escaldes-Engordany |
-| ES-25-26 | Pallars Sobirà | 7 332 | montagne | 214 | 64 € | Alt Urgell, Alta Ribagorça, Pallars Jussà, Aran, La Massana |
-| ES-25-25 | Pallars Jussà | 13 593 | montagne | 291 | 87 € | Alt Urgell, Alta Ribagorça, Noguera, Pallars Sobirà |
-| ES-25-35 | Solsonès | 15 578 | montagne | 312 | 94 € | Alt Urgell, Gósol (Berguedà), Noguera, Segarra |
-| ES-25-23 | Noguera | 39 957 | collines | 440 | 150 € | Alt Urgell, Pallars Jussà, Pla d’Urgell, Segarra, Segrià, Solsonès, Urgell |
-| ES-25-05 | Alta Ribagorça | 4 051 | montagne | 159 | 48 € | Pallars Jussà, Pallars Sobirà, Aran |
-| ES-25-39 | Aran | 10 651 | montagne | 258 | 77 € | Alta Ribagorça, Pallars Sobirà |
-| ES-25-32 | Segarra | 22 853 | collines | 333 | 113 € | Noguera, Solsonès, Urgell |
-| ES-25-38 | Urgell | 39 294 | plaine | 396 | 149 € | Garrigues, Noguera, Pla d’Urgell, Segarra |
-| ES-25-27 | Pla d’Urgell | 38 529 | plaine | 393 | 147 € | Garrigues, Noguera, Segrià, Urgell |
-| ES-25-18 | Garrigues | 19 268 | collines | 305 | 104 € | Pla d’Urgell, Segrià, Urgell |
-| ES-25-33 | Segrià | 221 630 | plaine | 942 | 353 € | Garrigues, Noguera, Pla d’Urgell |
-| AD-06 | Sant Julià de Lòria | 10 256 | montagne | 253 | 76 € | Alt Urgell, Andorra la Vella, Escaldes-Engordany |
-| AD-04 | La Massana | 12 148 | montagne | 276 | 83 € | Alt Urgell, Pallars Sobirà, Encamp, Ordino, Andorra la Vella, Escaldes-Engordany |
-| AD-05 | Ordino | 5 679 | montagne | 188 | 57 € | Canillo, La Massana |
-| AD-02 | Canillo | 6 457 | montagne | 201 | 60 € | Encamp, Ordino |
-| AD-03 | Encamp | 13 520 | montagne | 291 | 87 € | Cerdanya (part de Lleida), Canillo, La Massana, Escaldes-Engordany |
-| AD-08 | Escaldes-Engordany | 16 162 | montagne | 318 | 95 € | Alt Urgell, Cerdanya (part de Lleida), Encamp, La Massana, Sant Julià de Lòria, Andorra la Vella |
-| AD-07 | Andorra la Vella | 24 836 | montagne, capitale | 512 | 118 € | Alt Urgell, La Massana, Sant Julià de Lòria, Escaldes-Engordany |
+| ES-25-04 | Alt Urgell | 21 477 | montagne | 110 | 147 € | le hameau, Gósol (Berguedà), Cerdanya (part de Lleida), Noguera, Pallars Jussà, Pallars Sobirà, Solsonès, La Massana, Sant Julià de Lòria, Andorra la Vella, Escaldes-Engordany, Barcelona |
+| ES-25-14 | Gósol (Berguedà) | 207 | montagne | 36 | 14 € | Alt Urgell, Solsonès, Barcelona |
+| ES-25-15 | Cerdanya (part de Lleida) | 3 806 | montagne | 154 | 62 € | Alt Urgell, Encamp, Escaldes-Engordany, Barcelona, Girona, Pyrénées-Orientales |
+| ES-25-26 | Pallars Sobirà | 7 332 | montagne | 214 | 86 € | Alt Urgell, Alta Ribagorça, Pallars Jussà, Aran, La Massana, Ariège |
+| ES-25-25 | Pallars Jussà | 13 593 | montagne | 291 | 117 € | Alt Urgell, Alta Ribagorça, Noguera, Pallars Sobirà, Huesca |
+| ES-25-35 | Solsonès | 15 578 | montagne | 312 | 125 € | Alt Urgell, Gósol (Berguedà), Noguera, Segarra, Barcelona |
+| ES-25-23 | Noguera | 39 957 | collines | 440 | 200 € | Alt Urgell, Pallars Jussà, Pla d’Urgell, Segarra, Segrià, Solsonès, Urgell, Huesca |
+| ES-25-05 | Alta Ribagorça | 4 051 | montagne | 159 | 64 € | Pallars Jussà, Pallars Sobirà, Aran, Huesca |
+| ES-25-39 | Aran | 10 651 | montagne | 258 | 103 € | Alta Ribagorça, Pallars Sobirà, Huesca, Ariège, Haute-Garonne |
+| ES-25-32 | Segarra | 22 853 | collines | 333 | 151 € | Noguera, Solsonès, Urgell, Barcelona, Tarragona |
+| ES-25-38 | Urgell | 39 294 | plaine | 396 | 198 € | Garrigues, Noguera, Pla d’Urgell, Segarra, Tarragona |
+| ES-25-27 | Pla d’Urgell | 38 529 | plaine | 393 | 196 € | Garrigues, Noguera, Segrià, Urgell |
+| ES-25-18 | Garrigues | 19 268 | collines | 305 | 139 € | Pla d’Urgell, Segrià, Urgell, Tarragona |
+| ES-25-33 | Segrià | 221 630 | plaine | 808 | 471 € | Garrigues, Noguera, Pla d’Urgell, Huesca, Tarragona, Zaragoza |
+| AD-06 | Sant Julià de Lòria | 10 256 | montagne | 253 | 101 € | Alt Urgell, Andorra la Vella, Escaldes-Engordany |
+| AD-04 | La Massana | 12 148 | montagne | 276 | 110 € | Alt Urgell, Pallars Sobirà, Encamp, Ordino, Andorra la Vella, Escaldes-Engordany, Ariège |
+| AD-05 | Ordino | 5 679 | montagne | 188 | 75 € | Canillo, La Massana, Ariège |
+| AD-02 | Canillo | 6 457 | montagne | 201 | 80 € | Encamp, Ordino, Ariège, Pyrénées-Orientales |
+| AD-03 | Encamp | 13 520 | montagne | 291 | 116 € | Cerdanya (part de Lleida), Canillo, La Massana, Escaldes-Engordany, Pyrénées-Orientales |
+| AD-08 | Escaldes-Engordany | 16 162 | montagne | 318 | 127 € | Alt Urgell, Cerdanya (part de Lleida), Encamp, La Massana, Sant Julià de Lòria, Andorra la Vella |
+| AD-07 | Andorra la Vella | 24 836 | montagne, capitale | 512 | 158 € | Alt Urgell, La Massana, Sant Julià de Lòria, Escaldes-Engordany |
 
-**Sources** (vérifiées le 28/12/2026). Comarques : [Idescat, API EMEX](https://api.idescat.cat/emex/v1/), population 2025 d'après le cens annuel de l'INE ; la somme des 14 territoires donne 458 226 habitants, la population officielle de la province au 1ᵉʳ janvier 2025. Les comarques à cheval sur deux provinces ne comptent que leurs communes de Lleida : 6 pour la Cerdanya, Gósol seul pour le Berguedà. Paroisses : [Departament d'Estadística d'Andorra](https://www.estadistica.ad), note A001 du 26/01/2026, population au 31/12/2025 (total 89 058). Voisinages : communes limitrophes d'après les contours de l'IGN espagnol (paquet `es-atlas`) et limites administratives d'OpenStreetMap pour l'Andorre. Montagne : [loi catalane 2/1983](https://www.boe.es/buscar/act.php?id=BOE-A-1983-9111), article 2.2 ; l'Alta Ribagorça, créée après cette loi, et l'Andorre y sont ajoutées. Le partage collines / plaine est un choix de jeu.
+**Espagne** :
 
-**À l'écran.** Économie → Monde → pli « Conquêtes », replié (un lien d'Aujourd'hui l'ouvre directement, `#/economie/conquetes`) : quatre étapes numérotées (Choisir, Voter, Aider, Bataille), une phrase « quoi faire maintenant », les cibles avec leurs chances, gains, coût et pertes, la cible conseillée, la campagne en cours, les territoires tenus, le détail du calcul. Aujourd'hui : conseil (voter, aider, proposer) et coup de main avec le rôle le plus utile. La Gazette a une section « Conquêtes », et chaque victoire entre dans la frise.
+| Code | Province | Population | Relief | Défense de départ | Tribut par nuit |
+|---|---|---|---|---|---|
+| ES-01 | Álava | 341 961 | collines | 990 | 468 € |
+| ES-02 | Albacete | 390 751 | collines | 1 024 | 500 € |
+| ES-03 | Alicante | 2 033 566 | montagne | 1 757 | 1 141 € |
+| ES-04 | Almería | 770 554 | montagne | 1 379 | 702 € |
+| ES-05 | Ávila | 160 738 | montagne | 932 | 321 € |
+| ES-06 | Badajoz | 665 155 | collines | 1 169 | 652 € |
+| ES-07 | Baléares | 1 249 844 | collines | 1 369 | 894 € |
+| ES-08 | Barcelona | 5 959 941 | montagne | 2 299 | 1 953 € |
+| ES-09 | Burgos | 362 663 | collines | 1 005 | 482 € |
+| ES-10 | Cáceres | 388 190 | collines | 1 022 | 498 € |
+| ES-11 | Cádiz | 1 261 420 | collines | 1 372 | 899 € |
+| ES-12 | Castellón | 627 620 | montagne | 1 310 | 634 € |
+| ES-13 | Ciudad Real | 494 848 | collines | 1 086 | 563 € |
+| ES-14 | Córdoba | 773 163 | collines | 1 214 | 703 € |
+| ES-15 | A Coruña | 1 135 623 | collines | 1 337 | 853 € |
+| ES-16 | Cuenca | 199 859 | collines | 866 | 358 € |
+| ES-17 | Girona | 830 429 | montagne | 1 405 | 729 € |
+| ES-18 | Granada | 945 797 | montagne | 1 451 | 778 € |
+| ES-19 | Guadalajara | 285 839 | montagne | 1 076 | 428 € |
+| ES-20 | Gipuzkoa | 733 149 | collines | 1 198 | 685 € |
+| ES-21 | Huelva | 538 789 | collines | 1 109 | 587 € |
+| ES-22 | Huesca | 230 087 | montagne | 1 019 | 384 € |
+| ES-23 | Jaén | 618 143 | montagne | 1 305 | 629 € |
+| ES-24 | León | 448 030 | montagne | 1 204 | 535 € |
+| ES-26 | La Rioja | 326 803 | montagne | 1 113 | 457 € |
+| ES-27 | Lugo | 326 022 | collines | 978 | 457 € |
+| ES-28 | Madrid | 7 113 886 | collines, capitale | 2 749 | 2 134 € |
+| ES-29 | Málaga | 1 791 183 | montagne | 1 702 | 1 071 € |
+| ES-30 | Murcia | 1 586 989 | montagne | 1 652 | 1 008 € |
+| ES-31 | Navarra | 683 854 | collines | 1 177 | 662 € |
+| ES-32 | Ourense | 305 278 | montagne | 1 094 | 442 € |
+| ES-33 | Asturias | 1 015 128 | montagne | 1 477 | 806 € |
+| ES-34 | Palencia | 158 702 | collines | 817 | 319 € |
+| ES-35 | Las Palmas | 1 171 547 | montagne | 1 531 | 866 € |
+| ES-36 | Pontevedra | 947 818 | collines | 1 278 | 779 € |
+| ES-37 | Salamanca | 328 446 | collines | 980 | 458 € |
+| ES-38 | Santa Cruz de Tenerife | 1 087 319 | montagne | 1 503 | 834 € |
+| ES-39 | Cantabria | 593 623 | montagne | 1 292 | 616 € |
+| ES-40 | Segovia | 158 251 | collines | 817 | 318 € |
+| ES-41 | Sevilla | 1 977 664 | collines | 1 536 | 1 125 € |
+| ES-42 | Soria | 90 183 | montagne | 751 | 240 € |
+| ES-43 | Tarragona | 875 530 | collines | 1 253 | 749 € |
+| ES-44 | Teruel | 136 091 | montagne | 894 | 295 € |
+| ES-45 | Toledo | 755 081 | collines | 1 207 | 695 € |
+| ES-46 | Valencia | 2 763 996 | montagne | 1 897 | 1 330 € |
+| ES-47 | Valladolid | 528 644 | plaine | 1 004 | 582 € |
+| ES-48 | Bizkaia | 1 167 233 | collines | 1 346 | 864 € |
+| ES-49 | Zamora | 165 564 | collines | 826 | 326 € |
+| ES-50 | Zaragoza | 998 443 | collines | 1 294 | 799 € |
+| ES-51 | Ceuta | 83 567 | plaine | 578 | 231 € |
+| ES-52 | Melilla | 87 067 | plaine | 590 | 236 € |
 
-**Équilibrage** (`node scripts/simulate-army.mjs --conquest` : 60 nuits jouées par le vrai moteur, à l'Acte III, 15 tirages par village, médianes et étendue ; « jamais » = aucun tirage). Le village vise l'Alt Urgell, puis l'Andorre, puis le reste, dès 55 % de chances avant préparation (25 % après 30 nuits) :
+**France** :
 
-| Village (60 nuits, Acte III) | Puissance J7 / J30 / J60 | Alt Urgell | Toute l’Andorre | Province de Lleida | Territoires à J60 | Batailles gagnées / perdues | Tribut / nuit (fin) | Troupes perdues | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Pauvre | 30 / 81 / 82 | nuit 37 (32–47, 13/15) | jamais | jamais | 2/21 | 2 / 2 | 121 € | 5 200 € | 16 % | 934 → 3 528 € |
-| Moyen | 363 / 1 385 / 2 082 | nuit 4 (4–14) | nuit 28 (20–38) | nuit 59 (49–59, 8/15) | 21/21 | 21 / 3 | 2 129 € | 75 000 € | 15 % | 16 642 → 27 760 € |
-| Moyen, 7 joueurs | 363 / 1 523 / 2 208 | nuit 4 (4–14) | nuit 23 (18–35) | nuit 59 (44–60, 12/15) | 21/21 | 21 / 3 | 2 129 € | 72 000 € | 15 % | 17 405 → 30 529 € |
-| Riche | 1 166 / 4 151 / 6 335 | nuit 2 (2–7) | nuit 16 (16–26) | nuit 47 (42–56) | 21/21 | 21 / 1 | 2 129 € | 51 000 € | 22 % | 25 083 → 36 597 € |
+| Code | Département | Population | Relief | Défense de départ | Tribut par nuit |
+|---|---|---|---|---|---|
+| FR-01 | Ain | 679 344 | montagne | 1 336 | 659 € |
+| FR-02 | Aisne | 523 342 | plaine | 1 001 | 579 € |
+| FR-03 | Allier | 333 298 | collines | 984 | 462 € |
+| FR-04 | Alpes-de-Haute-Provence | 168 054 | montagne | 942 | 328 € |
+| FR-05 | Hautes-Alpes | 143 467 | montagne | 906 | 303 € |
+| FR-06 | Alpes-Maritimes | 1 128 418 | montagne | 1 517 | 850 € |
+| FR-07 | Ardèche | 334 231 | montagne | 1 119 | 463 € |
+| FR-08 | Ardennes | 265 893 | plaine | 845 | 413 € |
+| FR-09 | Ariège | 155 722 | montagne | 924 | 316 € |
+| FR-10 | Aube | 310 447 | plaine | 879 | 446 € |
+| FR-11 | Aude | 379 648 | montagne | 1 155 | 493 € |
+| FR-12 | Aveyron | 279 609 | collines | 942 | 423 € |
+| FR-13 | Bouches-du-Rhône | 2 087 658 | collines | 1 556 | 1 156 € |
+| FR-14 | Calvados | 709 441 | plaine | 1 080 | 674 € |
+| FR-15 | Cantal | 144 196 | collines | 798 | 304 € |
+| FR-16 | Charente | 352 683 | plaine | 907 | 475 € |
+| FR-17 | Charente-Maritime | 672 279 | plaine | 1 066 | 656 € |
+| FR-18 | Cher | 298 660 | plaine | 870 | 437 € |
+| FR-19 | Corrèze | 240 826 | collines | 907 | 393 € |
+| FR-21 | Côte-d’Or | 540 100 | collines | 1 110 | 588 € |
+| FR-22 | Côtes-d’Armor | 611 859 | plaine | 1 041 | 626 € |
+| FR-23 | Creuse | 115 527 | collines | 748 | 272 € |
+| FR-24 | Dordogne | 417 614 | plaine | 946 | 517 € |
+| FR-25 | Doubs | 547 163 | collines | 1 114 | 592 € |
+| FR-26 | Drôme | 524 207 | montagne | 1 252 | 579 € |
+| FR-27 | Eure | 602 714 | plaine | 1 037 | 621 € |
+| FR-28 | Eure-et-Loir | 433 129 | plaine | 955 | 527 € |
+| FR-29 | Finistère | 933 455 | plaine | 1 157 | 773 € |
+| FR-2A | Corse-du-Sud | 168 306 | montagne | 942 | 328 € |
+| FR-2B | Haute-Corse | 187 180 | montagne | 968 | 346 € |
+| FR-30 | Gard | 770 940 | collines | 1 213 | 702 € |
+| FR-31 | Haute-Garonne | 1 471 468 | montagne | 1 621 | 970 € |
+| FR-32 | Gers | 192 645 | plaine | 780 | 351 € |
+| FR-33 | Gironde | 1 690 493 | plaine | 1 342 | 1 040 € |
+| FR-34 | Hérault | 1 230 289 | collines | 1 364 | 887 € |
+| FR-35 | Ille-et-Vilaine | 1 120 666 | plaine | 1 211 | 847 € |
+| FR-36 | Indre | 216 069 | plaine | 803 | 372 € |
+| FR-37 | Indre-et-Loire | 619 362 | plaine | 1 044 | 630 € |
+| FR-38 | Isère | 1 298 990 | montagne | 1 571 | 912 € |
+| FR-39 | Jura | 257 973 | collines | 923 | 406 € |
+| FR-40 | Landes | 433 570 | plaine | 955 | 527 € |
+| FR-41 | Loir-et-Cher | 328 543 | plaine | 891 | 459 € |
+| FR-42 | Loire | 774 133 | collines | 1 215 | 704 € |
+| FR-43 | Haute-Loire | 228 654 | collines | 895 | 383 € |
+| FR-44 | Loire-Atlantique | 1 487 570 | plaine | 1 300 | 976 € |
+| FR-45 | Loiret | 691 268 | plaine | 1 073 | 665 € |
+| FR-46 | Lot | 176 473 | collines | 839 | 336 € |
+| FR-47 | Lot-et-Garonne | 333 602 | plaine | 895 | 462 € |
+| FR-48 | Lozère | 76 486 | montagne | 691 | 221 € |
+| FR-49 | Maine-et-Loire | 833 776 | plaine | 1 125 | 730 € |
+| FR-50 | Manche | 497 522 | plaine | 989 | 564 € |
+| FR-51 | Marne | 563 076 | plaine | 1 020 | 600 € |
+| FR-52 | Haute-Marne | 168 331 | plaine | 754 | 328 € |
+| FR-53 | Mayenne | 305 468 | plaine | 875 | 442 € |
+| FR-54 | Meurthe-et-Moselle | 732 236 | plaine | 1 089 | 685 € |
+| FR-55 | Meuse | 180 290 | plaine | 767 | 340 € |
+| FR-56 | Morbihan | 783 390 | plaine | 1 107 | 708 € |
+| FR-57 | Moselle | 1 051 309 | plaine | 1 192 | 820 € |
+| FR-58 | Nièvre | 201 417 | collines | 867 | 359 € |
+| FR-59 | Nord | 2 615 635 | plaine | 1 497 | 1 294 € |
+| FR-60 | Oise | 829 899 | plaine | 1 124 | 729 € |
+| FR-61 | Orne | 275 201 | plaine | 853 | 420 € |
+| FR-62 | Pas-de-Calais | 1 457 905 | plaine | 1 293 | 966 € |
+| FR-63 | Puy-de-Dôme | 664 453 | collines | 1 169 | 652 € |
+| FR-64 | Pyrénées-Atlantiques | 706 564 | montagne | 1 349 | 672 € |
+| FR-65 | Hautes-Pyrénées | 231 349 | montagne | 1 020 | 385 € |
+| FR-66 | Pyrénées-Orientales | 496 855 | montagne | 1 235 | 564 € |
+| FR-67 | Bas-Rhin | 1 163 810 | collines | 1 345 | 863 € |
+| FR-68 | Haut-Rhin | 770 738 | collines | 1 213 | 702 € |
+| FR-69 | Rhône | 1 914 667 | collines | 1 523 | 1 107 € |
+| FR-70 | Haute-Saône | 233 185 | collines | 900 | 386 € |
+| FR-71 | Saône-et-Loire | 550 310 | collines | 1 115 | 593 € |
+| FR-72 | Sarthe | 566 733 | plaine | 1 021 | 602 € |
+| FR-73 | Savoie | 448 226 | montagne | 1 204 | 536 € |
+| FR-74 | Haute-Savoie | 861 158 | montagne | 1 417 | 742 € |
+| FR-75 | Paris | 2 103 778 | plaine, capitale | 1 843 | 1 160 € |
+| FR-76 | Seine-Maritime | 1 260 964 | plaine | 1 247 | 898 € |
+| FR-77 | Seine-et-Marne | 1 468 108 | plaine | 1 296 | 969 € |
+| FR-78 | Yvelines | 1 485 086 | plaine | 1 299 | 975 € |
+| FR-79 | Deux-Sèvres | 375 229 | plaine | 921 | 490 € |
+| FR-80 | Somme | 565 413 | plaine | 1 021 | 602 € |
+| FR-81 | Tarn | 397 352 | collines | 1 028 | 504 € |
+| FR-82 | Tarn-et-Garonne | 265 817 | plaine | 845 | 412 € |
+| FR-83 | Var | 1 119 307 | collines | 1 332 | 846 € |
+| FR-84 | Vaucluse | 572 056 | collines | 1 126 | 605 € |
+| FR-85 | Vendée | 713 609 | plaine | 1 082 | 676 € |
+| FR-86 | Vienne | 438 897 | plaine | 958 | 530 € |
+| FR-87 | Haute-Vienne | 373 167 | plaine | 920 | 489 € |
+| FR-88 | Vosges | 357 248 | collines | 1 001 | 478 € |
+| FR-89 | Yonne | 332 267 | plaine | 894 | 461 € |
+| FR-90 | Territoire de Belfort | 140 255 | collines | 792 | 300 € |
+| FR-91 | Essonne | 1 338 485 | plaine | 1 266 | 926 € |
+| FR-92 | Hauts-de-Seine | 1 654 712 | plaine | 1 335 | 1 029 € |
+| FR-93 | Seine-Saint-Denis | 1 704 316 | plaine | 1 345 | 1 044 € |
+| FR-94 | Val-de-Marne | 1 426 929 | plaine | 1 287 | 956 € |
+| FR-95 | Val-d’Oise | 1 281 653 | plaine | 1 252 | 906 € |
 
-À 7 joueurs, l'Alt Urgell tombe la première semaine et l'Andorre en trois semaines environ, comme visé. Un village pauvre, à 2 joueurs actifs, prend l'Alt Urgell au bout de cinq semaines et n'atteint pas l'Andorre en 60 nuits.
+**Sources** (vérifiées le 28/12/2026).
 
-> **Précisions V9.1.** Moteur `src/engine/territories.ts` (données et sources, `territoryDistance`) et `src/engine/conquest.ts` (`conquestOf` normalisé, `attackableTerritories`, `territoryDefense`, `battleOdds`, `launchCampaign` / `voteCampaign` / `prepareCampaign`, `processConquest` dans `closeDay` juste avant `processArmy` : tribut, vote échu, bataille). Constantes `CONQUEST_*`, `CAMPAIGN_*`. Graine de la bataille : village, cible, jour. État `village_state.life.conquest` = `{ held, campaign, rest_until, last, wins, defeats }`. Actions `launch_campaign` (0 ⚡, `params.territory`), `vote_campaign` (0 ⚡, `params.answer`), `prepare_campaign` (1 ⚡, `params.role` = intel | supply | assault, geste d'entraide du bilan). Grand livre : catégorie `conquest`. Événements titrés « Conquêtes : … ». **Aucune migration.**
+- *Comarques* : [Idescat, API EMEX](https://api.idescat.cat/emex/v1/), population 2025 d'après le cens annuel de l'INE ; la somme des 14 territoires donne 458 226 habitants, la population officielle de la province au 1ᵉʳ janvier 2025. Les comarques à cheval sur deux provinces ne comptent que leurs communes de Lleida : 6 pour la Cerdanya, Gósol seul pour le Berguedà.
+- *Provinces, Ceuta et Melilla* : INE, Censo anual de población, table 67988, 1ᵉʳ janvier 2025 ; total 49 128 297 habitants avec Lleida.
+- *Départements* : INSEE, populations municipales 2023 (fichier statistiques/8680726), en vigueur au 1ᵉʳ janvier 2026 ; total 66 165 815. Noms et articles : Code officiel géographique 2025.
+- *Paroisses* : [Departament d'Estadística d'Andorra](https://www.estadistica.ad), note A001 du 26/01/2026, population au 31/12/2025 (total 89 058).
+- *Voisinages* : contours de l'IGN espagnol et de l'IGN français, limites administratives d'OpenStreetMap pour l'Andorre et pour le contact entre Lles de Cerdanya et Porta.
+- *Relief* : [loi catalane 2/1983](https://www.boe.es/buscar/act.php?id=BOE-A-1983-9111), article 2.2, pour les comarques de montagne (l'Alta Ribagorça, créée après cette loi, et l'Andorre y sont ajoutées ; le partage collines / plaine des comarques est un choix de jeu) ; écart type des altitudes réelles (Terrain Tiles, AWS Open Data) pour les provinces et départements : montagne à partir de 300 m ou si la moitié est au-dessus de 1 000 m, collines à partir de 100 m.
+- *Bateaux* : lignes régulières de passagers existantes, détaillées en tête de `src/engine/territories.ts`.
+- *Contours de la carte*, simplifiés : © Instituto Geográfico Nacional de España, CC BY 4.0 (paquet `es-atlas`) ; IGN Admin Express / Etalab, Licence Ouverte 2.0 ; Andorre et pays voisins : Natural Earth, domaine public. Le crédit est affiché en bas de la carte.
+
+> **Précisions V9.1.** Moteur `src/engine/territories.ts` (données et sources, `supplyMap`) et `src/engine/conquest.ts` (`conquestOf` normalisé, `attackableTerritories`, `territoryDefense`, `battleOdds`, `launchCampaign` / `voteCampaign` / `prepareCampaign`, `processConquest` dans `closeDay` juste avant `processArmy`). Constantes `CONQUEST_*`, `CAMPAIGN_*`. Graine de la bataille : village, cible, jour. Actions `launch_campaign` (0 ⚡, `params.territory`), `vote_campaign` (0 ⚡, `params.answer`), `prepare_campaign` (1 ⚡, `params.role` = intel | supply | assault). Grand livre : catégorie `conquest`. Événements titrés « Conquêtes : … ». **Aucune migration.**
+
+> **Précisions V9.2.** État `village_state.life.conquest` = `{ held: { id: { since, guard?, unrest?, revolt_day? } }, campaigns[], counter, counter_next, last_defense, fallen, sets, rest_until, last, wins, defeats }` ; l'ancien champ `campaign` de la V9.1 est relu puis vidé, et les primes d'ensemble déjà touchées ne sont pas versées une seconde fois. Ordre de la nuit : tribut et garnisons, agitation et révoltes, contre-attaque échue, votes et batailles front par front, capitulations, primes, annonce d'une contre-attaque. `vote_campaign` et `prepare_campaign` acceptent `params.territory` (sinon : la première campagne où le joueur peut agir). Nouvelles actions `defend_territory` (1 ⚡, geste d'entraide du bilan) et `set_garrison` (0 ⚡, `params.territory`, `params.guard` = auto | 0 | 1 | 2, réglée depuis la carte seulement). Force d'une contre-attaque : moyenne géométrique des défenses de base des deux territoires × 0,8 × résistance du pays. Contours : `src/app/map/contours.json`, produits par `scripts/build-conquest-map.mjs` et téléchargés (62 Ko compressés avec la carte) seulement à son ouverture. **Aucune migration.**
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 
