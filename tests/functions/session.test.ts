@@ -227,6 +227,24 @@ describe('Nuit : monde réel, Gazette, migrants, tentations', () => {
     expect(payload.tavern_messages?.some((t) => t.content.startsWith('📰'))).toBe(true);
   });
 
+  it('la bataille de la nuit est racontée dans La Gazette (V9.1), même sans IA', async () => {
+    const st = state();
+    st.snapshot.village.last_tick_at = '2026-11-26T12:00:00.000Z';
+    st.snapshot.village.act_number = 3;
+    st.snapshot.village.life = {
+      army: { units: { drone: 10 } },
+      conquest: { campaign: { target: 'ES-25-04', by: ELY, day: '2026-11-25', status: 'prep', due_day: '2026-11-26', votes: {}, battle_day: '2026-11-26', prep: { intel: 0, supply: 0, assault: 0 }, helpers: null } },
+    };
+    const gs = session(st, '2026-11-27T10:00:00Z');
+    gs.tick();
+    const last = gs.snapshot.village.life?.conquest?.last;
+    expect(last?.target).toBe('ES-25-04');
+    const gazette = await gs.writeGazette('2026-11-27', []);
+    const section = gazette.sections.find((x) => x.title === 'Conquêtes');
+    expect(section?.items.some((i) => i.startsWith(last!.won ? 'Alt Urgell est à nous' : 'Alt Urgell tient bon'))).toBe(true);
+    expect(gazette.body_markdown).toContain('Alt Urgell');
+  });
+
   it('la Gazette du lundi publie le bilan de la semaine (V6.0)', async () => {
     const st = state();
     st.snapshot.village.last_tick_at = '2026-11-29T12:00:00.000Z';

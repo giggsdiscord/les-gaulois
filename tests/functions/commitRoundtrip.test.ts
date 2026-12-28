@@ -147,12 +147,46 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
     expect(pay.map((l) => Number(l.amount_eur))).toEqual([-274]);
   });
 
+  it('nuit avec armée, bataille et tribut (V9.1) : acceptés par la base', async () => {
+    const [v0] = await rows<{ last_tick_at: string }>('SELECT last_tick_at FROM village_state LIMIT 1');
+    const night = new Date(new Date(v0!.last_tick_at).getTime() + 86_400_000);
+    const day = new Date(night.getTime() - 86_400_000).toISOString().slice(0, 10);
+    const army = { units: { militia: 13, drone: 7, air: 1 }, barracks: 3, xp: 33.33, morale: 61.7 };
+    const conquest = {
+      held: { 'ES-25-04': { since: day } },
+      campaign: { target: 'AD-06', by: GUILLEM, day, status: 'prep', due_day: day, votes: { [GUILLEM]: true }, battle_day: day, prep: { intel: 1, supply: 1, assault: 2 }, helpers: null },
+    };
+    await db.query(
+      `UPDATE village_state SET treasury_eur = 30000.55, food_rations = 200, fuel_stock_l = 200, act_number = 3,
+         life = jsonb_set(jsonb_set(life, '{army}', $1::jsonb), '{conquest}', $2::jsonb) WHERE TRUE`,
+      [JSON.stringify(army), JSON.stringify(conquest)],
+    );
+    const out = await play('train_troops', GUILLEM, night);
+    expect(out.result.ok, out.result.error ?? '').toBe(true);
+    const [v] = await rows<{ life: { conquest: { campaign: unknown; last: { target: string; won: boolean }; held: Record<string, unknown> } } }>('SELECT life FROM village_state LIMIT 1');
+    expect(v!.life.conquest).toMatchObject({ campaign: null, last: { target: 'AD-06' } });
+    expect('AD-06' in v!.life.conquest.held).toBe(v!.life.conquest.last.won);
+    const led = await rows<{ label: string }>("SELECT label FROM ledger_entries WHERE category = 'conquest'");
+    expect(led.map((l) => l.label)).toContain('Tribut des territoires');
+    const [ev] = await rows<{ n: number }>("SELECT count(*)::int AS n FROM game_events WHERE title LIKE 'Conquêtes : %'");
+    expect(ev!.n).toBeGreaterThan(0);
+
+    // Vote puis paiement du ravitaillement (rations et gasoil entiers) jusqu'à la base
+    await db.query(`UPDATE village_state SET treasury_eur = 30000, food_rations = 200, fuel_stock_l = 200,
+      life = jsonb_set(life, '{conquest}', $1::jsonb) WHERE TRUE`, [JSON.stringify({ campaign: { ...conquest.campaign, target: 'ES-25-04', status: 'vote', battle_day: null, due_day: '2099-01-01', votes: Object.fromEntries((await loadState()).snapshot.players.map((p) => [p.id, true])) } })]);
+    const go = await play('vote_campaign', TIPHAINE, new Date(night.getTime() + 60_000), { answer: 'yes' });
+    expect(go.result.ok, go.result.error ?? '').toBe(true);
+    const [w] = await rows<{ fuel_stock_l: number; life: { conquest: { campaign: { status: string } } } }>('SELECT fuel_stock_l, life FROM village_state LIMIT 1');
+    expect(w!.life.conquest.campaign.status).toBe('prep');
+    expect(Number(w!.fuel_stock_l)).toBeLessThan(200);
+  });
+
   it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {
     await db.exec(`UPDATE players SET action_points = 3 WHERE action_points > 3;
       ALTER TABLE players DROP CONSTRAINT players_action_points_check;
       ALTER TABLE players ADD CONSTRAINT players_action_points_check CHECK (action_points BETWEEN 0 AND 3);`);
     const state = await loadState();
-    const session = new GameSession(state, { now: new Date(Date.now() + 4 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
+    const session = new GameSession(state, { now: new Date(Date.now() + 6 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
     session.tick();
     const payload = session.commitPayload();
     const send = (p: unknown) => db.query('SELECT engine_commit($1, $2::jsonb)', [state.snapshot.village.revision, JSON.stringify(p)]);

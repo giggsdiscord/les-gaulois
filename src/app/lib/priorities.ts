@@ -47,6 +47,7 @@ import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { hazardsView, hazardTodo } from './hazards.ts';
 import { armyTodo, armyView } from './army.ts';
+import { conquestTodo, conquestView } from './conquest.ts';
 import { commonsTodo, commonsView } from './commons.ts';
 import { incomeView } from './income.ts';
 import { fundView } from './funds.ts';
@@ -508,6 +509,14 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
     P.add({
       key: army.key, emoji: army.emoji, title: army.title, urgent: army.urgent, score: army.score, short: army.short, why: army.why, gain: army.gain,
       actionCode: army.actionCode, ...(army.actionCode ? {} : { route: { name: 'economie', param: 'monde' } }),
+    });
+  }
+  // Conquêtes (V9.1) : vote, coup de main, puis cible à proposer
+  const cq = conquestTodo(conquestView(data, now));
+  if (cq) {
+    P.add({
+      key: cq.key, emoji: cq.emoji, title: cq.title, urgent: cq.urgent, score: cq.score, short: cq.short, why: cq.why, gain: cq.gain,
+      actionCode: cq.actionCode, ...(cq.actionCode ? {} : { route: { name: 'economie', param: 'conquetes' } }),
     });
   }
   // Événements extérieurs (V7.2) : une alerte météo attend des coups de main

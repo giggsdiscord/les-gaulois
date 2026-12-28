@@ -387,6 +387,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
   const confession = task.events.filter((e) => e.title.startsWith('Confessionnal : ')).at(-1);
   const hazard = task.events.filter((e) => e.title.startsWith('Alerte : ')).at(-1);
   const army = task.events.filter((e) => e.title.startsWith('Armée : ')).at(-1);
+  const conquest = task.events.filter((e) => e.title.startsWith('Conquêtes : ')).at(-1);
   const main = ranked.find((e) => e !== story) ?? story;
   const headline = main ? main.title : `Journée calme au hameau : ${ctx.weather.split(',')[0] ?? 'météo de saison'}`;
   const lines = [
@@ -400,6 +401,7 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
     world && world !== main ? `Le hameau dans le monde : ${world.title.replace(/^PIB : /, '')} ${world.body}` : null,
     confession && confession !== main ? `Au confessionnal : ${confession.title.slice('Confessionnal : '.length)}. ${confession.body}` : null,
     hazard && hazard !== main ? `Coups du ciel : ${hazard.title.slice('Alerte : '.length)}. ${hazard.body}` : null,
+    conquest && conquest !== main ? `Au front : ${conquest.title.slice('Conquêtes : '.length)}. ${conquest.body}` : null,
     army && army !== main ? `Côté caserne : ${army.title.slice('Armée : '.length)}. ${army.body}` : null,
     task.scandals.length > 0 ? `Côté confessionnal, Brunel n'a manifestement pas eu de visite : ${task.scandals.join(' ; ')}.` : null,
     `Météo : ${ctx.weather}.`,

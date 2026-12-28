@@ -379,8 +379,17 @@ function readFolds(): Record<string, boolean> {
  * Section repliable (V6.3 : cartes repliées par défaut) : un titre, une ligne de résumé et une
  * pastille ; un appui déplie le contenu. L'état ouvert / fermé est retenu par identifiant.
  */
-export function Fold({ id, emoji, title, summary, badge, defaultOpen = false, children }: { id: string; emoji?: ReactNode; title: ReactNode; summary?: ReactNode; badge?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState<boolean>(() => readFolds()[id] ?? defaultOpen);
+export function Fold({ id, emoji, title, summary, badge, defaultOpen = false, reveal = false, children }: { id: string; emoji?: ReactNode; title: ReactNode; summary?: ReactNode; badge?: ReactNode; defaultOpen?: boolean; reveal?: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState<boolean>(() => reveal || (readFolds()[id] ?? defaultOpen));
+  // Ouvert par un lien direct (#/economie/conquetes) : déplié et amené à l'écran
+  const root = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!reveal) return;
+    setOpen(true);
+    // Après le retour en haut que fait tout changement d'écran
+    const t = setTimeout(() => root.current?.scrollIntoView({ block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [reveal]);
   const toggle = () => {
     const next = !open;
     setOpen(next);
@@ -391,7 +400,7 @@ export function Fold({ id, emoji, title, summary, badge, defaultOpen = false, ch
     }
   };
   return (
-    <section data-fold={id} className="rounded-2xl border border-parchment-200 bg-white/80 shadow-[0_1px_0_rgba(59,42,28,0.06)]">
+    <section ref={root} data-fold={id} className="scroll-mt-20 rounded-2xl border border-parchment-200 bg-white/80 shadow-[0_1px_0_rgba(59,42,28,0.06)]">
       <button type="button" onClick={toggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-parchment-100">
         {emoji && (
           <span className="w-7 shrink-0 text-center text-xl" aria-hidden="true">

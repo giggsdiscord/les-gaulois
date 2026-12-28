@@ -17,6 +17,7 @@ import { addDaysToKey } from './calendar.ts';
 import * as C from './constants.ts';
 import { pushEvent, pushLedger } from './effects.ts';
 import { businessesOf, totalRate } from './business.ts';
+import { conquestTribute } from './conquest.ts';
 import { companiesOf, planCompanies, totalPower } from './companies.ts';
 import { domainOf, rentForNight } from './domain.ts';
 import { ensureLife, lifeOf } from './life.ts';
@@ -26,7 +27,7 @@ import type { EngineEffects, GameSnapshot, VillageState, WorldGdpFigure } from '
 
 type View = Pick<GameSnapshot, 'village' | 'players' | 'migrants' | 'children'>;
 
-export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish' | 'hazards' | 'commons';
+export type GdpPartKey = 'companies' | 'businesses' | 'installs' | 'rents' | 'market' | 'services' | 'parish' | 'hazards' | 'commons' | 'empire';
 export interface GdpPart {
   key: GdpPartKey;
   label: string;
@@ -73,6 +74,7 @@ const PART_LABEL: Record<GdpPartKey, { label: string; icon: string }> = {
   parish: { label: 'Paroisse (grâces & offrandes)', icon: '⛪' },
   hazards: { label: 'Primes de crise (alertes réglées)', icon: '🛟' },
   commons: { label: 'Caisse du village (coffre, loyers, contrats)', icon: '🏦' },
+  empire: { label: 'Empire (tribut des territoires)', icon: '🚩' },
 };
 
 /** Une semaine type (lundi → dimanche) pour la moyenne des loyers (vendredi et samedi majorés). */
@@ -134,7 +136,9 @@ export function gdpParts(s: View): GdpPart[] {
   const hazards = Math.max(0, Number(life.hazard_last_week_eur) || 0, Number(life.hazard_week_eur) || 0) * 52;
   // Caisse du village (V7.3) : coffre commun, loyers, contrats de la région, même règle
   const commons = Math.max(0, Number(life.commons?.last_week_eur) || 0, Number(life.commons?.week_eur) || 0) * 52;
-  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish, hazards, commons };
+  // Empire (V9.1) : seulement le tribut × 365, jamais le PIB réel des territoires conquis
+  const empire = conquestTribute(v) * 365;
+  const eur: Record<GdpPartKey, number> = { companies, businesses, installs, rents, market, services, parish, hazards, commons, empire };
   return (Object.keys(PART_LABEL) as GdpPartKey[]).map((key) => ({ key, ...PART_LABEL[key], eur: Math.round(eur[key]) }));
 }
 
@@ -238,13 +242,19 @@ export function sovereignChecks(s: View, report: GdpReport = gdpReport(s)): Tier
   const installed = companiesOf(v);
   const finance = C.FOREIGN_COMPANIES.some((d) => installed[d.id] && d.sector === 'finance');
   const power = totalPower(planCompanies(s).power);
+  // Le tribut de l'empire (V9.1) ne compte pas : les paliers se gagnent avec l'économie du hameau
+  const empire = report.parts.find((p) => p.key === 'empire')?.eur ?? 0;
+  const homeGdp = report.gdp - empire;
+  const without = empire > 0 ? ' (sans le tribut)' : '';
   return C.SOVEREIGN_TIERS.map((def) => {
     const total = !!def.pass_total;
     const iso = (def.pass_total ?? def.pass_pc)!;
     const country = findCountry(iso)!;
+    const row = report.countries.find((c) => c.iso3 === iso);
+    const ahead = !!row && (total ? homeGdp > row.gdp_eur : row.pcap_eur !== null && Math.round(homeGdp / report.population) > row.pcap_eur);
     const conditions = [
       { label: 'Acte III atteint', ok: v.act_number >= 3 },
-      { label: `${total ? 'PIB total' : 'PIB par habitant'} devant ${country.name} ${country.flag}`, ok: (total ? report.aheadTotal : report.aheadPc).includes(iso) },
+      { label: `${total ? 'PIB total' : 'PIB par habitant'} devant ${country.name} ${country.flag}${without}`, ok: ahead },
       ...(def.finance ? [{ label: 'Une banque ou un assureur installé', ok: finance }] : []),
       ...(def.power > 0 ? [{ label: `Puissance ${power}/${def.power}`, ok: power >= def.power }] : []),
     ];

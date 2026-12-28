@@ -37,6 +37,8 @@ export * from './visitors.ts';
 export * from './hazards.ts';
 export * from './commons.ts';
 export * from './army.ts';
+export * from './territories.ts';
+export * from './conquest.ts';
 export * from './chronicle.ts';
 export * from './income.ts';
 export * from './autopilot.ts';

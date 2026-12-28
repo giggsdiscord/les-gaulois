@@ -10,11 +10,12 @@ import { constants as C } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
 import { armyView } from './army.ts';
 import { collectiveView } from './collective.ts';
+import { conquestView } from './conquest.ts';
 import { commonsView } from './commons.ts';
 import { hazardsView } from './hazards.ts';
 import { neighborsView } from './neighbors.ts';
 
-export type HelpKind = 'hazard' | 'neighbors' | 'contract' | 'collective' | 'army';
+export type HelpKind = 'hazard' | 'neighbors' | 'contract' | 'collective' | 'army' | 'conquest';
 
 export interface HelpHand {
   kind: HelpKind;
@@ -87,6 +88,18 @@ export function helpingHands(data: Data, now: Date): HelpHand[] {
       urgent: col.daysBeforeSunday <= 1,
       reward: `+${col.myPoints} point${col.myPoints > 1 ? 's' : ''} par coup de main`, energy: 1,
       action: { action_code: 'contribute_collective' }, route: { name: 'aujourdhui', param: null }, blocked: null,
+    });
+  }
+
+  // Campagne en préparation (V9.1) : le rôle le plus utile ; les deux autres sont dans la carte
+  const campaign = conquestView(data, now).campaign;
+  const role = campaign?.roles.find((r) => r.def.id === campaign.suggested);
+  if (campaign?.status === 'prep' && !campaign.helpBlocked && role) {
+    out.push({
+      kind: 'conquest', emoji: role.def.icon, title: `${role.def.label} : ${campaign.row.def.name}`, from: 'Campagne en cours',
+      done: role.done, steps: C.CAMPAIGN_ROLE_MAX, deadline: `bataille ${campaign.when}`, urgent: false,
+      reward: role.gain, energy: 1,
+      action: { action_code: 'prepare_campaign', params: { role: role.def.id } }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
     });
   }
 

@@ -1,5 +1,15 @@
 # Historique des versions du GDD
 
+### V9.1 — 28/12/2026 — Premières conquêtes : la vallée et l'Andorre
+- **21 territoires réels** : 14 comarques de la province de Lleida et les 7 paroisses d'Andorre, avec codes, voisins et populations officiels (sources au GDD §5.25).
+- **On n'attaque qu'un territoire voisin d'un territoire tenu**, à partir de l'Acte III ; l'Alt Urgell d'abord, et l'Andorre s'ouvre dès qu'il est tenu.
+- **Déroulé** : proposer → vote à la majorité → chacun aide (renseignement, ravitaillement ou assaut, 1 ⚡) → bataille la nuit du lendemain. Chances, pertes et coût affichés avant le vote ; la neige réelle gêne en montagne.
+- **Victoire** : butin puis tribut chaque nuit, prime pour toute l'Andorre et pour toute la province. **Défaite** : pertes et 3 jours de repos, jamais de perte privée.
+- PIB : part « Empire » (tribut × 365), qui ne compte pas pour les paliers de l'Acte IV.
+- Interface : pli « Conquêtes » dans Économie → Monde, conseils et coup de main dans Aujourd'hui, section de la Gazette, frise.
+- Équilibrage simulé sur 60 nuits et 15 tirages (`scripts/simulate-army.mjs --conquest`).
+- Aucune migration ; Edge Functions à redéployer (push).
+
 ### V9.0.1 — 28/12/2026 — Actions en double
 - Liste validée par l'utilisateur : 141 actions au lieu de 148.
 - **Retirées** : repousser les sangliers, contrôle cadastral, banquet dominical.

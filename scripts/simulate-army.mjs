@@ -4,7 +4,11 @@
  * moyen et riche. La caisse vit de ses recettes réelles (coffre relevé, loyers, installations,
  * sociétés, marché, gîte…) ; le village recrute dès que la caisse le permet, et s'entraîne.
  * Recettes = écritures positives de la caisse au grand livre ; solde = écritures de l'armée.
- * Usage : node scripts/simulate-army.mjs [nuits]
+ * Avec --conquest [GDD §5.25] : mêmes villages à l'Acte III, qui enchaînent aussi les campagnes (Alt Urgell,
+ * puis l'Andorre, puis le reste de la province) dès que les chances dépassent 55 % avant
+ * préparation (25 % après 30 nuits : un village pauvre finit par tenter le coup).
+ * Batailles tirées au sort : médiane de 15 tirages.
+ * Usage : node scripts/simulate-army.mjs [nuits] [--conquest]
  */
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,7 +16,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const E = await import(pathToFileURL(join(root, 'src', 'engine', 'index.ts')).href);
 const { seedSnapshot } = await import(pathToFileURL(join(root, 'tests', 'fixtures.ts')).href);
-const NIGHTS = Number(process.argv[2]) || 60;
+const NIGHTS = Number(process.argv.slice(2).find((a) => /^\d+$/.test(a))) || 60;
+const CONQUEST = process.argv.includes('--conquest');
 const C = E.constants;
 
 /** Trois villages : ce qui est déjà en place, combien de joueurs actifs et ce qu'ils visent. */
@@ -22,8 +27,14 @@ const VILLAGES = [
   { name: 'Riche', act: 3, treasury: 80000, players: 7, collects: 2, installs: ['roadside_stall', 'bread_round', 'livestock_produce', 'power_resale', 'gite_booking', 'collector_stamps'], net: 3, companies: ['enjie_solaire', 'capgemeaux', 'perroquet_drones', 'hydrogaule', 'dassaut', 'mistrail'], roofs: true, gite: true, energy: 4 },
 ];
 
-function run(def) {
+if (CONQUEST) {
+  for (const d of VILLAGES) d.act = 3;
+  VILLAGES.splice(2, 0, { ...VILLAGES[1], name: 'Moyen, 7 joueurs', players: 7 });
+}
+
+function run(def, draw = 0) {
   let s = seedSnapshot();
+  if (draw > 0) s.village.id = `${s.village.id}:${draw}`;
   const v = s.village;
   Object.assign(v, { act_number: def.act, treasury_eur: def.treasury, food_rations: 5000, gite_open: def.gite, energy_tier: def.energy, livestock_count: 10, fuel_stock_l: 2000, wood_stock: 2000 });
   const known = new Set(C.AUTO_INSTALLS.map((i) => i.id));
@@ -34,10 +45,12 @@ function run(def) {
     companies: Object.fromEntries(def.companies.map((id) => [id, { since: '2026-11-20', unhappy: 0, tax_paid_eur: 0 }])),
     commons: { roofs_leased: def.roofs },
   };
-  const totals = { income: 0, pay: 0, buys: 0, min: Infinity, deserted: 0, unpaid: 0, lastPay: 0, lastIncome: 0 };
+  const totals = { income: 0, pay: 0, buys: 0, min: Infinity, deserted: 0, unpaid: 0, lastPay: 0, lastIncome: 0, conquest: 0, troopsLost: 0 };
+  const conquests = [];
   const book = (ledger, last) => {
     for (const l of ledger) {
       if (l.account !== 'treasury') continue;
+      if (l.category === 'conquest') totals.conquest += l.amount_eur;
       if (l.category === 'army') {
         if (l.label.startsWith('Solde')) { totals.pay -= l.amount_eur; if (last) totals.lastPay -= l.amount_eur; } else totals.buys -= l.amount_eur;
       } else if (l.amount_eur > 0) { totals.income += l.amount_eur; if (last) totals.lastIncome += l.amount_eur; }
@@ -73,19 +86,65 @@ function run(def) {
     }
     if (E.armyOf(s.village).order) for (const p of s.players.filter((x) => x.is_active_slot)) if (E.armyOf(s.village).order) act(now, p.id, 'vote_army_order', { answer: 'yes' }, undefined, last);
     for (const p of ids.slice(0, 3)) if (!E.drillBlocker(s.village, p, day)) act(now, p, 'train_troops', {}, undefined, last);
+    if (CONQUEST) {
+      // Ces villages ne cultivent rien : la caisse achète aussi leurs rations et leur gasoil
+      const buy = (catalog_item_id) => {
+        const g = E.performAction(s, { action_code: 'buy_supplies', actor_id: ids[0], catalog_item_id, quantity: 1 }, now);
+        if (g.ok) { s = g.snapshot; book(g.ledger, last); }
+        return g.ok;
+      };
+      if (s.village.fuel_stock_l < 200) buy('andorre_gasoil');
+      for (let k = 0; k < 4 && s.village.food_rations < 90; k++) if (!buy('andorre_conserves')) break;
+      const pick = () => E.attackableTerritories(s.village)
+        .map((t) => ({ t, chance: E.battleOdds(s.village, t).chance, rank: t.id === 'ES-25-04' ? 0 : t.country === 'AD' ? 1 : 2 }))
+        .filter((x) => x.chance >= (d < 30 ? 55 : 25) && !E.launchBlocker(s.village, x.t.id, day))
+        .sort((a, b) => a.rank - b.rank || b.chance - a.chance)[0];
+      const target = E.conquestOf(s.village).campaign ? null : pick();
+      if (target) act(now, ids[0], 'launch_campaign', { territory: target.t.id }, undefined, last);
+      for (const p of s.players.filter((x) => x.is_active_slot)) if (E.conquestOf(s.village).campaign?.status === 'vote') act(now, p.id, 'vote_campaign', { answer: 'yes' }, undefined, last);
+      // La moitié des joueurs donne un coup de main chaque jour, assaut et renseignement d'abord
+      ids.slice(0, Math.ceil(ids.length / 2)).forEach((p, i) => { if (E.conquestOf(s.village).campaign?.status === 'prep') act(now, p, 'prepare_campaign', { role: ['assault', 'intel', 'supply'][i % 3] }, undefined, last); });
+    }
+    const fought = s.village.life.conquest?.last?.day;
     const r = E.applyElapsedTime(s, new Date(start + (d + 1) * 86_400_000));
     s = r.snapshot;
     book(r.ledger, last);
     totals.min = Math.min(totals.min, s.village.treasury_eur);
     const n = s.village.life.army?.last;
     if (n) { totals.deserted += n.deserted; if (n.paid_eur < n.due_eur) totals.unpaid++; }
+    const b = s.village.life.conquest?.last;
+    if (b && b.day !== fought) {
+      conquests.push({ d: d + 1, ...b });
+      for (const [u, k] of Object.entries(b.losses)) totals.troopsLost += k * C.ARMY_UNITS.find((x) => x.id === u).price_eur;
+    }
     if ([6, 29, NIGHTS - 1].includes(d)) marks[d + 1] = E.armyPower(s.village).total;
   }
   const a = E.armyOf(s.village);
-  return { def, totals, a, power: E.armyPower(s.village), marks, treasury: s.village.treasury_eur };
+  return { def, totals, a, conquests, power: E.armyPower(s.village), marks, treasury: s.village.treasury_eur };
 }
 
 const f = (n) => Math.round(n).toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ');
+if (CONQUEST) {
+  // Les batailles sont tirées au sort : 15 tirages par village, médiane (et étendue pour les nuits)
+  const DRAWS = 15;
+  const mid = (xs) => [...xs].sort((x, y) => x - y)[Math.floor(xs.length / 2)];
+  const night = (xs) => {
+    const ok = xs.filter((x) => x !== null);
+    if (ok.length === 0) return 'jamais';
+    const span = `${Math.min(...ok)}–${Math.max(...ok)}`;
+    return ok.length > DRAWS / 2 ? `nuit ${mid(xs.map((x) => x ?? Infinity))} (${span}${ok.length < DRAWS ? `, ${ok.length}/${DRAWS}` : ''})` : `${ok.length} tirages sur ${DRAWS} (${span})`;
+  };
+  console.log(`| Village (${NIGHTS} nuits, Acte III) | Puissance J7 / J30 / J${NIGHTS} | Alt Urgell | Toute l’Andorre | Province de Lleida | Territoires à J${NIGHTS} | Batailles gagnées / perdues | Tribut / nuit (fin) | Troupes perdues | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |`);
+  console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const def of VILLAGES) {
+    const runs = Array.from({ length: DRAWS }, (_, i) => run(def, i));
+    const wonOf = (r) => r.conquests.filter((x) => x.won);
+    const done = (r, prefix) => { const w = wonOf(r).filter((x) => x.target.startsWith(prefix)); return w.length === E.TERRITORIES.filter((t) => t.id.startsWith(prefix)).length ? w.at(-1).d : null; };
+    const m = (fn) => f(mid(runs.map(fn)));
+    console.log(`| ${def.name} | ${Object.keys(runs[0].marks).map((k) => m((r) => r.marks[k])).join(' / ')} | ${night(runs.map((r) => wonOf(r).find((x) => x.target === 'ES-25-04')?.d ?? null))} | ${night(runs.map((r) => done(r, 'AD-')))} | ${night(runs.map((r) => done(r, 'ES-25-')))} | ${m((r) => wonOf(r).length)}/${E.TERRITORIES.length} | ${m((r) => wonOf(r).length)} / ${m((r) => r.conquests.length - wonOf(r).length)} | ${m((r) => wonOf(r).reduce((n, x) => n + E.territoryTribute(E.findTerritory(x.target)), 0))} € | ${m((r) => r.totals.troopsLost)} € | ${m((r) => (100 * r.totals.lastPay) / Math.max(1, r.totals.lastIncome))} % | ${m((r) => r.totals.min)} → ${m((r) => r.treasury)} € |`);
+  }
+  process.exit(0);
+}
 console.log(`| Village (${NIGHTS} nuits) | Recettes / jour | Solde / nuit (fin) | Solde ÷ recettes (14 derniers jours) | Achats militaires | Troupes | Puissance J7 / J30 / J${NIGHTS} | Caisse la plus basse → fin | Nuits impayées | Désertions |`);
 console.log('|---|---|---|---|---|---|---|---|---|---|');
 for (const def of VILLAGES) {

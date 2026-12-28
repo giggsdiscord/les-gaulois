@@ -1,13 +1,14 @@
 /**
  * Onglet Économie (V6.3), en 3 sous-onglets depuis la V8.9 : « Village » (caisse, marché,
  * installations, fonds souverain), « Moi » (domaine, entreprises, services) et « Monde » (PIB & rang
- * mondial, armée depuis la V9.0). Un seul pli ouvert par défaut par sous-onglet. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
+ * mondial, armée et conquêtes depuis la V9.0). Un seul pli ouvert par défaut par sous-onglet. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
  * le menu du compte (#/compte/fournisseurs, #/compte/registre).
  */
 import { useMemo, useState } from 'react';
 import { CATALOG, constants, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { ArmyCard } from '../components/ArmyCard.tsx';
+import { ConquestCard } from '../components/ConquestCard.tsx';
 import { BusinessCard } from '../components/BusinessCard.tsx';
 import { CommonsCard } from '../components/CommonsCard.tsx';
 import { DomainCard } from '../components/DomainCard.tsx';
@@ -22,6 +23,7 @@ import { playerName } from '../lib/game.ts';
 import { domainView } from '../lib/domain.ts';
 import { businessView, sellAllPreview } from '../lib/business.ts';
 import { armyView } from '../lib/army.ts';
+import { conquestView } from '../lib/conquest.ts';
 import { commonsView } from '../lib/commons.ts';
 import { fundView } from '../lib/funds.ts';
 import { gdpSummary, gdpView } from '../lib/gdp.ts';
@@ -182,17 +184,22 @@ function MyEconomy() {
   );
 }
 
-/** Sous-onglet « Monde » : l'armée, puis le hameau face aux vrais pays. */
-function WorldEconomy() {
+/** Sous-onglet « Monde » : l'armée, les conquêtes, puis le hameau face aux vrais pays. */
+function WorldEconomy({ reveal }: { reveal: string | null }) {
   const data = useData();
   const now = useNow(60_000);
   const gdp = useMemo(() => gdpView(data), [data]);
   const army = useMemo(() => armyView(data, now), [data, now]);
+  const conquest = useMemo(() => conquestView(data, now), [data, now]);
+  const myVote = conquest.campaign?.status === 'vote' && conquest.campaign.mine === null;
   const vote = army.order !== null && army.order.mine === null;
   return (
     <>
       <Fold id="eco-army" defaultOpen emoji="🪖" title="Armée" summary={army.summary} badge={army.unpaid ? <Badge tone="ember">!</Badge> : vote ? <Badge tone="gold">🗳️</Badge> : undefined}>
         <ArmyCard />
+      </Fold>
+      <Fold id="eco-conquest" reveal={reveal === 'conquetes'} emoji="🚩" title="Conquêtes" summary={conquest.summary} badge={myVote ? <Badge tone="gold">🗳️</Badge> : undefined}>
+        <ConquestCard />
       </Fold>
       <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
         <GdpCard />
@@ -202,7 +209,8 @@ function WorldEconomy() {
 }
 
 export function EconomyScreen() {
-  const tab = ecoTabOfParam(useRoute().param);
+  const param = useRoute().param;
+  const tab = ecoTabOfParam(param);
   const collectivized = useData().village.collectivization_active;
   return (
     <div className="space-y-3">
@@ -210,7 +218,7 @@ export function EconomyScreen() {
       {collectivized && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
       {tab === 'village' && <VillageEconomy />}
       {tab === 'moi' && <MyEconomy />}
-      {tab === 'monde' && <WorldEconomy />}
+      {tab === 'monde' && <WorldEconomy reveal={param} />}
     </div>
   );
 }

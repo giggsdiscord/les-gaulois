@@ -60,7 +60,7 @@ describe('Anciennes adresses redirigées (liens des notifications)', () => {
   });
 
   it('une adresse nouvelle ne bouge pas', () => {
-    for (const h of ['#/aujourdhui', '#/hameau', '#/economie', '#/economie/moi', '#/economie/monde', '#/agir', '#/agora/duels', '#/taverne/agora', '#/compte/journal', '#/agir/vivres', '#/admin/sauvegardes']) {
+    for (const h of ['#/aujourdhui', '#/hameau', '#/economie', '#/economie/moi', '#/economie/monde', '#/economie/conquetes', '#/agir', '#/agora/duels', '#/taverne/agora', '#/compte/journal', '#/agir/vivres', '#/admin/sauvegardes']) {
       expect(redirectOf(parseRoute(h))).toBeNull();
     }
   });

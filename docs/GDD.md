@@ -1,5 +1,5 @@
 ---
-version: 9.0.1
+version: 9.1
 date: 2026-12-28
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -732,6 +732,62 @@ Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commu
 La solde d'un village moyen reste sous 30 % de ses recettes même caserne pleine de drones : ce sont les places, limitées par Acte, qui la bornent.
 
 > **Précisions V9.0.** Moteur `src/engine/army.ts` (`armyOf` normalisé, `armyPower`, `recruitTroops` / `upgradeBarracks` → `spendOrVote`, `voteArmyOrder`, `drillTroops`, `processArmy` dans `closeDay` après `processCompanies`). Constantes `ARMY_*`, `BARRACKS_LEVELS`. État `village_state.life.army` (`units`, `barracks`, `xp`, `morale`, `spent`, `order`, `drills`, `unpaid_nights`, `last`, `founded`). Actions `recruit_troops` (0 ⚡, `params.unit`, `quantity`), `upgrade_barracks` (0 ⚡), `vote_army_order` (0 ⚡, `params.answer`), `train_troops` (1 ⚡, geste d'entraide du bilan). Grand livre : catégorie `army`. Événements titrés « Armée : … ». **Aucune migration.**
+
+### 5.25 Premières conquêtes : la vallée, la province de Lleida, l'Andorre (V9.1)
+
+Demandé par l'utilisateur le 28/12/2026 : conquérir petit à petit, de façon réaliste, en commençant par les voisins. Les invasions s'ouvrent à l'**Acte III**. Géographie, frontières, populations et météo sont vraies ; seule la force des armées est réduite pour rester jouable. Ton humoristique : aucun dirigeant réel, aucun civil visé.
+
+1. **On n'attaque qu'un territoire qui touche un territoire tenu**, à partir du hameau. Le premier est donc l'**Alt Urgell**. Une fois tenu, il ouvre six voisins de la province et quatre paroisses d'Andorre.
+2. **Proposer (0 ⚡), puis voter.** Celui qui propose vote oui d'office ; la majorité des joueurs actifs décide aussitôt. Sinon, à la fin du lendemain, il suffit de plus de oui que de non. Une seule campagne à la fois.
+3. **La caisse paie au départ** : 300 €, 10 rations et 20 L de gasoil **par frontière à franchir depuis le hameau**, plus 1 ration pour 5 troupes. La réserve de 1 000 € n'est jamais entamée. S'il manque quelque chose, la campagne attend jusqu'à l'échéance du vote, puis tombe.
+4. **Aider (1 ⚡, une fois par jour et par joueur)**, 5 coups de main utiles par rôle : 🔭 *renseignement* (défense en face −5 % chacun), 🥖 *ravitaillement* (pertes −10 % chacun ; 3 effacent la neige), 🎺 *assaut* (puissance +5 % chacun).
+5. **Bataille la nuit du lendemain.** Chance de victoire = **P² ÷ (P² + D²)**, entre 5 % et 95 %, affichée avant le vote avec les pertes et le coût. P = puissance de l'armée (§5.24) × assaut × neige (−25 % en montagne dès 5 cm de neige réelle). D = 2 × racine(population) × relief (plaine 1 ; collines 1,1 ; montagne 1,25) × capitale (1,3) × résistance, diminuée par le renseignement.
+6. **Résistance** : plus un pays a perdu de territoires, plus il renforce les autres (jusqu'à presque ×2). **Chez nous** : l'Alt Urgell se défend à 30 %, on y connaît tout le monde.
+7. **Victoire** : butin de 10 nuits de tribut, puis **tribut chaque nuit** (0,75 × racine de la population), moral du village +2, expérience des troupes +4. Pertes : 8 % des troupes au plus, d'autant moins que l'écart est grand.
+8. **Défaite** : 10 à 20 % des troupes, moral du village −2, **3 jours de repos**. Jamais de perte de maison, de champ ni d'argent privé.
+9. **Ensembles complets** : 5 000 € et moral +5 pour toute l'Andorre, 10 000 € et moral +5 pour toute la province de Lleida.
+10. **PIB** : nouvelle part « Empire » = tribut × 365, jamais le PIB réel des territoires. Elle compte dans le classement mais **pas dans les paliers de l'Acte IV** (§5.18).
+
+| Code | Territoire | Population | Relief | Défense de départ | Tribut par nuit | Voisins |
+|---|---|---|---|---|---|---|
+| ES-25-04 | Alt Urgell | 21 477 | montagne | 110 | 110 € | le hameau, Gósol (Berguedà), Cerdanya (part de Lleida), Noguera, Pallars Jussà, Pallars Sobirà, Solsonès, La Massana, Sant Julià de Lòria, Andorra la Vella, Escaldes-Engordany |
+| ES-25-14 | Gósol (Berguedà) | 207 | montagne | 36 | 11 € | Alt Urgell, Solsonès |
+| ES-25-15 | Cerdanya (part de Lleida) | 3 806 | montagne | 154 | 46 € | Alt Urgell, Encamp, Escaldes-Engordany |
+| ES-25-26 | Pallars Sobirà | 7 332 | montagne | 214 | 64 € | Alt Urgell, Alta Ribagorça, Pallars Jussà, Aran, La Massana |
+| ES-25-25 | Pallars Jussà | 13 593 | montagne | 291 | 87 € | Alt Urgell, Alta Ribagorça, Noguera, Pallars Sobirà |
+| ES-25-35 | Solsonès | 15 578 | montagne | 312 | 94 € | Alt Urgell, Gósol (Berguedà), Noguera, Segarra |
+| ES-25-23 | Noguera | 39 957 | collines | 440 | 150 € | Alt Urgell, Pallars Jussà, Pla d’Urgell, Segarra, Segrià, Solsonès, Urgell |
+| ES-25-05 | Alta Ribagorça | 4 051 | montagne | 159 | 48 € | Pallars Jussà, Pallars Sobirà, Aran |
+| ES-25-39 | Aran | 10 651 | montagne | 258 | 77 € | Alta Ribagorça, Pallars Sobirà |
+| ES-25-32 | Segarra | 22 853 | collines | 333 | 113 € | Noguera, Solsonès, Urgell |
+| ES-25-38 | Urgell | 39 294 | plaine | 396 | 149 € | Garrigues, Noguera, Pla d’Urgell, Segarra |
+| ES-25-27 | Pla d’Urgell | 38 529 | plaine | 393 | 147 € | Garrigues, Noguera, Segrià, Urgell |
+| ES-25-18 | Garrigues | 19 268 | collines | 305 | 104 € | Pla d’Urgell, Segrià, Urgell |
+| ES-25-33 | Segrià | 221 630 | plaine | 942 | 353 € | Garrigues, Noguera, Pla d’Urgell |
+| AD-06 | Sant Julià de Lòria | 10 256 | montagne | 253 | 76 € | Alt Urgell, Andorra la Vella, Escaldes-Engordany |
+| AD-04 | La Massana | 12 148 | montagne | 276 | 83 € | Alt Urgell, Pallars Sobirà, Encamp, Ordino, Andorra la Vella, Escaldes-Engordany |
+| AD-05 | Ordino | 5 679 | montagne | 188 | 57 € | Canillo, La Massana |
+| AD-02 | Canillo | 6 457 | montagne | 201 | 60 € | Encamp, Ordino |
+| AD-03 | Encamp | 13 520 | montagne | 291 | 87 € | Cerdanya (part de Lleida), Canillo, La Massana, Escaldes-Engordany |
+| AD-08 | Escaldes-Engordany | 16 162 | montagne | 318 | 95 € | Alt Urgell, Cerdanya (part de Lleida), Encamp, La Massana, Sant Julià de Lòria, Andorra la Vella |
+| AD-07 | Andorra la Vella | 24 836 | montagne, capitale | 512 | 118 € | Alt Urgell, La Massana, Sant Julià de Lòria, Escaldes-Engordany |
+
+**Sources** (vérifiées le 28/12/2026). Comarques : [Idescat, API EMEX](https://api.idescat.cat/emex/v1/), population 2025 d'après le cens annuel de l'INE ; la somme des 14 territoires donne 458 226 habitants, la population officielle de la province au 1ᵉʳ janvier 2025. Les comarques à cheval sur deux provinces ne comptent que leurs communes de Lleida : 6 pour la Cerdanya, Gósol seul pour le Berguedà. Paroisses : [Departament d'Estadística d'Andorra](https://www.estadistica.ad), note A001 du 26/01/2026, population au 31/12/2025 (total 89 058). Voisinages : communes limitrophes d'après les contours de l'IGN espagnol (paquet `es-atlas`) et limites administratives d'OpenStreetMap pour l'Andorre. Montagne : [loi catalane 2/1983](https://www.boe.es/buscar/act.php?id=BOE-A-1983-9111), article 2.2 ; l'Alta Ribagorça, créée après cette loi, et l'Andorre y sont ajoutées. Le partage collines / plaine est un choix de jeu.
+
+**À l'écran.** Économie → Monde → pli « Conquêtes », replié (un lien d'Aujourd'hui l'ouvre directement, `#/economie/conquetes`) : quatre étapes numérotées (Choisir, Voter, Aider, Bataille), une phrase « quoi faire maintenant », les cibles avec leurs chances, gains, coût et pertes, la cible conseillée, la campagne en cours, les territoires tenus, le détail du calcul. Aujourd'hui : conseil (voter, aider, proposer) et coup de main avec le rôle le plus utile. La Gazette a une section « Conquêtes », et chaque victoire entre dans la frise.
+
+**Équilibrage** (`node scripts/simulate-army.mjs --conquest` : 60 nuits jouées par le vrai moteur, à l'Acte III, 15 tirages par village, médianes et étendue ; « jamais » = aucun tirage). Le village vise l'Alt Urgell, puis l'Andorre, puis le reste, dès 55 % de chances avant préparation (25 % après 30 nuits) :
+
+| Village (60 nuits, Acte III) | Puissance J7 / J30 / J60 | Alt Urgell | Toute l’Andorre | Province de Lleida | Territoires à J60 | Batailles gagnées / perdues | Tribut / nuit (fin) | Troupes perdues | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Pauvre | 30 / 81 / 82 | nuit 37 (32–47, 13/15) | jamais | jamais | 2/21 | 2 / 2 | 121 € | 5 200 € | 16 % | 934 → 3 528 € |
+| Moyen | 363 / 1 385 / 2 082 | nuit 4 (4–14) | nuit 28 (20–38) | nuit 59 (49–59, 8/15) | 21/21 | 21 / 3 | 2 129 € | 75 000 € | 15 % | 16 642 → 27 760 € |
+| Moyen, 7 joueurs | 363 / 1 523 / 2 208 | nuit 4 (4–14) | nuit 23 (18–35) | nuit 59 (44–60, 12/15) | 21/21 | 21 / 3 | 2 129 € | 72 000 € | 15 % | 17 405 → 30 529 € |
+| Riche | 1 166 / 4 151 / 6 335 | nuit 2 (2–7) | nuit 16 (16–26) | nuit 47 (42–56) | 21/21 | 21 / 1 | 2 129 € | 51 000 € | 22 % | 25 083 → 36 597 € |
+
+À 7 joueurs, l'Alt Urgell tombe la première semaine et l'Andorre en trois semaines environ, comme visé. Un village pauvre, à 2 joueurs actifs, prend l'Alt Urgell au bout de cinq semaines et n'atteint pas l'Andorre en 60 nuits.
+
+> **Précisions V9.1.** Moteur `src/engine/territories.ts` (données et sources, `territoryDistance`) et `src/engine/conquest.ts` (`conquestOf` normalisé, `attackableTerritories`, `territoryDefense`, `battleOdds`, `launchCampaign` / `voteCampaign` / `prepareCampaign`, `processConquest` dans `closeDay` juste avant `processArmy` : tribut, vote échu, bataille). Constantes `CONQUEST_*`, `CAMPAIGN_*`. Graine de la bataille : village, cible, jour. État `village_state.life.conquest` = `{ held, campaign, rest_until, last, wins, defeats }`. Actions `launch_campaign` (0 ⚡, `params.territory`), `vote_campaign` (0 ⚡, `params.answer`), `prepare_campaign` (1 ⚡, `params.role` = intel | supply | assault, geste d'entraide du bilan). Grand livre : catégorie `conquest`. Événements titrés « Conquêtes : … ». **Aucune migration.**
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

@@ -3,7 +3,7 @@
  * Les valeurs citées explicitement par le GDD sont marquées [GDD §x] ; les autres sont
  * des précisions d'implémentation V3.8 (modifiables ici, puis documentées dans docs/GDD.md).
  */
-import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode } from './types.ts';
+import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode, CampaignRole, TerritoryKind, TerritoryRelief } from './types.ts';
 
 export const TIMEZONE = 'Europe/Madrid';
 /** Nombre maximal de jours rattrapés en un seul appel à applyElapsedTime. */
@@ -689,7 +689,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops', 'prepare_campaign']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -708,6 +708,8 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   sovereign_tier: '👑',
   internet_installed: '📶',
   army_founded: '🪖',
+  conquest_victory: '🚩',
+  conquest_complete: '🏆',
   barracks_upgraded: '🏰',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
@@ -2065,3 +2067,97 @@ export const ARMY_THREAT_COEF = 0.25; // [GDD §5.24]
 export const ARMY_THREAT_MAX = 5; // [GDD §5.24]
 /** Titre des événements de l'armée (section « L'armée du village » de La Gazette). */
 export const ARMY_EVENT_PREFIX = 'Armée : '; // [GDD §5.24]
+
+// ---------------------------------------------------------------------------
+// Conquêtes [GDD §5.25, V9.1] : la vallée, la province de Lleida, l'Andorre
+// ---------------------------------------------------------------------------
+export const CONQUEST_MIN_ACT: ActNumber = 3; // [GDD §5.25]
+/** Défense = racine(population réelle) × coefficient × relief × capitale × résistance du pays. */
+export const CONQUEST_DEFENSE_COEF = 2; // [GDD §5.25]
+export const CONQUEST_RELIEF: Record<TerritoryRelief, { label: string; mult: number }> = {
+  plain: { label: 'plaine', mult: 1 },
+  hill: { label: 'collines', mult: 1.1 },
+  mountain: { label: 'montagne', mult: 1.25 },
+}; // [GDD §5.25]
+export const CONQUEST_CAPITAL_MULT = 1.3; // [GDD §5.25]
+/** Territoire du hameau (l'Alt Urgell) : on y connaît tout le monde. */
+export const CONQUEST_HOME_MULT = 0.3; // [GDD §5.25]
+/** Résistance : un pays qui a perdu tous ses autres territoires défend presque (1 + ce coefficient) fois mieux. */
+export const CONQUEST_RESISTANCE = 1; // [GDD §5.25]
+/** Chance de victoire = P² / (P² + D²), bornée (en %). */
+export const CONQUEST_CHANCE_MIN = 5; // [GDD §5.25]
+export const CONQUEST_CHANCE_MAX = 95; // [GDD §5.25]
+/** Coût d'une campagne par frontière à franchir, plus les rations des troupes. */
+export const CONQUEST_COST_EUR = 300; // [GDD §5.25]
+export const CONQUEST_COST_RATIONS = 10; // [GDD §5.25]
+export const CONQUEST_RATIONS_PER_TROOP = 0.2; // [GDD §5.25]
+export const CONQUEST_COST_FUEL_L = 20; // [GDD §5.25]
+/** Neige réelle (cm) qui ralentit une attaque en montagne, et puissance perdue (%). */
+export const CONQUEST_SNOW_CM = 5; // [GDD §5.25]
+export const CONQUEST_SNOW_PCT = 25; // [GDD §5.25]
+/** Troupes perdues (%) : victoire (× défense / attaque) et défaite. */
+export const CONQUEST_LOSS_WIN_PCT = 8; // [GDD §5.25]
+export const CONQUEST_LOSS_DEFEAT_PCT = 20; // [GDD §5.25]
+export const CONQUEST_LOSS_DEFEAT_MIN_PCT = 10; // [GDD §5.25]
+/** Repos après une défaite (jours). */
+export const CONQUEST_REST_DAYS = 3; // [GDD §5.25]
+/** Tribut par nuit = racine(population) × coefficient ; butin = tant de nuits de tribut. */
+export const CONQUEST_TRIBUTE_COEF = 0.75; // [GDD §5.25]
+export const CONQUEST_LOOT_NIGHTS = 10; // [GDD §5.25]
+/** Expérience et moral des troupes, moral du village après une bataille. */
+export const CONQUEST_XP_WIN = 4; // [GDD §5.25]
+export const CONQUEST_XP_DEFEAT = 2; // [GDD §5.25]
+export const CONQUEST_ARMY_MORALE_WIN = 5; // [GDD §5.25]
+export const CONQUEST_ARMY_MORALE_DEFEAT = 10; // [GDD §5.25]
+export const CONQUEST_MORALE_WIN = 2; // [GDD §5.25]
+export const CONQUEST_MORALE_DEFEAT = 2; // [GDD §5.25]
+/** Jours pour voter (jour de la proposition compris), puis jours de préparation : 1 = bataille la nuit suivant le lendemain. */
+export const CAMPAIGN_VOTE_DAYS = 2; // [GDD §5.25]
+export const CAMPAIGN_DAYS: Record<TerritoryKind, number> = { comarca: 1, parish: 1 }; // [GDD §5.25]
+export interface CampaignRoleDef {
+  id: CampaignRole;
+  icon: string;
+  label: string;
+  effect: string;
+}
+/** Coups de main utiles par rôle, et effet de chacun (%). */
+export const CAMPAIGN_ROLE_MAX = 5; // [GDD §5.25]
+export const CAMPAIGN_INTEL_PCT = 5; // [GDD §5.25]
+export const CAMPAIGN_ASSAULT_PCT = 5; // [GDD §5.25]
+export const CAMPAIGN_SUPPLY_PCT = 10; // [GDD §5.25]
+/** Coups de main de ravitaillement qui effacent l'effet de la neige. */
+export const CAMPAIGN_SUPPLY_CLEARS_SNOW = 3; // [GDD §5.25]
+export const CAMPAIGN_ROLES: readonly CampaignRoleDef[] = [
+  { id: 'intel', icon: '🔭', label: 'Renseignement', effect: `défense en face −${CAMPAIGN_INTEL_PCT} %` },
+  { id: 'supply', icon: '🥖', label: 'Ravitaillement', effect: `pertes −${CAMPAIGN_SUPPLY_PCT} %, neige moins gênante` },
+  { id: 'assault', icon: '🎺', label: 'Assaut', effect: `puissance +${CAMPAIGN_ASSAULT_PCT} %` },
+]; // [GDD §5.25]
+export interface ConquestSetDef {
+  id: string;
+  /** Début du code des territoires concernés. */
+  prefix: string;
+  label: string;
+  bonus_eur: number;
+  morale: number;
+  summary: string;
+}
+/** Ensembles complets : prime versée une fois. */
+export const CONQUEST_SETS: readonly ConquestSetDef[] = [
+  { id: 'andorra', prefix: 'AD-', label: 'Toute l’Andorre', bonus_eur: 5000, morale: 5, summary: 'Les sept paroisses arborent le casque ailé, et les boutiques détaxées restent ouvertes.' },
+  { id: 'lleida', prefix: 'ES-25-', label: 'Toute la province de Lleida', bonus_eur: 10000, morale: 5, summary: 'Des Pyrénées à la plaine du Segre, on sert désormais la soupe à l’heure gauloise.' },
+]; // [GDD §5.25]
+export const CONQUEST_VICTORY_LINES: readonly string[] = [
+  'Après deux heures de banjo sous leurs fenêtres, les défenseurs ont demandé grâce.',
+  'La garnison a échangé les clés contre trois jambons et une recette de ratafia.',
+  'Tout le monde s’est perdu dans le brouillard, mais nos troupes se sont perdues du bon côté.',
+  'La bataille de tomates a été rude ; la nôtre était mieux mûre.',
+  'Les défenseurs ont vu arriver nos moutons en formation et ont préféré signer.',
+]; // [GDD §5.25]
+export const CONQUEST_DEFEAT_LINES: readonly string[] = [
+  'Un barrage de tracteurs bien garés a eu raison de l’offensive.',
+  'Les défenseurs avaient prévu une paella : la moitié des troupes est restée à table.',
+  'La carte était à l’envers, et le col était fermé.',
+  'En face, ils avaient plus de tomates, et un bien meilleur lanceur.',
+]; // [GDD §5.25]
+/** Titre des événements des conquêtes (section « Conquêtes » de La Gazette). */
+export const CONQUEST_EVENT_PREFIX = 'Conquêtes : '; // [GDD §5.25]

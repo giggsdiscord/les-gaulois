@@ -60,6 +60,7 @@ export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: rea
   3: [
     { label: 'Reconnaissance internationale', codes: ['international_recognition'] },
     { label: 'Armée : blindés, avions, fort et citadelle', codes: [] },
+    { label: 'Conquêtes : l’Alt Urgell, puis l’Andorre et la province de Lleida', codes: ['launch_campaign', 'vote_campaign', 'prepare_campaign'] },
     // Même action qu'à l'Acte II : le poste construit ajoute les passeports (pas d'action propre)
     { label: 'Poste-frontière : contrôle des passeports', codes: [] },
     { label: 'Éditoriaux et concerts des BOR', codes: ['editorial', 'bor_concert'] },

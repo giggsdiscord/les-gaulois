@@ -288,6 +288,8 @@ export interface VillageLife {
   commons?: CommonsState;
   /** Armée du village (V9.0) : troupes, caserne, expérience, moral, dépense soumise au vote. */
   army?: ArmyState;
+  /** Conquêtes (V9.1) : territoires tenus et campagne en cours (rien d'autre n'est enregistré). */
+  conquest?: ConquestState;
   /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
   daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
@@ -716,6 +718,47 @@ export interface ArmyState {
   /** Nuits impayées d'affilée. */
   unpaid_nights?: number;
   last?: ArmyNight | null;
+}
+
+export type TerritoryKind = 'comarca' | 'parish';
+export type TerritoryRelief = 'plain' | 'hill' | 'mountain';
+/** Coup de main sur une campagne : renseignement, ravitaillement, assaut. */
+export type CampaignRole = 'intel' | 'supply' | 'assault';
+
+/** Campagne en cours (V9.1) : au vote, puis en préparation jusqu'à la bataille. */
+export interface ConquestCampaign {
+  target: string;
+  by: string;
+  day: string;
+  status: 'vote' | 'prep';
+  /** Dernier jour du vote. */
+  due_day: string;
+  votes: Record<string, boolean>;
+  /** La bataille a lieu dans la nuit qui clôt ce jour. */
+  battle_day: string | null;
+  prep: Record<CampaignRole, number>;
+  /** Joueurs qui ont aidé ce jour-là. */
+  helpers: { day: string; players: string[] } | null;
+}
+
+/** Résultat de la dernière bataille (V9.1). */
+export interface BattleReport {
+  day: string;
+  target: string;
+  won: boolean;
+  chance: number;
+  losses: Partial<Record<ArmyUnitKey, number>>;
+  loot_eur: number;
+}
+
+/** Conquêtes (V9.1). Toutes les clés sont facultatives : lues normalisées par conquestOf. */
+export interface ConquestState {
+  held?: Record<string, { since: string }>;
+  campaign?: ConquestCampaign | null;
+  rest_until?: string | null;
+  last?: BattleReport | null;
+  wins?: number;
+  defeats?: number;
 }
 
 /** Caisse du village (V7.3). Toutes les clés sont facultatives. */

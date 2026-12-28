@@ -17,6 +17,7 @@ import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } f
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
 import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
+import { campaignVoteBlocker, launchCampaign, prepareCampaign, voteCampaign } from './conquest.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, findOrder, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
@@ -816,6 +817,33 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const r = asAction(() => drillTroops(ctx.s, ctx.fx, ctx.actor, dayKeyOf(ctx.now)));
       return `🎖️ ${r.team ? 'Équipe au complet ! ' : ''}Expérience +${fr1(r.xp)}, puissance ${r.before} → ${r.after}${r.done < C.ARMY_DRILL_TEAM ? ` (${r.done}/${C.ARMY_DRILL_TEAM} aujourd’hui)` : ''}.`;
+    },
+  },
+  // Conquêtes (V9.1) [GDD §5.25] : proposer, voter, préparer ; la bataille se joue la nuit
+  {
+    code: 'launch_campaign', label: 'Proposer une campagne', description: 'Choisissez un territoire qui touche les vôtres. Le village vote à la majorité ; la caisse paie alors le ravitaillement et la bataille a lieu la nuit du lendemain.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => launchCampaign(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.territory, dayKeyOf(ctx.now)));
+      if (r.status === 'launched') return `🚩 En marche vers ${r.def.the} : ${r.chance} % de chances avant préparation.`;
+      return `🚩 Campagne proposée (${r.def.name}, ${r.chance} % de chances avant préparation). Votre oui est compté, le village vote.`;
+    },
+  },
+  {
+    code: 'vote_campaign', label: 'Voter la campagne', description: 'Oui ou non à la campagne proposée. La majorité des joueurs décide aussitôt ; sinon, décompte à l’échéance.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    precheck: (s, req) => campaignVoteBlocker(s.village, req.params?.answer),
+    run: (ctx) => {
+      const r = asAction(() => voteCampaign(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.answer, dayKeyOf(ctx.now)));
+      if (r === 'launched') return '🚩 Majorité atteinte : la campagne commence. Chacun peut maintenant aider.';
+      if (r === 'refused') return '🗳️ Majorité contre : la campagne est abandonnée.';
+      return `🗳️ Vote enregistré (${ctx.req.params?.answer === 'yes' ? 'oui' : 'non'}) : en attente des autres voix.`;
+    },
+  },
+  {
+    code: 'prepare_campaign', label: 'Aider la campagne', description: `Une fois par jour et par joueur. Renseignement : défense en face −${C.CAMPAIGN_INTEL_PCT} %. Ravitaillement : pertes −${C.CAMPAIGN_SUPPLY_PCT} %, neige moins gênante. Assaut : puissance +${C.CAMPAIGN_ASSAULT_PCT} %.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => prepareCampaign(ctx.s, ctx.actor, ctx.req.params?.role, dayKeyOf(ctx.now)));
+      const gain = r.role.id === 'supply' ? `pertes en cas de défaite ${fr1(r.before.lossDefeat)} → ${fr1(r.after.lossDefeat)} %` : `chances de victoire ${r.before.chance} → ${r.after.chance} %`;
+      return `${r.role.icon} ${r.role.label} (${r.done}/${C.CAMPAIGN_ROLE_MAX}) : ${gain}.`;
     },
   },
   // Grandes sociétés (V6.7) [GDD §5.17] : internet, impôt sur les sociétés, vote d'implantation
