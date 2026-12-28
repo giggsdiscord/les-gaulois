@@ -37,6 +37,7 @@ export * from './neighbors.ts';
 export * from './visitors.ts';
 export * from './hazards.ts';
 export * from './commons.ts';
+export * from './poles.ts';
 export * from './army.ts';
 export * from './territories.ts';
 export type { ZoneId } from './worldTerritories.ts';

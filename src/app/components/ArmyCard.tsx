@@ -82,10 +82,32 @@ export function ArmyCard() {
         </div>
       )}
 
+      {view.troops > 0 && view.myPole && (
+        <section className="flex items-center gap-2 rounded-xl border border-moss-600/40 bg-white px-3 py-2" data-my-pole>
+          <span className="w-7 shrink-0 text-center text-xl" aria-hidden="true">
+            {view.myPole.def.icon}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold leading-snug">
+              Mon pôle : {view.myPole.def.label} <span className="font-normal text-ink-soft">niv. {view.myPole.level}/{C.ARMY_POLE_LEVELS.length}</span>
+            </p>
+            <p className="text-xs text-ink-soft">
+              {view.myPole.next ? `Niveau ${view.myPole.level + 1} (${view.myPole.next.done}/${view.myPole.next.steps}) : ${view.myPole.nextEffect}` : view.myPole.effect}
+            </p>
+            {view.myPole.blocked && view.myPole.next && <p className="text-xs text-ink-soft">{view.myPole.blocked}</p>}
+          </div>
+          {view.myPole.next && !view.myPole.blocked && (
+            <Button size="sm" variant="moss" className="min-h-11 shrink-0" disabled={off} onClick={() => void act('develop_pole')}>
+              {eur(view.myPole.next.cost_eur)}
+            </Button>
+          )}
+        </section>
+      )}
+
       <section>
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-display text-base text-ink">
-            Troupes <span className="text-xs text-ink-soft">{view.lodged}/{view.cap} places</span>
+            Troupes <span className="text-xs text-ink-soft">{view.lodged}/{view.cap} places{view.lodged >= view.cap && ', caserne pleine'}</span>
           </h3>
           <div className="w-36 shrink-0">
             <Segmented<Qty> value={qty} onChange={setQty} options={QTY.map((q) => ({ id: q, label: `×${q}` }))} />
@@ -104,7 +126,7 @@ export function ArmyCard() {
                 <p className="text-xs text-ink-soft">
                   <strong className="text-ink">{eur(u.cost)}</strong> · puissance {u.def.power * Number(qty)} · solde {eur(u.def.pay_eur * Number(qty))}/nuit
                 </p>
-                {u.blocked && u.blocked !== ARMY_VOTE_BUSY && <p className="text-xs text-ember-700">{u.blocked}</p>}
+                {u.blocked && u.blocked !== ARMY_VOTE_BUSY && !u.blocked.startsWith('Caserne pleine') && <p className="text-xs text-ember-700">{u.blocked}</p>}
               </div>
               <Button size="sm" className="min-h-11 shrink-0" aria-label={`${u.vote ? 'Proposer' : 'Recruter'} ${qty} ${(qty === '1' ? u.def.label : u.def.plural).toLowerCase()}`} variant={u.vote ? 'secondary' : 'primary'} disabled={off || !!u.blocked} onClick={() => void act('recruit_troops', { unit: u.def.id }, Number(qty))}>
                 {u.vote ? '🗳️ Proposer' : 'Recruter'}
@@ -113,7 +135,7 @@ export function ArmyCard() {
           ))}
         </ul>
         <p className="mt-1 text-xs text-ink-soft">
-          La caisse du village paie. Sans vote : encore {eur(view.freeLeft)} aujourd’hui ; au-delà (🗳️), la majorité décide{o ? ', une demande à la fois : tranchez d’abord le vote en cours' : ''}.
+          {o ? 'Une demande à la fois : tranchez d’abord le vote en cours.' : `Payé par la caisse. Sans vote : ${eur(view.freeLeft)} aujourd’hui.`}
         </p>
         {view.units.some((u) => u.locked && u.count === 0) && (
           <p className="mt-1 text-xs text-ink-soft">
@@ -136,12 +158,26 @@ export function ArmyCard() {
         )}
       </section>
 
-      <More label="Comment la puissance est calculée">
+      <More label="Pôles de chacun et calcul de la puissance">
+        <ul className="space-y-1.5 text-sm" data-poles>
+          {view.poles.map((x) => (
+            <li key={x.def.role}>
+              <span className="font-semibold">
+                {x.def.icon} {x.def.label} — {x.mine ? 'vous' : x.who}
+              </span>{' '}
+              <span className="text-xs text-ink-soft">niv. {x.level}/{C.ARMY_POLE_LEVELS.length} · {x.effect}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-ink-soft">
+          Chacun développe son pôle une fois par jour, sans vote. La caisse du village paie de {eur(C.ARMY_POLE_LEVELS[0]!.cost_eur)} à {eur(C.ARMY_POLE_LEVELS[C.ARMY_POLE_LEVELS.length - 1]!.cost_eur)} par versement, jamais votre bourse.
+        </p>
         <ul className="space-y-0.5 text-sm">
           {[
             ['Troupes', String(p.base)],
             [`Expérience (${Math.round(view.xp)}/100)`, mult(p.xpMult)],
             [`Moral des troupes (${Math.round(view.morale)}/100)`, mult(p.moraleMult)],
+            ...(p.forgeMult > 1 ? [['Forge & arsenal', mult(p.forgeMult)]] : []),
             ['Dissuasion du hameau', `+ ${p.deterrence}`],
             ...(p.allies > 0 ? [['Renfort des pays alliés', `+ ${p.allies}`]] : []),
             ['Sociétés de défense installées', `+ ${p.companies}`],
@@ -154,7 +190,7 @@ export function ArmyCard() {
           ))}
         </ul>
         <p className="text-xs text-ink-soft">
-          La solde part de la caisse chaque nuit, sans jamais la faire passer sous {eur(C.ARMY_TREASURY_FLOOR_EUR)}. Première nuit impayée : le moral chute. À partir de la {C.ARMY_DESERT_AFTER_NIGHTS}ᵉ d’affilée, un quart des troupes s’en va.
+          Au-delà de {eur(C.ARMY_FREE_DAILY_EUR)} par jour pour tout le village, recruter ou agrandir (🗳️) demande la majorité. La solde part de la caisse chaque nuit, sans jamais la faire passer sous {eur(C.ARMY_TREASURY_FLOOR_EUR)}. Première nuit impayée : le moral chute. À partir de la {C.ARMY_DESERT_AFTER_NIGHTS}ᵉ d’affilée, un quart des troupes s’en va.
         </p>
       </More>
     </div>

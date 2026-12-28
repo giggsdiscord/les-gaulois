@@ -181,7 +181,7 @@ export function ConquestCard() {
                 ...(d.home < 1 ? [['On y connaît tout le monde', mult(d.home)]] : []),
                 ['Résistance du pays entamé', mult(d.resistance)],
                 ...(d.zone > 1 ? [['Loin du hameau, ils nous attendent', mult(d.zone)]] : []),
-                ['Coups de main de renseignement', mult(odds.intelMult)],
+                ['Renseignement et transmissions', mult(odds.intelMult)],
               ].map(([l, x]) => (
                 <li key={l} className="flex justify-between gap-2">
                   <span>{l}</span>

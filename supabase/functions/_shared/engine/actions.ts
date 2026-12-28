@@ -17,7 +17,7 @@ import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
-import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
+import { developPole, drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
 import { campaignVoteBlocker, defendTerritory, easeTension, launchCampaign, prepareCampaign, setGuard, treatyBlocker, voteCampaign, voteTreaty } from './conquest.ts';
 import { COUNTRY_LABEL } from './territories.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
@@ -819,6 +819,15 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const r = asAction(() => drillTroops(ctx.s, ctx.fx, ctx.actor, dayKeyOf(ctx.now)));
       return `🎖️ ${r.team ? 'Équipe au complet ! ' : ''}Expérience +${fr1(r.xp)}, puissance ${r.before} → ${r.after}${r.done < C.ARMY_DRILL_TEAM ? ` (${r.done}/${C.ARMY_DRILL_TEAM} aujourd’hui)` : ''}.`;
+    },
+  },
+  {
+    code: 'develop_pole', label: 'Développer mon pôle d’armée', description: 'Une fois par jour, sans vote : la caisse du village verse de 100 à 500 € à votre pôle. Après quelques versements, il monte de niveau et son effet grandit pour toute l’armée.', roles: C.ARMY_POLES.map((p) => p.role), apCost: 0, delegable: false, target: 'none',
+    run: (ctx) => {
+      const { before, after } = asAction(() => developPole(ctx.s, ctx.fx, ctx.actor, dayKeyOf(ctx.now)));
+      const { def } = after;
+      if (after.level > before.level) return `${def.icon} ${def.label} : niveau ${after.level} ! ${def.text.replace('{n}', String(after.pct)).replace(/^./, (c) => c.toUpperCase())}.`;
+      return `${def.icon} ${def.label} : ${after.next!.done}/${after.next!.steps} versements vers le niveau ${after.level + 1}.`;
     },
   },
   // Conquêtes (V9.1) [GDD §5.25] : proposer, voter, préparer ; la bataille se joue la nuit

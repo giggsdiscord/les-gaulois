@@ -248,6 +248,12 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
     expect(led.map((l) => l.account)).toEqual(expect.arrayContaining(['treasury', 'private']));
     const ev = await rows<{ event_type: string }>("SELECT event_type FROM game_events WHERE title LIKE 'Conquêtes : %'");
     expect(ev.map((e) => e.event_type)).toEqual(expect.arrayContaining(['conquest_treaty', 'world_title']));
+
+    // Pôle personnel (V9.4) : sans vote, payé par la caisse
+    const pole = await play('develop_pole', TIPHAINE, new Date(night.getTime() + 60_000));
+    expect(pole.result.ok, pole.result.error ?? '').toBe(true);
+    const [w] = await rows<{ life: { army: { poles: Record<string, { steps: number }> } } }>('SELECT life FROM village_state LIMIT 1');
+    expect(w!.life.army.poles.civil_eng!.steps).toBe(1);
   });
 
   it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {

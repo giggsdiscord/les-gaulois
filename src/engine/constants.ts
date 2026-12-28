@@ -716,6 +716,7 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   world_title: '🌍',
   world_master: '🌍',
   barracks_upgraded: '🏰',
+  army_pole_max: '🎖️',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
   energy_tier: '⚡',
@@ -2073,6 +2074,36 @@ export const ARMY_SHIP_MAX = 6; // [GDD §5.24]
 /** Menace sur le périmètre en moins chaque nuit : racine(puissance) × coefficient, plafonnée. */
 export const ARMY_THREAT_COEF = 0.25; // [GDD §5.24]
 export const ARMY_THREAT_MAX = 5; // [GDD §5.24]
+/** Pôles personnels (V9.4) : un joueur, un effet, aucun vote. */
+export type ArmyPoleEffect = 'losses' | 'fortify' | 'pay' | 'power' | 'intel';
+export interface ArmyPoleDef {
+  role: RoleCode;
+  effect: ArmyPoleEffect;
+  icon: string;
+  label: string;
+  /** Effet par niveau, en %. */
+  pct: number;
+  /** « pertes en bataille −{n} % » : {n} = effet cumulé. */
+  text: string;
+  summary: string;
+}
+export const ARMY_POLES: readonly ArmyPoleDef[] = [ // [GDD §5.24]
+  { role: 'druid', effect: 'losses', icon: '🚑', label: 'Infirmerie de campagne', pct: 6, text: 'pertes en bataille −{n} %', summary: 'Potion pour tout le monde, pansements pour les distraits.' },
+  { role: 'civil_eng', effect: 'fortify', icon: '🏗️', label: 'Génie & fortifications', pct: 6, text: 'garnisons +{n} % en défense', summary: 'Des remparts droits, d’équerre et conformes au PLU.' },
+  { role: 'treasurer_physio', effect: 'pay', icon: '📦', label: 'Intendance', pct: 3, text: 'solde des troupes −{n} %', summary: 'Chaque chaussette est comptée, et rendue avant la fin du mois.' },
+  { role: 'smith_diplo', effect: 'power', icon: '⚒️', label: 'Forge & arsenal', pct: 2, text: 'puissance des troupes +{n} %', summary: 'Tout ce qui grince est graissé, tout ce qui brille est encore chaud.' },
+  { role: 'water_eng', effect: 'intel', icon: '📡', label: 'Transmissions & drones', pct: 2, text: 'défense adverse −{n} %', summary: 'On sait tout de l’ennemi, même ce qu’il mange à midi.' },
+];
+/** Un versement par jour et par pôle : `cost_eur` € de la caisse, `steps` versements pour monter d'un niveau. */
+export const ARMY_POLE_LEVELS: readonly { steps: number; cost_eur: number; act: ActNumber }[] = [ // [GDD §5.24]
+  { steps: 3, cost_eur: 100, act: 1 },
+  { steps: 5, cost_eur: 200, act: 1 },
+  { steps: 7, cost_eur: 300, act: 2 },
+  { steps: 10, cost_eur: 400, act: 3 },
+  { steps: 15, cost_eur: 500, act: 3 },
+];
+/** Un pôle n'est jamais développé si la caisse doit passer sous ce montant : un village pauvre garde de quoi partir en campagne. */
+export const ARMY_POLE_RESERVE_EUR = 5000; // [GDD §5.24]
 /** Titre des événements de l'armée (section « L'armée du village » de La Gazette). */
 export const ARMY_EVENT_PREFIX = 'Armée : '; // [GDD §5.24]
 

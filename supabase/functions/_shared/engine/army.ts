@@ -8,6 +8,7 @@
  * - **Entraînement** (1 ⚡, une fois par jour et par joueur) : expérience et moral ; à 3 joueurs le
  *   même jour, le dernier entraînement compte double.
  * - **Puissance** = troupes × expérience × moral, plus la dissuasion et les sociétés de défense.
+ * - **Pôles personnels** (V9.4, poles.ts) : cinq joueurs développent chacun le leur, sans vote.
  * - **Nuit** : la solde est payée sans jamais entamer le plancher de la caisse. Première nuit impayée :
  *   avertissement ; ensuite, une partie des troupes déserte. L'armée fait baisser la menace.
  * État dans `village_state.life.army` : aucune migration.
@@ -19,6 +20,7 @@ import { pushEvent, pushLedger } from './effects.ts';
 import { ensureLife, lifeOf } from './life.ts';
 import { clamp, gauge, money, stepToward } from './math.ts';
 import { activePlayers } from './population.ts';
+import { findArmyPole, polePct, poleStatus, type PoleStatus } from './poles.ts';
 import { allyPower } from './regimes.ts';
 import { holdsPort } from './territories.ts';
 import type { ArmyOrder, ArmyState, ArmyUnitKey, EngineEffects, GameSnapshot, Player, VillageState } from './types.ts';
@@ -81,6 +83,11 @@ export function armyPay(units: Readonly<Record<ArmyUnitKey, number>>): number {
   return C.ARMY_UNITS.reduce((n, u) => n + units[u.id] * u.pay_eur, 0);
 }
 
+/** Solde réellement due : l'Intendance (V9.4) en retire une part. */
+export function armyPayDue(v: ArmyVillage): number {
+  return Math.round(armyPay(armyOf(v).units) * (1 - polePct(v, 'pay') / 100));
+}
+
 const basePower = (units: Readonly<Record<ArmyUnitKey, number>>) => C.ARMY_UNITS.reduce((n, u) => n + units[u.id] * u.power, 0);
 
 /** « 1 milicien », « 3 gardes montagne ». */
@@ -93,7 +100,9 @@ export interface ArmyPower {
   base: number;
   xpMult: number;
   moraleMult: number;
-  /** Troupes × expérience × moral. */
+  /** Forge & arsenal (V9.4). */
+  forgeMult: number;
+  /** Troupes × expérience × moral × forge. */
   troops: number;
   deterrence: number;
   companies: number;
@@ -108,7 +117,8 @@ export function armyPower(v: PowerVillage): ArmyPower {
   const base = basePower(a.units);
   const xpMult = 1 + a.xp / 100;
   const moraleMult = C.ARMY_MORALE_MULT_BASE + (C.ARMY_MORALE_MULT_SLOPE * a.morale) / 100;
-  const troops = Math.round(base * xpMult * moraleMult);
+  const forgeMult = 1 + polePct(v, 'power') / 100;
+  const troops = Math.round(base * xpMult * moraleMult * forgeMult);
   const on = base > 0;
   const deterrence = on ? Math.floor(clamp(Number(v.deterrence_level) || 0, 0, 5)) * C.ARMY_DETERRENCE_POWER : 0;
   let companies = 0;
@@ -119,7 +129,7 @@ export function armyPower(v: PowerVillage): ArmyPower {
     }
   }
   const allies = on ? allyPower(v) : 0;
-  return { base, xpMult, moraleMult, troops, deterrence, companies, allies, total: troops + deterrence + companies + allies };
+  return { base, xpMult, moraleMult, forgeMult, troops, deterrence, companies, allies, total: troops + deterrence + companies + allies };
 }
 
 /** Baisse de la menace sur le périmètre, par nuit. */
@@ -129,7 +139,7 @@ export function armyThreatDrop(power: number): number {
 
 /** Nuits de solde que la caisse peut payer sans aucune recette (null = pas de solde). */
 export function armyNightsLeft(v: Pick<VillageState, 'life' | 'treasury_eur'>): number | null {
-  const pay = armyPay(armyOf(v).units);
+  const pay = armyPayDue(v);
   return pay > 0 ? Math.max(0, Math.floor((v.treasury_eur - C.ARMY_TREASURY_FLOOR_EUR) / pay)) : null;
 }
 
@@ -336,6 +346,43 @@ export function drillTroops(s: GameSnapshot, fx: EngineEffects, actor: Player, d
 }
 
 // ---------------------------------------------------------------------------
+// Pôles personnels (V9.4) : chacun le sien, sans vote
+// ---------------------------------------------------------------------------
+export function poleBlocker(v: BuyVillage, role: Player['role_code'], day?: string): string | null {
+  const def = findArmyPole(role);
+  if (!def) return 'Votre métier n’a pas de pôle d’armée.';
+  if (troopCount(armyOf(v).units) === 0) return 'Recrutez d’abord un milicien : un pôle sans troupes ne sert à rien.';
+  const p = poleStatus(v, def);
+  if (!p.next) return 'Votre pôle est déjà au niveau maximal.';
+  if (v.act_number < p.next.act) return `Niveau ${p.level + 1} : à partir de l’Acte ${ROMAN[p.next.act]}.`;
+  if (day !== undefined && p.day === day) return 'Déjà développé aujourd’hui : revenez demain.';
+  const need = C.ARMY_POLE_RESERVE_EUR + p.next.cost_eur;
+  if (v.treasury_eur < need) return `Caisse trop juste : il faut ${need} € (versement et ${C.ARMY_POLE_RESERVE_EUR} € de réserve).`;
+  return null;
+}
+
+export function developPole(s: GameSnapshot, fx: EngineEffects, actor: Player, day: string): { before: PoleStatus; after: PoleStatus } {
+  const v = s.village;
+  const b = poleBlocker(v, actor.role_code, day);
+  if (b) throw new Error(b);
+  const def = findArmyPole(actor.role_code)!;
+  const before = poleStatus(v, def);
+  const a = ensureArmy(v);
+  const done = Math.max(0, Math.floor(Number(a.poles?.[def.role]?.steps) || 0));
+  a.poles = { ...(a.poles ?? {}), [def.role]: { steps: done + 1, day } };
+  pay(s, fx, before.next!.cost_eur, `Pôle d’armée : ${def.label.toLowerCase()}`, actor.id);
+  const after = poleStatus(v, def);
+  if (after.level > before.level) {
+    pushEvent(fx, s, {
+      event_type: after.next ? 'army_pole' : 'army_pole_max',
+      title: `${C.ARMY_EVENT_PREFIX}${def.label.toLowerCase()} au niveau ${after.level}`,
+      body: `${actor.display_name} : ${def.text.replace('{n}', String(after.pct))}. ${def.summary}`,
+    });
+  }
+  return { before, after };
+}
+
+// ---------------------------------------------------------------------------
 // Nuit
 // ---------------------------------------------------------------------------
 /** Troupes qui désertent : un quart de chaque unité ; au moins une, de la moins chère présente. */
@@ -377,7 +424,7 @@ export function processArmy(s: GameSnapshot, fx: EngineEffects, endedKey: string
 
   // 2. Solde : jamais sous le plancher de la caisse
   const a = ensureArmy(v);
-  const due = armyPay(cur.units);
+  const due = armyPayDue(v);
   const paid = money(clamp(v.treasury_eur - C.ARMY_TREASURY_FLOOR_EUR, 0, due));
   if (paid > 0) pay(s, fx, paid, paid < due ? 'Solde des troupes (incomplète)' : 'Solde des troupes', null);
   let deserted = 0;

@@ -109,6 +109,7 @@ function run(def, draw = 0) {
     }
     if (E.armyOf(s.village).order) for (const p of s.players.filter((x) => x.is_active_slot)) if (E.armyOf(s.village).order) act(now, p.id, 'vote_army_order', { answer: 'yes' }, undefined, last);
     for (const p of ids.slice(0, 3)) if (!E.drillBlocker(s.village, p, day)) act(now, p, 'train_troops', {}, undefined, last);
+    for (const p of ids) act(now, p, 'develop_pole', {}, undefined, last);
     if (CONQUEST) {
       // Ces villages ne cultivent rien : la caisse achète aussi leurs rations et leur gasoil
       const buy = (catalog_item_id) => {

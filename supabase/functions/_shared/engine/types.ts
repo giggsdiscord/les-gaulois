@@ -713,6 +713,8 @@ export interface ArmyState {
   /** Achats sans vote du jour. */
   spent?: { day: string; eur: number } | null;
   order?: ArmyOrder | null;
+  /** Pôles personnels (V9.4) : métier → versements faits et jour du dernier. */
+  poles?: Partial<Record<RoleCode, { steps: number; day: string }>>;
   /** Joueurs qui ont entraîné les troupes ce jour-là. */
   drills?: { day: string; players: string[] } | null;
   /** Nuits impayées d'affilée. */

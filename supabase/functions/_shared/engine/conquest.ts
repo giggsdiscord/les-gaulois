@@ -26,6 +26,7 @@ import { pushEvent, pushLedger } from './effects.ts';
 import { ensureLife, lifeOf } from './life.ts';
 import { clamp, gauge, money } from './math.ts';
 import { activePlayers } from './population.ts';
+import { polePct } from './poles.ts';
 import { allyCountryPower, countriesUnder, findRegime, regimeOf } from './regimes.ts';
 import { createRng, type Rng } from './rng.ts';
 import {
@@ -331,11 +332,12 @@ export function battleOdds(v: OddsVillage, def: TerritoryDef, prep: ConquestCamp
   const frontMult = C.CONQUEST_FRONT_MULT[frontOf(v, def.id)]!;
   const attack = Math.round(power * assaultMult * snowMult * frontMult);
   const defense = territoryDefense(v, def);
-  const intelMult = 1 - (steps(prep.intel) * C.CAMPAIGN_INTEL_PCT) / 100;
+  // Transmissions & drones (V9.4) : on connaît déjà une partie des défenses
+  const intelMult = (1 - (steps(prep.intel) * C.CAMPAIGN_INTEL_PCT) / 100) * (1 - polePct(v, 'intel') / 100);
   const defenders = Math.round(defense.total * intelMult);
   const ratio = attack > 0 ? defenders / attack : 1;
   // Seules les troupes envoyées sur ce front peuvent être perdues
-  const care = (1 - (steps(prep.supply) * C.CAMPAIGN_SUPPLY_PCT) / 100) * frontMult;
+  const care = (1 - (steps(prep.supply) * C.CAMPAIGN_SUPPLY_PCT) / 100) * frontMult * (1 - polePct(v, 'losses') / 100);
   return {
     power, assaultMult, snowMult, frontMult, attack, defense, intelMult, defenders, chance: duel(attack, defenders),
     lossWin: money(Math.min(1, ratio) * C.CONQUEST_LOSS_WIN_PCT * care),
@@ -527,7 +529,7 @@ export function counterOdds(v: PowerVillage, from: TerritoryDef, target: Territo
   const guardMult = regimeOf(v, target.country)?.self_guard ?? C.CONQUEST_GUARDS[level]!.mult;
   // On n'envoie pas toute une province contre un village : moyenne (géométrique) des deux territoires
   const attack = Math.round(Math.sqrt(baseDefense(from) * baseDefense(target)) * C.COUNTER_FORCE * resistanceOf(from, held) * zoneMult(from) * force);
-  const guards = Math.round(baseDefense(target) * C.CONQUEST_RELIEF[target.relief].mult * guardMult * (cut ? C.CONQUEST_CUT_MULT : 1));
+  const guards = Math.round(baseDefense(target) * C.CONQUEST_RELIEF[target.relief].mult * guardMult * (cut ? C.CONQUEST_CUT_MULT : 1) * (1 + polePct(v, 'fortify') / 100));
   const army = cut ? 0 : Math.round((armyPower(v).total * C.COUNTER_ARMY_PCT) / 100);
   const helpMult = 1 + (Math.min(helps, C.COUNTER_HELP_MAX) * C.COUNTER_HELP_PCT) / 100;
   const defense = Math.round((guards + army) * helpMult);

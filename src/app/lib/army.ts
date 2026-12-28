@@ -11,7 +11,7 @@ import {
   armyOf,
   armyOrderBlocker,
   armyOrderText,
-  armyPay,
+  armyPayDue,
   armyPower,
   armyThreatDrop,
   barracksBlocker,
@@ -19,10 +19,13 @@ import {
   drillBlocker,
   drillsToday,
   nextBarracks,
+  poleBlocker,
+  poleStatus,
   recruitBlocker,
   barracksCount,
   troopCount,
   type ArmyPower,
+  type PoleStatus,
 } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
 
@@ -43,7 +46,19 @@ export interface ArmyUnitRow {
   vote: boolean;
 }
 
+export interface PoleRow extends PoleStatus {
+  /** Joueur du pôle. */
+  who: string;
+  mine: boolean;
+  /** Effet actuel (ou du premier niveau s'il n'y en a pas encore). */
+  effect: string;
+  nextEffect: string | null;
+}
+
 export interface ArmyView {
+  /** Pôles personnels (V9.4) : le vôtre à part, avec la raison d'un refus. */
+  poles: PoleRow[];
+  myPole: (PoleRow & { blocked: string | null }) | null;
   troops: number;
   /** Places prises à la caserne : les bateaux restent à quai. */
   lodged: number;
@@ -73,7 +88,7 @@ export function armyView(data: Data, now: Date, qty = 1): ArmyView {
   const a = armyOf(v);
   const troops = troopCount(a.units);
   const power = armyPower(v);
-  const pay = armyPay(a.units);
+  const pay = armyPayDue(v);
   const nights = armyNightsLeft(v);
   const freeLeft = armyFreeLeft(v, day);
   const units = C.ARMY_UNITS.map((def): ArmyUnitRow => {
@@ -98,25 +113,35 @@ export function armyView(data: Data, now: Date, qty = 1): ArmyView {
     };
   }
   const drill = { done: drillsToday(v, day).length, blocked: drillBlocker(v, data.me.id, day) };
+  const effectAt = (def: C.ArmyPoleDef, level: number) => def.text.replace('{n}', String(level * def.pct));
+  const poles = C.ARMY_POLES.flatMap((def): PoleRow[] => {
+    const p = data.players.find((x) => x.role_code === def.role && x.is_active_slot);
+    if (!p) return [];
+    const st = poleStatus(v, def);
+    return [{ ...st, who: p.display_name, mine: p.id === data.me.id, effect: st.level > 0 ? effectAt(def, st.level) : 'pas encore d’effet', nextEffect: st.next ? effectAt(def, st.level + 1) : null }];
+  });
+  const mine = poles.find((p) => p.mine);
+  const myPole = mine ? { ...mine, blocked: poleBlocker(v, mine.def.role, day) } : null;
   const unpaid = a.unpaid_nights > 0;
   const tip =
     order && order.mine === null ? 'Un vote attend votre voix.'
     : unpaid ? 'La solde n’est plus payée : remplissez la caisse, sinon des troupes partent cette nuit.'
     : troops === 0 ? (units[0]!.blocked ?? `Commencez ici : recrutez un premier milicien (${euros(C.ARMY_UNITS[0]!.price_eur)}, payés par la caisse).`)
     : !drill.blocked ? 'Entraînez les troupes : 1 ⚡, une fois par jour.'
+    : myPole && !myPole.blocked ? 'Développez votre pôle : une fois par jour, sans vote.'
     : order && !order.waitingCash ? `Vote en cours : encore ${order.needed - order.yes} oui pour ${order.text.toLowerCase()}. Prévenez les autres !`
     : barracksCount(a.units) >= a.barracks.cap ? 'Caserne pleine : agrandissez-la.'
     : 'Tout est en ordre pour aujourd’hui. Recrutez si la caisse le permet.';
   return {
     troops, lodged: barracksCount(a.units), cap: a.barracks.cap, power, threatDrop: armyThreatDrop(power.total), pay, nights, unpaid, xp: a.xp, morale: a.morale, freeLeft, units,
     barracks: { def: a.barracks, next, blocked: next ? barracksBlocker(v) ?? (next.cost_eur > freeLeft && o ? ARMY_VOTE_BUSY : null) : null },
-    drill, order, tip,
+    drill, order, tip, poles, myPole,
     summary: troops === 0 ? 'Levez vos premières troupes' : `Puissance ${power.total} · solde ${euros(pay)} par nuit`,
   };
 }
 
 export interface ArmyTodo {
-  key: 'army:pay' | 'army:vote' | 'army:train' | 'army:start';
+  key: 'army:pay' | 'army:vote' | 'army:train' | 'army:start' | 'army:pole';
   emoji: string;
   title: string;
   short: string;
@@ -125,7 +150,7 @@ export interface ArmyTodo {
   urgent: boolean;
   score: number;
   /** null : se joue dans la carte Armée. */
-  actionCode: 'train_troops' | 'recruit_troops' | null;
+  actionCode: 'train_troops' | 'recruit_troops' | 'develop_pole' | null;
 }
 
 /** Un seul conseil à la fois : solde en danger, vote, entraînement, puis premières troupes. */
@@ -154,6 +179,14 @@ export function armyTodo(view: ArmyView): ArmyTodo | null {
       gain: 'puissance de l’armée', actionCode: 'train_troops',
     };
   }
+  const p = view.myPole;
+  if (p && !p.blocked && p.next) {
+    return {
+      key: 'army:pole', emoji: p.def.icon, title: `Développer votre pôle : ${p.def.label}`, urgent: false, score: 38,
+      short: `${euros(p.next.cost_eur)} de la caisse, sans vote · ${p.next.done}/${p.next.steps} vers le niveau ${p.level + 1}`,
+      why: 'C’est votre partie de l’armée : vous seul la développez, une fois par jour.', gain: p.nextEffect!, actionCode: 'develop_pole',
+    };
+  }
   if (view.troops === 0 && !view.units[0]!.blocked) {
     return {
       key: 'army:start', emoji: '🪖', title: 'Recruter un premier milicien', urgent: false, score: 34,
@@ -165,7 +198,7 @@ export function armyTodo(view: ArmyView): ArmyTodo | null {
   return null;
 }
 
-export type ArmyCode = 'recruit_troops' | 'upgrade_barracks' | 'vote_army_order' | 'train_troops';
+export type ArmyCode = 'recruit_troops' | 'upgrade_barracks' | 'vote_army_order' | 'train_troops' | 'develop_pole';
 
 /** Blocages du menu Agir (sinon on appuie et on se fait refuser). */
 export function armyBlockers(data: Data, now: Date): Record<ArmyCode, string | null> {
@@ -175,6 +208,7 @@ export function armyBlockers(data: Data, now: Date): Record<ArmyCode, string | n
     upgrade_barracks: view.barracks.next ? view.barracks.blocked : 'La caserne est déjà au niveau maximal.',
     vote_army_order: armyOrderBlocker(data.village),
     train_troops: view.drill.blocked,
+    develop_pole: view.myPole?.blocked ?? null,
   };
 }
 

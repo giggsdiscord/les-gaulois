@@ -52,6 +52,25 @@ describe('Armée (interface + démo)', () => {
     expect(armyChoices('recruit_troops', data, api.now())!.options).toHaveLength(C.ARMY_UNITS.length);
   });
 
+  it('pôle personnel (V9.4) : le mien à développer, ceux des autres en liste, rien pour qui n’en a pas', async () => {
+    let { api, data } = await as(6);
+    expect(armyView(data, api.now()).myPole!.blocked).toMatch(/milicien/);
+    await api.action({ action_code: 'recruit_troops', params: { unit: 'militia' } });
+    await api.action({ action_code: 'train_troops', params: {} });
+    data = await api.loadAll();
+    const view = armyView(data, api.now());
+    expect(view.poles.map((p) => p.who).sort()).toEqual(['Alex', 'Guillem', 'Julio', 'Tanguy', 'Tiphaine']);
+    expect(view.tip).toMatch(/Développez votre pôle/);
+    expect(armyTodo(view)).toMatchObject({ key: 'army:pole', actionCode: 'develop_pole' });
+    expect((await api.action({ action_code: 'develop_pole', params: {} })).ok).toBe(true);
+    data = await api.loadAll();
+    expect(armyView(data, api.now()).myPole).toMatchObject({ level: 0, next: { done: 1, steps: 3 }, blocked: expect.stringMatching(/demain/) });
+    expect(situationFor(data, null, api.now()).army!.develop_pole).toMatch(/demain/);
+    expect(categoryOf('develop_pole')?.id).toBe('ordre');
+    ({ api, data } = await as(1));
+    expect(armyView(data, api.now()).myPole).toBeNull();
+  });
+
   it('démo : recruter, s’entraîner, proposer une dépense, voter à plusieurs', async () => {
     let { api, data } = await as(2);
     expect((await api.action({ action_code: 'recruit_troops', params: { unit: 'militia' }, quantity: 2 })).ok).toBe(true);
