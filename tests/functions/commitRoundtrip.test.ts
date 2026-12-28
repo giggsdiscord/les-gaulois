@@ -129,12 +129,30 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
     expect(after.snapshot.players.find((p) => p.id === GUILLEM)!.action_points).toBeGreaterThan(3);
   });
 
+  it('nuit avec une armée (V9.0) : solde, vote échu et menace acceptés par la base', async () => {
+    const [v0] = await rows<{ last_tick_at: string }>('SELECT last_tick_at FROM village_state LIMIT 1');
+    const night = new Date(new Date(v0!.last_tick_at).getTime() + 86_400_000);
+    const day = new Date(night.getTime() - 86_400_000).toISOString().slice(0, 10);
+    const army = {
+      units: { militia: 7, drone: 3, air: 1 }, barracks: 2, xp: 33.33, morale: 61.7,
+      order: { kind: 'barracks', unit: null, qty: 3, cost_eur: 6000, by: GUILLEM, day, due_day: day, votes: { [GUILLEM]: true } },
+    };
+    await db.query(`UPDATE village_state SET treasury_eur = 30000.55, perimeter_threat_pct = 42.42, act_number = 3, life = jsonb_set(life, '{army}', $1::jsonb) WHERE TRUE`, [JSON.stringify(army)]);
+    const out = await play('train_troops', TIPHAINE, night);
+    expect(out.result.ok, out.result.error ?? '').toBe(true);
+    const [v] = await rows<{ perimeter_threat_pct: number; life: { army: { barracks: number; order: unknown; xp: number; last: { due_eur: number; paid_eur: number }; drills: { players: string[] } } } }>('SELECT perimeter_threat_pct, life FROM village_state LIMIT 1');
+    expect(v!.life.army).toMatchObject({ barracks: 3, order: null, last: { due_eur: 274, paid_eur: 274 }, drills: { players: [TIPHAINE] } });
+    expect(Number(v!.perimeter_threat_pct)).toBeLessThan(42.42);
+    const pay = await rows<{ amount_eur: number }>("SELECT amount_eur FROM ledger_entries WHERE label = 'Solde des troupes'");
+    expect(pay.map((l) => Number(l.amount_eur))).toEqual([-274]);
+  });
+
   it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {
     await db.exec(`UPDATE players SET action_points = 3 WHERE action_points > 3;
       ALTER TABLE players DROP CONSTRAINT players_action_points_check;
       ALTER TABLE players ADD CONSTRAINT players_action_points_check CHECK (action_points BETWEEN 0 AND 3);`);
     const state = await loadState();
-    const session = new GameSession(state, { now: new Date(Date.now() + 3 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
+    const session = new GameSession(state, { now: new Date(Date.now() + 4 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
     session.tick();
     const payload = session.commitPayload();
     const send = (p: unknown) => db.query('SELECT engine_commit($1, $2::jsonb)', [state.snapshot.village.revision, JSON.stringify(p)]);

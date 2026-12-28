@@ -3,6 +3,7 @@
  * recherche et actions récentes. Pur (aucun DOM) : testé dans tests/app/actionHints.test.ts.
  * La validation qui fait foi reste celle du moteur (performAction).
  */
+import { armyBlockers, type ArmyCode } from './army.ts';
 import { commonsBlockers } from './commons.ts';
 import { incomeChoices } from './income.ts';
 import { constants as C, confessionQuote, dailyBonusQuote, dayKey, penanceBlocker, hazardBlocker, currentCollective, forestBan, neighborHelpBlocker, permitBlocker, visitorBlocker, freeParcels, openBuildingProjects, getAction, isAfter, isSunday, lifeOf, pantryAmount, type ActionDef } from '../engine.ts';
@@ -30,6 +31,8 @@ export interface ActionSituation {
   neighborHelp?: string | null;
   /** Caisse du village (V7.3) : coffre vide, toits déjà loués, aucun contrat (null = possible). */
   commons?: Partial<Record<'collect_village_vault' | 'lease_roofs' | 'work_public_contract', string | null>>;
+  /** Armée (V9.0) : caserne pleine, rien à voter, déjà entraînée… (null = possible). */
+  army?: Partial<Record<ArmyCode, string | null>>;
   /** Événements extérieurs (V7.2) : pourquoi on ne peut pas aider (null = possible). */
   hazard?: string | null;
   /** Visiteurs (V5.9) : pourquoi on ne peut pas répondre (null = possible). */
@@ -71,6 +74,7 @@ export function situationFor(data: Pick<GameData, 'me' | 'players' | 'village'> 
     visitor: visitorBlocker(data.village, now),
     hazard: hazardBlocker(data.village, dayKey(now)),
     commons: commonsBlockers(data, now),
+    army: armyBlockers(data, now),
     income: incomeBlockers({ village: data.village, structures: data.structures ?? [] }),
     election: electionSituation(data, holder.id === me.id, now),
     daily: dailySituation(data, now),
@@ -109,6 +113,7 @@ export function actionBlockReason(def: ActionDef, s: ActionSituation): string | 
   if (def.code === 'answer_visitor' && s.visitor) return s.visitor;
   if (def.code === 'face_hazard' && s.hazard) return s.hazard;
   if (s.commons && def.code in s.commons && s.commons[def.code as keyof typeof s.commons]) return s.commons[def.code as keyof typeof s.commons]!;
+  if (s.army && def.code in s.army && s.army[def.code as ArmyCode]) return s.army[def.code as ArmyCode]!;
   if (s.daily && def.code in s.daily && s.daily[def.code as keyof typeof s.daily]) return s.daily[def.code as keyof typeof s.daily]!;
   if (s.income && def.code in s.income && s.income[def.code as keyof typeof s.income]) return s.income[def.code as keyof typeof s.income]!;
   // Filières (V5.6)

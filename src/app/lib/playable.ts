@@ -8,6 +8,7 @@
 import { getAction, type ActionDef, type ActionRequest, type GameSnapshot } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
 import { actionBlockReason, type ActionSituation } from './actionHints.ts';
+import { armyChoices } from './army.ts';
 import { businessChoices, businessView, sellAllPreview } from './business.ts';
 import { companyChoices } from './companies.ts';
 import { domainChoices, domainView } from './domain.ts';
@@ -27,7 +28,7 @@ export function playableReason(def: ActionDef, data: GameData, situation: Action
   if (base) return base;
 
   // Options à choisir : toutes refusées = action refusée
-  const choice = incomeChoices(def.code, data) ?? domainChoices(def.code, data) ?? businessChoices(def.code, data) ?? companyChoices(def.code, data) ?? servicesChoices(def.code, data, situation.now) ?? hazardChoices(def.code, data, situation.now);
+  const choice = incomeChoices(def.code, data) ?? domainChoices(def.code, data) ?? businessChoices(def.code, data) ?? companyChoices(def.code, data) ?? servicesChoices(def.code, data, situation.now) ?? hazardChoices(def.code, data, situation.now) ?? armyChoices(def.code, data, situation.now);
   if (choice) {
     if (choice.options.length === 0) return 'Rien à choisir pour l’instant.';
     if (choice.options.every((o) => o.blocked)) return choice.options[0]!.blocked;

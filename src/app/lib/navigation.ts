@@ -19,7 +19,7 @@ export interface TabDef {
 export const TABS: readonly TabDef[] = [
   { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Commencez ici : « Tout récolter » ramasse vos gains en un geste. Puis votre énergie, les 4 réserves du hameau, les 3 à 5 choses à faire maintenant (bouton « Faire ») et vos quêtes du jour, de la semaine et de l’Acte.' },
   { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Dessous : les événements (visiteurs, voisins), vos villageois (postes, humeur, ordres gratuits : prime, grâce, pilori, bannissement, exécution) et la gestion automatique (résidents, chauffage, entretien).' },
-  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'L’argent, en trois pages : Village (caisse commune, marché, installations), Moi (votre champ, vos entreprises) et Monde (le rang du hameau face aux vrais pays).' },
+  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'L’argent, en trois pages : Village (caisse commune, marché, installations), Moi (votre champ, vos entreprises) et Monde (l’armée du village et son rang face aux vrais pays).' },
   { id: 'agora', label: 'Agora', emoji: '🏛️', summary: 'La politique : scrutins, élections, immigration, tribunal, Constitution et duels.' },
   { id: 'taverne', label: 'Taverne', emoji: '🍻', summary: 'Le chat du hameau, la salle de l’Agora et les chuchotements, avec la Gazette du jour et le bilan de la semaine épinglés.' },
 ];

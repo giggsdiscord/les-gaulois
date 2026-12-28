@@ -1,12 +1,13 @@
 /**
  * Onglet Économie (V6.3), en 3 sous-onglets depuis la V8.9 : « Village » (caisse, marché,
  * installations, fonds souverain), « Moi » (domaine, entreprises, services) et « Monde » (PIB & rang
- * mondial). Un seul pli ouvert par défaut par sous-onglet. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
+ * mondial, armée depuis la V9.0). Un seul pli ouvert par défaut par sous-onglet. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
  * le menu du compte (#/compte/fournisseurs, #/compte/registre).
  */
 import { useMemo, useState } from 'react';
 import { CATALOG, constants, getAction, purchaseCost, type CatalogItem, type VillageState } from '../engine.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
+import { ArmyCard } from '../components/ArmyCard.tsx';
 import { BusinessCard } from '../components/BusinessCard.tsx';
 import { CommonsCard } from '../components/CommonsCard.tsx';
 import { DomainCard } from '../components/DomainCard.tsx';
@@ -20,6 +21,7 @@ import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
 import { domainView } from '../lib/domain.ts';
 import { businessView, sellAllPreview } from '../lib/business.ts';
+import { armyView } from '../lib/army.ts';
 import { commonsView } from '../lib/commons.ts';
 import { fundView } from '../lib/funds.ts';
 import { gdpSummary, gdpView } from '../lib/gdp.ts';
@@ -180,13 +182,19 @@ function MyEconomy() {
   );
 }
 
-/** Sous-onglet « Monde » : le hameau face aux vrais pays. */
+/** Sous-onglet « Monde » : l'armée, puis le hameau face aux vrais pays. */
 function WorldEconomy() {
   const data = useData();
+  const now = useNow(60_000);
   const gdp = useMemo(() => gdpView(data), [data]);
+  const army = useMemo(() => armyView(data, now), [data, now]);
+  const vote = army.order !== null && army.order.mine === null;
   return (
     <>
-      <Fold id="eco-gdp" defaultOpen emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
+      <Fold id="eco-army" defaultOpen emoji="🪖" title="Armée" summary={army.summary} badge={army.unpaid ? <Badge tone="ember">!</Badge> : vote ? <Badge tone="gold">🗳️</Badge> : undefined}>
+        <ArmyCard />
+      </Fold>
+      <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
         <GdpCard />
       </Fold>
     </>

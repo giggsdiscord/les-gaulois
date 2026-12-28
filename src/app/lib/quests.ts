@@ -50,6 +50,7 @@ export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: rea
     { label: 'Fonds souverain placé en Bourse', codes: ['buy_etf'] },
     { label: 'Élections des portefeuilles', codes: ['run_for_office', 'vote_election'] },
     { label: 'Champ solaire et micro-barrage', codes: ['build_solar', 'build_dam'] },
+    { label: 'Armée : gardes montagne, drones et caserne de pierre', codes: [] },
     { label: 'Garde, douanes et contrebande', codes: ['guard_rounds', 'inspect_cargo', 'smuggling_run'] },
     // Mon domaine (V6.5) : paliers débloqués dans les règles du domaine (pas d'action propre)
     { label: 'Domaine : maïs et raisin, mas catalan et villa, champ jusqu’au niveau 7, 9 parcelles', codes: [] },
@@ -58,6 +59,7 @@ export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: rea
   ],
   3: [
     { label: 'Reconnaissance internationale', codes: ['international_recognition'] },
+    { label: 'Armée : blindés, avions, fort et citadelle', codes: [] },
     { label: 'Poste-frontière', codes: ['border_control'] },
     { label: 'Banquets et concerts des BOR', codes: ['organize_banquet', 'bor_concert'] },
     { label: 'Ferme de minage et micro-réacteur', codes: ['connect_mining_farm', 'build_microreactor'] },

@@ -58,6 +58,7 @@ import { closeServicesWeek, processServices } from './services.ts';
 import { closeParishWeek, processConfessions } from './confession.ts';
 import { closeHazardWeek, processHazards } from './hazards.ts';
 import { closeCommonsWeek, processCommons } from './commons.ts';
+import { processArmy } from './army.ts';
 import { closeCorpTaxWeek, processCompanies } from './companies.ts';
 import { processGdp } from './gdp.ts';
 import { autoAssignResidents, autoBuyHeatingWood, autoUpkeep } from './autopilot.ts';
@@ -121,6 +122,8 @@ function closeDay(s: GameSnapshot, fx: EngineEffects, endedKey: string, midnight
   processCommons(s, fx, endedKey, createRng(`${v.id}:commons:${endedKey}`));
   // Grandes sociétés (V6.7) : impôt, puissance, départs, proposition d'implantation
   processCompanies(s, fx, endedKey, createRng(`${v.id}:companies:${endedKey}`));
+  // Armée du village (V9.0) : après les recettes — vote échu, solde, désertions, menace
+  processArmy(s, fx, endedKey);
   // PIB du hameau (V6.8) : courbe, pays dépassés, Acte IV « Puissance souveraine »
   processGdp(s, fx, endedKey);
   refreshDerived(s, midnight, season, fx, endedKey);

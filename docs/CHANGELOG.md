@@ -1,5 +1,15 @@
 # Historique des versions du GDD
 
+### V9.0 — 28/12/2026 — L'armée du village
+- **Cinq unités** (milice, gardes montagne, drones, blindés, aviation) débloquées par Acte, une **caserne à 5 niveaux**, tout payé par la caisse du village.
+- **Recrutement** immédiat jusqu'à 500 € par jour pour tout le village ; au-delà, vote à la majorité.
+- **Entraîner les troupes** (1 ⚡, une fois par jour et par joueur) : le troisième joueur du jour compte double.
+- **Puissance** détaillée terme par terme ; chaque nuit, elle fait baisser la menace sur le périmètre.
+- **Solde** payée chaque nuit sans faire passer la caisse sous 1 000 € ; après deux nuits impayées, un quart des troupes déserte.
+- Interface : pli « Armée » en tête d'Économie → Monde, conseils dans Aujourd'hui, coup de main, section dans la Gazette.
+- Équilibrage simulé sur 60 nuits (`scripts/simulate-army.mjs`, tableau au GDD §5.24).
+- Aucune migration ; Edge Functions à redéployer (push).
+
 ### V8.9 — 28/12/2026 — Simplification & interface
 - **« Tout récolter »** en tête d'Aujourd'hui : prime du jour, coffre du village, coffre privé et récoltes mûres en un geste, avec le détail des gains ; une étape refusée n'arrête pas les autres. La confession reste à part.
 - **Économie en 3 sous-onglets** : Village, Moi, Monde. Un seul pli ouvert par défaut ; chaque page tient dans deux hauteurs d'écran (environ 3 450 px avant).

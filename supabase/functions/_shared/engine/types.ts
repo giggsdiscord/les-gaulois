@@ -286,6 +286,8 @@ export interface VillageLife {
   hazard_last_week_eur?: number;
   /** Caisse du village (V7.3) : coffre commun, loyers, taxe communale votée, contrats de la région. */
   commons?: CommonsState;
+  /** Armée du village (V9.0) : troupes, caserne, expérience, moral, dépense soumise au vote. */
+  army?: ArmyState;
   /** Prime du jour (V7.0) : joueur → dernier jour réclamé et série de jours d'affilée. */
   daily_bonus?: Record<string, { day: string; streak: number }>;
   /** Entreprises privées, coffre et intendant de chaque joueur (V6.6) : joueur → état. */
@@ -667,6 +669,53 @@ export interface VisitorVisit {
   /** Jour local d'arrivée (AAAA-MM-JJ) et heure limite de réponse (ISO). */
   day: string;
   due_at: string;
+}
+
+export type ArmyUnitKey = 'militia' | 'mountain_guard' | 'drone' | 'armor' | 'air';
+
+/** Dépense militaire soumise au vote (V9.0). */
+export interface ArmyOrder {
+  kind: 'unit' | 'barracks';
+  /** Unité demandée (null pour la caserne). */
+  unit: ArmyUnitKey | null;
+  /** Quantité demandée, ou niveau de caserne visé. */
+  qty: number;
+  cost_eur: number;
+  by: string;
+  day: string;
+  due_day: string;
+  votes: Record<string, boolean>;
+}
+
+/** Bilan militaire d'une nuit (V9.0). */
+export interface ArmyNight {
+  day: string;
+  due_eur: number;
+  paid_eur: number;
+  /** Troupes parties faute de solde. */
+  deserted: number;
+  threat_drop: number;
+  power: number;
+}
+
+/** Armée du village (V9.0). Toutes les clés sont facultatives : lue normalisée par armyOf. */
+export interface ArmyState {
+  /** Premières troupes déjà annoncées. */
+  founded?: boolean;
+  units?: Partial<Record<ArmyUnitKey, number>>;
+  /** Niveau de la caserne (1 par défaut). */
+  barracks?: number;
+  /** Expérience et moral des troupes (0–100). */
+  xp?: number;
+  morale?: number;
+  /** Achats sans vote du jour. */
+  spent?: { day: string; eur: number } | null;
+  order?: ArmyOrder | null;
+  /** Joueurs qui ont entraîné les troupes ce jour-là. */
+  drills?: { day: string; players: string[] } | null;
+  /** Nuits impayées d'affilée. */
+  unpaid_nights?: number;
+  last?: ArmyNight | null;
 }
 
 /** Caisse du village (V7.3). Toutes les clés sont facultatives. */

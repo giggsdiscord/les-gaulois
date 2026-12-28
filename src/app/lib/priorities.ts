@@ -46,6 +46,7 @@ import { confessionTodo, confessionView } from './confession.ts';
 import { neighborPriorityScore, neighborsView } from './neighbors.ts';
 import { visitorPriorityScore, visitorsView } from './visitors.ts';
 import { hazardsView, hazardTodo } from './hazards.ts';
+import { armyTodo, armyView } from './army.ts';
 import { commonsTodo, commonsView } from './commons.ts';
 import { incomeView } from './income.ts';
 import { fundView } from './funds.ts';
@@ -500,6 +501,14 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
   // Caisse du village (V7.3) : coffre commun, contrat de la région, toits à louer
   for (const t of commonsTodo(commonsView(data, now))) {
     P.add({ key: t.key, emoji: t.emoji, title: t.title, urgent: t.urgent, score: t.score, short: t.short, why: t.why, actionCode: t.actionCode, gain: t.gain });
+  }
+  // Armée (V9.0) : solde en danger, vote, entraînement ou premières troupes
+  const army = armyTodo(armyView(data, now));
+  if (army) {
+    P.add({
+      key: army.key, emoji: army.emoji, title: army.title, urgent: army.urgent, score: army.score, short: army.short, why: army.why, gain: army.gain,
+      actionCode: army.actionCode, ...(army.actionCode ? {} : { route: { name: 'economie', param: 'monde' } }),
+    });
   }
   // Événements extérieurs (V7.2) : une alerte météo attend des coups de main
   const hz = hazardTodo(hazardsView(data, now));

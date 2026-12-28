@@ -3,7 +3,7 @@
  * Les valeurs citées explicitement par le GDD sont marquées [GDD §x] ; les autres sont
  * des précisions d'implémentation V3.8 (modifiables ici, puis documentées dans docs/GDD.md).
  */
-import type { ActNumber, CalendarSeason, Portfolio, RoleCode, SpecialtyCode } from './types.ts';
+import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode } from './types.ts';
 
 export const TIMEZONE = 'Europe/Madrid';
 /** Nombre maximal de jours rattrapés en un seul appel à applyElapsedTime. */
@@ -689,7 +689,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -707,6 +707,8 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   sovereign_act: '👑',
   sovereign_tier: '👑',
   internet_installed: '📶',
+  army_founded: '🪖',
+  barracks_upgraded: '🏰',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
   energy_tier: '⚡',
@@ -1984,3 +1986,82 @@ export const CONTRACT_GAUGE_WIN = 3; // [GDD §5.22]
 export const CONTRACT_GAUGE_LOSS = 4; // [GDD §5.22]
 /** Titre des événements de la caisse du village (Gazette). */
 export const COMMONS_EVENT_PREFIX = 'Caisse du village : '; // [GDD §5.22]
+
+// ---------------------------------------------------------------------------
+// Armée du village [GDD §5.24, V9.0] : payée par la caisse du village, jamais par l'argent privé
+// ---------------------------------------------------------------------------
+export interface ArmyUnitDef {
+  id: ArmyUnitKey;
+  icon: string;
+  /** Nom au singulier et au pluriel. */
+  label: string;
+  plural: string;
+  act: ActNumber;
+  price_eur: number;
+  power: number;
+  /** Solde par nuit et par unité. */
+  pay_eur: number;
+  summary: string;
+}
+export const ARMY_UNITS: readonly ArmyUnitDef[] = [
+  { id: 'militia', icon: '🪖', label: 'Milicien', plural: 'Miliciens', act: 1, price_eur: 200, power: 1, pay_eur: 2, summary: 'Un volontaire, un casque trop grand et une fourche.' },
+  { id: 'mountain_guard', icon: '⛷️', label: 'Garde montagne', plural: 'Gardes montagne', act: 2, price_eur: 900, power: 5, pay_eur: 8, summary: 'Connaît chaque sentier, et tous les raccourcis.' },
+  { id: 'drone', icon: '🛸', label: 'Drone', plural: 'Drones', act: 2, price_eur: 3000, power: 18, pay_eur: 20, summary: 'Surveille la vallée, effraie surtout les poules.' },
+  { id: 'armor', icon: '🚜', label: 'Blindé', plural: 'Blindés', act: 3, price_eur: 12000, power: 80, pay_eur: 70, summary: 'Un tracteur très, très renforcé.' },
+  { id: 'air', icon: '✈️', label: 'Avion', plural: 'Avions', act: 3, price_eur: 40000, power: 300, pay_eur: 200, summary: 'Décolle du pré d’en bas quand les moutons veulent bien.' },
+]; // [GDD §5.24]
+export interface BarracksLevelDef {
+  level: number;
+  act: ActNumber;
+  name: string;
+  cost_eur: number;
+  /** Plafond de troupes. */
+  cap: number;
+  /** Expérience gagnée à chaque entraînement. */
+  drill_xp: number;
+}
+/** Caserne : le niveau 1 est offert (une grange prêtée). */
+export const BARRACKS_LEVELS: readonly BarracksLevelDef[] = [
+  { level: 1, act: 1, name: 'Grange aménagée', cost_eur: 0, cap: 10, drill_xp: 2 },
+  { level: 2, act: 1, name: 'Poste de garde', cost_eur: 1500, cap: 25, drill_xp: 2.5 },
+  { level: 3, act: 2, name: 'Caserne de pierre', cost_eur: 6000, cap: 50, drill_xp: 3 },
+  { level: 4, act: 3, name: 'Fort de montagne', cost_eur: 20000, cap: 100, drill_xp: 3.5 },
+  { level: 5, act: 3, name: 'Citadelle', cost_eur: 60000, cap: 200, drill_xp: 4 },
+]; // [GDD §5.24]
+/** Achats sans vote : total par jour pour tout le village. Au-delà, vote à la majorité. */
+export const ARMY_FREE_DAILY_EUR = 500; // [GDD §5.24]
+/** Jours pour voter une dépense militaire (jour de la demande compris). */
+export const ARMY_ORDER_DAYS = 2; // [GDD §5.24]
+/** Unités au plus dans une même demande. */
+export const ARMY_MAX_QTY = 50; // [GDD §5.24]
+/** Plancher de la caisse : ni la solde ni les achats militaires ne la font passer dessous. */
+export const ARMY_TREASURY_FLOOR_EUR = 1000; // [GDD §5.24]
+/** Nuits de solde que la caisse doit pouvoir payer après un recrutement. */
+export const ARMY_RESERVE_NIGHTS = 5; // [GDD §5.24]
+/** Puissance × (1 + expérience / 100) : de ×1 à ×2. */
+export const ARMY_XP_MAX = 100; // [GDD §5.24]
+/** Expérience perdue après une journée sans aucun entraînement. */
+export const ARMY_XP_DECAY = 1; // [GDD §5.24]
+/** Joueurs différents pour un entraînement complet : l'expérience du dernier compte double. */
+export const ARMY_DRILL_TEAM = 3; // [GDD §5.24]
+/** Moral des troupes gagné par entraînement, et en plus quand l'équipe est complète. */
+export const ARMY_DRILL_MORALE = 1; // [GDD §5.24]
+export const ARMY_DRILL_TEAM_MORALE = 3; // [GDD §5.24]
+/** Moral des troupes : départ, pas vers le moral du village chaque nuit payée, perte par nuit impayée. */
+export const ARMY_MORALE_START = 60; // [GDD §5.24]
+export const ARMY_MORALE_STEP = 3; // [GDD §5.24]
+export const ARMY_UNPAID_MORALE = 15; // [GDD §5.24]
+/** Puissance × (base + pente × moral / 100) : ×0,7 à 0 de moral, ×1 à 50, ×1,3 à 100. */
+export const ARMY_MORALE_MULT_BASE = 0.7; // [GDD §5.24]
+export const ARMY_MORALE_MULT_SLOPE = 0.6; // [GDD §5.24]
+/** Nuits impayées d'affilée avant les désertions (la première est un avertissement), et part des troupes qui part. */
+export const ARMY_DESERT_AFTER_NIGHTS = 2; // [GDD §5.24]
+export const ARMY_DESERT_PCT = 25; // [GDD §5.24]
+/** Bonus de puissance : par niveau de dissuasion, et par point de dissuasion des sociétés de défense. */
+export const ARMY_DETERRENCE_POWER = 15; // [GDD §5.24]
+export const ARMY_COMPANY_POWER = 1; // [GDD §5.24]
+/** Menace sur le périmètre en moins chaque nuit : racine(puissance) × coefficient, plafonnée. */
+export const ARMY_THREAT_COEF = 0.25; // [GDD §5.24]
+export const ARMY_THREAT_MAX = 5; // [GDD §5.24]
+/** Titre des événements de l'armée (section « L'armée du village » de La Gazette). */
+export const ARMY_EVENT_PREFIX = 'Armée : '; // [GDD §5.24]

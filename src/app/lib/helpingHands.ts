@@ -1,19 +1,20 @@
 /**
  * « Coup de main du jour » (V7.4, simplification demandée par l'utilisateur) : les quatre gestes
  * d'entraide qui se jouaient chacun dans leur coin — alerte météo (Hameau), demande des voisins
- * (Hameau), contrat de la région (Économie), chantier de la semaine (Aujourd'hui → quêtes) —
- * réunis dans une seule liste, avec un bouton chacun. Les cartes détaillées restent à leur place
+ * (Hameau), contrat de la région (Économie), chantier de la semaine (Aujourd'hui → quêtes), et
+ * l'entraînement des troupes (Économie → Monde, V9.0) — réunis dans une seule liste, avec un bouton chacun. Les cartes détaillées restent à leur place
  * pour les choix (solution d'une alerte, vote du chantier…).
  * Pur (aucun DOM) : testé dans tests/app/helpingHands.test.ts.
  */
 import { constants as C } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
+import { armyView } from './army.ts';
 import { collectiveView } from './collective.ts';
 import { commonsView } from './commons.ts';
 import { hazardsView } from './hazards.ts';
 import { neighborsView } from './neighbors.ts';
 
-export type HelpKind = 'hazard' | 'neighbors' | 'contract' | 'collective';
+export type HelpKind = 'hazard' | 'neighbors' | 'contract' | 'collective' | 'army';
 
 export interface HelpHand {
   kind: HelpKind;
@@ -86,6 +87,17 @@ export function helpingHands(data: Data, now: Date): HelpHand[] {
       urgent: col.daysBeforeSunday <= 1,
       reward: `+${col.myPoints} point${col.myPoints > 1 ? 's' : ''} par coup de main`, energy: 1,
       action: { action_code: 'contribute_collective' }, route: { name: 'aujourdhui', param: null }, blocked: null,
+    });
+  }
+
+  // Entraînement des troupes (V9.0) : jusqu'à l'équipe complète, une fois par joueur
+  const army = armyView(data, now);
+  if (army.troops > 0 && !army.drill.blocked && army.drill.done < C.ARMY_DRILL_TEAM) {
+    out.push({
+      kind: 'army', emoji: '🎖️', title: 'Entraîner les troupes', from: 'Armée du village',
+      done: army.drill.done, steps: C.ARMY_DRILL_TEAM, deadline: 'aujourd’hui', urgent: false,
+      reward: 'expérience et puissance · le dernier compte double', energy: 1,
+      action: { action_code: 'train_troops' }, route: { name: 'economie', param: 'monde' }, blocked: null,
     });
   }
 

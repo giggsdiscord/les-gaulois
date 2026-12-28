@@ -17,6 +17,7 @@ import { cheerBlocker, cheerResident, firstName, temperOf } from './personality.
 import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } from './neighbors.ts';
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
+import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
@@ -66,6 +67,7 @@ function ensure(condition: unknown, message: string): asserts condition {
 
 /** Traduit l'erreur d'une règle (Error) en refus d'action. */
 /** Montant à deux décimales, virgule française (V6.6). */
+const fr1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const fr2 = (n: number) => n.toFixed(2).replace('.', ',');
 
 function asAction<T>(fn: () => T): T {
@@ -231,6 +233,13 @@ function negotiation(ctx: ActionContext, baseChance: number): { success: boolean
   }
   const quiproquo = ctx.v.spanish_fluency_pct < 40 && ctx.rng.chance(50);
   return { success, quiproquo };
+}
+
+/** Résultat d'une dépense militaire (V9.0), en une phrase. */
+function armyRequestText(what: string, r: ArmyRequest): string {
+  if (r.status === 'done') return `${what} : ${r.cost} € payés par la caisse.`;
+  if (r.status === 'refused') return `${what} : refusé par le village.`;
+  return `${what} (${r.cost} €) : au-delà de ${C.ARMY_FREE_DAILY_EUR} € par jour, le village vote. Votre oui est compté.`;
 }
 
 function num(value: unknown, fallback: number): number {
@@ -767,6 +776,42 @@ export const ACTIONS: readonly ActionDef[] = [
     run: (ctx) => {
       const def = asAction(() => cancelOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order));
       return `${def.icon} Commande de ${def.client} résiliée.`;
+    },
+  },
+  // Armée du village (V9.0) [GDD §5.24] : pas de `cost` (verrou du Trésorier), le vote à la majorité en tient lieu
+  {
+    code: 'recruit_troops', label: 'Recruter des troupes', description: `La caisse du village paie. Jusqu’à ${C.ARMY_FREE_DAILY_EUR} € par jour pour tout le village, c’est immédiat ; au-delà, la majorité vote. Chaque unité ajoute de la puissance et coûte une solde chaque nuit.`, anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => recruitBlocker(s.village, req.params?.unit, req.quantity ?? 1),
+    run: (ctx) => {
+      const qty = ctx.req.quantity ?? 1;
+      const r = asAction(() => recruitTroops(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.unit, qty, dayKeyOf(ctx.now)));
+      const def = findArmyUnit(ctx.req.params?.unit)!;
+      return `${def.icon} ${armyRequestText(armyUnits(def, qty), r)}`;
+    },
+  },
+  {
+    code: 'upgrade_barracks', label: 'Agrandir la caserne', description: 'Plus de places pour les troupes et des entraînements plus efficaces. La caisse du village paie, après un vote à la majorité.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s) => barracksBlocker(s.village),
+    run: (ctx) => {
+      const r = asAction(() => upgradeBarracks(ctx.s, ctx.fx, ctx.actor, dayKeyOf(ctx.now)));
+      return `🏰 ${armyRequestText(r.name, r)}`;
+    },
+  },
+  {
+    code: 'vote_army_order', label: 'Voter la dépense militaire', description: 'Oui ou non à la dépense proposée. La majorité des joueurs décide aussitôt ; sinon, décompte à l’échéance.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => armyOrderBlocker(s.village, req.params?.answer),
+    run: (ctx) => {
+      const r = asAction(() => voteArmyOrder(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.answer, dayKeyOf(ctx.now)));
+      if (r === 'done') return '🗳️ Majorité atteinte : la dépense est payée par la caisse.';
+      if (r === 'refused') return '🗳️ Majorité contre : la dépense est abandonnée.';
+      return `🗳️ Vote enregistré (${ctx.req.params?.answer === 'yes' ? 'oui' : 'non'}) : en attente des autres voix.`;
+    },
+  },
+  {
+    code: 'train_troops', label: 'Entraîner les troupes', description: `Une fois par jour et par joueur : les troupes gagnent de l’expérience et du moral. À ${C.ARMY_DRILL_TEAM} joueurs dans la journée, le dernier entraînement compte double.`, anyone: true, apCost: 1, physical: true, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => drillTroops(ctx.s, ctx.fx, ctx.actor, dayKeyOf(ctx.now)));
+      return `🎖️ ${r.team ? 'Équipe au complet ! ' : ''}Expérience +${fr1(r.xp)}, puissance ${r.before} → ${r.after}${r.done < C.ARMY_DRILL_TEAM ? ` (${r.done}/${C.ARMY_DRILL_TEAM} aujourd’hui)` : ''}.`;
     },
   },
   // Grandes sociétés (V6.7) [GDD §5.17] : internet, impôt sur les sociétés, vote d'implantation

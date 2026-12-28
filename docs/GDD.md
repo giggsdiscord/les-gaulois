@@ -1,5 +1,5 @@
 ---
-version: 8.9
+version: 9.0
 date: 2026-12-28
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -691,6 +691,47 @@ Demandé par l'utilisateur le 04/12/2026, après qu'un joueur a payé 1 500 € 
 2. **Coup de main du jour.** Les quatre gestes d'entraide — alerte météo (§5.21), demande des voisins (§5.9), contrat de la région (§5.22), chantier de la semaine (§5.5) — se retrouvent dans **une seule carte** de l'onglet Aujourd'hui : un bouton « Aider » par demande ouverte (1 ⚡), l'avancement, l'échéance et ce que rapporte le coup de main, la plus pressée d'abord. Une alerte dont personne n'a encore choisi la solution affiche « Choisir » et mène à la carte détaillée du Hameau. Les cartes détaillées restent à leur place pour les choix (solution, vote du chantier). Les règles de chaque demande ne changent pas.
 
 > **Précisions V7.4.** Actions `improve_own_housing`, `hire_resident`, `fire_resident`, `private_work` supprimées d'`ACTIONS` (un appel renvoie « Action inconnue ») ; constante `PRIVATE_WORK_BASE_EUR` et écart `fire_resident` de `SIN_ACTIONS` retirés. Les colonnes `village_migrants.private_employer_id` / `private_wage_eur_week` restent (aucune migration, aucune ligne en production) et les règles qui les lisent (collectivisation, justice, productivité) restent sans effet. Interface : `lib/helpingHands.ts` (pur, testé dans `tests/app/helpingHands.test.ts`) → `components/HelpHandsCard.tsx` sous le fil « À faire aujourd'hui ». Remboursement du 04/12/2026 : +1 500 € privés et ligne `Remboursement : ancienne action « Améliorer mon logement » retirée` au grand livre.
+
+### 5.24 L'armée du village (V9.0)
+
+Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commune, pour préparer les conquêtes (V9.1 et suivantes). Tout est payé par la **caisse du village**, jamais par l'argent privé.
+
+| Unité | Acte | Prix | Puissance | Solde par nuit |
+|---|---|---|---|---|
+| 🪖 Milice | I | 200 € | 1 | 2 € |
+| ⛷️ Gardes montagne | II | 900 € | 5 | 8 € |
+| 🛸 Drones | II | 3 000 € | 18 | 20 € |
+| 🚜 Blindés | III | 12 000 € | 80 | 70 € |
+| ✈️ Aviation | III | 40 000 € | 300 | 200 € |
+
+| Caserne | Acte | Prix | Places | Expérience par entraînement |
+|---|---|---|---|---|
+| 1. Grange aménagée | I | offerte | 10 | 2 |
+| 2. Poste de garde | I | 1 500 € | 25 | 2,5 |
+| 3. Caserne de pierre | II | 6 000 € | 50 | 3 |
+| 4. Fort de montagne | III | 20 000 € | 100 | 3,5 |
+| 5. Citadelle | III | 60 000 € | 200 | 4 |
+
+1. **Recruter ou agrandir (0 ⚡).** Jusqu'à **500 € par jour pour tout le village**, l'achat est immédiat. Au-delà, il passe au **vote** : la majorité des joueurs actifs décide aussitôt ; sinon, à la fin du lendemain, il suffit de plus de oui que de non. Celui qui propose vote oui d'office. Une seule demande à la fois. Ce vote remplace la validation du Trésorier.
+2. **Garde-fou.** Après un achat, la caisse doit garder 1 000 € et 5 nuits de solde. Si la majorité est atteinte mais que la caisse ne suit plus, la demande attend jusqu'à l'échéance, puis tombe.
+3. **Entraîner (1 ⚡, une fois par jour et par joueur).** Expérience et moral des troupes montent. Au **troisième joueur du jour**, l'expérience compte double et le moral gagne 3 de plus. Une journée sans entraînement coûte 1 point d'expérience. Des recrues font baisser l'expérience moyenne.
+4. **Puissance** = troupes × expérience (×1 à ×2) × moral (×0,7 à ×1,3), + 15 par niveau de dissuasion, + les points de dissuasion des sociétés de défense installées. Sans troupes, les bonus ne comptent pas.
+5. **Chaque nuit**, la solde est payée après les recettes, sans jamais faire passer la caisse sous 1 000 €. Payée : le moral des troupes se rapproche de celui du village (3 par nuit). Première nuit impayée : moral −15 et avertissement. À partir de la deuxième d'affilée, **un quart des troupes déserte** (au moins une).
+6. **Utilité immédiate** : l'armée fait baisser la menace sur le périmètre chaque nuit (0,25 × racine de la puissance, 5 % au plus), donc moins de sangliers au potager.
+
+**À l'écran.** Économie → Monde → pli « Armée », ouvert par défaut (le PIB est replié dessous) : puissance, solde, nuits que la caisse peut tenir sans recette, une phrase « quoi faire maintenant », vote en cours, « Entraîner », « Recruter » (×1, ×5, ×10 ; « Proposer » quand il faut un vote), caserne, détail du calcul. Aujourd'hui : conseil (premier milicien, vote, solde en danger) et coup de main « Entraîner les troupes ». La Gazette a une section « L'armée du village ».
+
+**Équilibrage** (`node scripts/simulate-army.mjs` : 60 nuits jouées par le vrai moteur, à Acte constant, le village recrutant dès qu'il le peut) :
+
+| Village (60 nuits) | Recettes / jour | Solde / nuit (fin) | Solde ÷ recettes (14 derniers jours) | Achats militaires | Troupes | Puissance J7 / J30 / J60 | Caisse la plus basse → fin | Nuits impayées | Désertions |
+|---|---|---|---|---|---|---|---|---|---|
+| Pauvre (Acte I) | 454 € | 50 € | 13 % | 6 500 € | 25 🪖, caserne 2 | 25 / 43 / 35 | 1 415 → 16 123 € | 0 | 0 |
+| Moyen (Acte II) | 3 608 € | 1 000 € | 28 % | 157 500 € | 50 🛸, caserne 3 | 209 / 1 378 / 2 070 | 8 717 → 31 976 € | 0 | 0 |
+| Riche (Acte III) | 7 970 € | 2 620 € | 32 % | 441 500 € | 82 🛸 14 🚜, caserne 4 | 1 127 / 4 336 / 6 155 | 16 868 → 19 001 € | 0 | 0 |
+
+La solde d'un village moyen reste sous 30 % de ses recettes même caserne pleine de drones : ce sont les places, limitées par Acte, qui la bornent.
+
+> **Précisions V9.0.** Moteur `src/engine/army.ts` (`armyOf` normalisé, `armyPower`, `recruitTroops` / `upgradeBarracks` → `spendOrVote`, `voteArmyOrder`, `drillTroops`, `processArmy` dans `closeDay` après `processCompanies`). Constantes `ARMY_*`, `BARRACKS_LEVELS`. État `village_state.life.army` (`units`, `barracks`, `xp`, `morale`, `spent`, `order`, `drills`, `unpaid_nights`, `last`, `founded`). Actions `recruit_troops` (0 ⚡, `params.unit`, `quantity`), `upgrade_barracks` (0 ⚡), `vote_army_order` (0 ⚡, `params.answer`), `train_troops` (1 ⚡, geste d'entraide du bilan). Grand livre : catégorie `army`. Événements titrés « Armée : … ». **Aucune migration.**
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

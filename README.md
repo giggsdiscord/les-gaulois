@@ -2,7 +2,7 @@
 
 Simulation coopérative asynchrone pour 7 à 10 amis : un hameau en ruines des Pyrénées de Lleida, 295 000 € de dette, 3 Points d'Action par jour, une Agora le dimanche, des duels (Carlage 2×2 en direct ou épreuve de la cible en différé) pour trancher les vetos et un Maître du Jeu IA pince-sans-rire. Objectif : l'autonomie, puis le Micro-État souverain.
 
-- **Game Design Document (source vivante) :** [docs/GDD.md](docs/GDD.md) → PDF à la racine : `Les Gaulois - Game Design Document & Architecture Technique V8.9.pdf` (versions précédentes dans `docs/archive/`)
+- **Game Design Document (source vivante) :** [docs/GDD.md](docs/GDD.md) → PDF à la racine : `Les Gaulois - Game Design Document & Architecture Technique V9.0.pdf` (versions précédentes dans `docs/archive/`)
 - **Historique des versions :** [docs/CHANGELOG.md](docs/CHANGELOG.md)
 - **Mise en ligne (≈ 20 min, 0 €) :** [docs/DEPLOIEMENT.md](docs/DEPLOIEMENT.md)
 
@@ -55,7 +55,7 @@ Le modèle se règle par le secret `GM_MODEL` des Edge Functions, sans toucher a
 | `docs/DEPLOIEMENT.md` | Guide de déploiement express, mises à jour, sauvegardes, dépannage. |
 | `tests/` | Tests Vitest du moteur (`tests/*.test.ts`), des fonctions (`tests/functions/`) et du mode démo (`tests/app/`). |
 | `public/` | Application installable (V4.2) : `manifest.webmanifest`, `sw.js` (service worker : cache, notifications push V4.3), `icons/` (`npm run icons`). |
-| `scripts/` | `check-sql.mjs` (PGlite + contrat interface ↔ base), `check-deploy.mjs` (vérification d'un déploiement réel), `bundle-sql.mjs`, `sync-engine.mjs`, `check-functions.mjs` (Deno), `build-gdd-pdf.mjs`, `build-icons.mjs`. |
+| `scripts/` | `check-sql.mjs` (PGlite + contrat interface ↔ base), `check-deploy.mjs` (vérification d'un déploiement réel), `bundle-sql.mjs`, `sync-engine.mjs`, `check-functions.mjs` (Deno), `build-gdd-pdf.mjs`, `build-icons.mjs`, `simulate-army.mjs` (équilibrage de l’armée sur 60 nuits). |
 
 ## Commandes
 

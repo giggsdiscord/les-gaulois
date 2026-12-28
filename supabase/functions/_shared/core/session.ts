@@ -116,6 +116,8 @@ const SOVEREIGN_PREFIX = 'Acte IV';
 const CONFESSION_PREFIX = 'Confessionnal : ';
 /** Titre des alertes météo (V7.2, `HAZARD_EVENT_PREFIX` du moteur). */
 const HAZARD_PREFIX = 'Alerte : ';
+/** Titre des événements de l'armée (V9.0, `ARMY_EVENT_PREFIX` du moteur). */
+const ARMY_PREFIX = 'Armée : ';
 const fail = (error: string): OpResult => ({ ok: false, error });
 
 const ACTION_INPUT_KEYS = [
@@ -704,6 +706,8 @@ export class GameSession {
         { title: 'Le hameau dans le monde', items: events.filter((e) => e.title.startsWith(GDP_PREFIX) || e.title.startsWith(SOVEREIGN_PREFIX)).slice(-3).map((e) => `${e.title.startsWith(GDP_PREFIX) ? e.title.slice(GDP_PREFIX.length) : e.title} — ${e.body}`) },
         // Confessions (V7.1) : prières publiques et pénitences négligées
         { title: 'Au confessionnal', items: events.filter((e) => e.title.startsWith(CONFESSION_PREFIX)).slice(-3).map((e) => `${e.title.slice(CONFESSION_PREFIX.length)} — ${e.body}`) },
+        // Armée du village (V9.0) : votes, renforts, manœuvres, solde impayée, désertions
+        { title: 'L’armée du village', items: events.filter((e) => e.title.startsWith(ARMY_PREFIX)).slice(-3).map((e) => `${e.title.slice(ARMY_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // Événements extérieurs (V7.2) : alertes météo, solutions, dégâts
         { title: 'Coups du ciel', items: events.filter((e) => e.title.startsWith(HAZARD_PREFIX)).slice(-3).map((e) => `${e.title.slice(HAZARD_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         { title: 'Météo réelle', items: [v.real_weather_summary] },

@@ -85,4 +85,5 @@ export const AMOUNT_ACTIONS: Record<string, { label: string; min: number; max: n
 export const QUANTITY_ACTIONS: Record<string, { label: string; max: number }> = {
   buy_livestock: { label: 'Nombre de bêtes', max: 20 },
   buy_supplies: { label: 'Quantité', max: 20 },
+  recruit_troops: { label: 'Combien', max: 50 },
 };

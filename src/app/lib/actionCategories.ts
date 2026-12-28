@@ -74,7 +74,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🛡️',
     label: 'Diplomatie & sécurité',
     codes: [
-      'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial', 'counter_defamation',
+      'recruit_troops', 'train_troops', 'upgrade_barracks', 'vote_army_order', 'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial', 'counter_defamation',
       'forest_patrol', 'guard_rounds', 'build_watchtower', 'ruin_search', 'dismantle_lab', 'dismantle_cell', 'detain_cachot', 'inspect_cargo', 'border_control', 'legal_defense',
     ],
   },
