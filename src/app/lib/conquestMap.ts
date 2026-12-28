@@ -1,5 +1,5 @@
 /**
- * Carte des conquêtes (V9.2) — logique pure, sans DOM : cadrage borné à l'Europe de l'Ouest, zoom,
+ * Carte des conquêtes (V9.2) — logique pure, sans DOM : cadrage borné à la carte du monde, zoom,
  * territoire touché (les plus petits d'abord), nom à afficher. Testé dans tests/app/conquestMap.test.ts.
  */
 import type { View } from './mapView.ts';
@@ -14,8 +14,8 @@ export interface Area {
 
 export type Box = readonly [number, number, number, number];
 
-/** Zoom maximal : une paroisse d'Andorre tient sous le pouce. */
-export const MIN_W = 320;
+/** Zoom maximal : une paroisse d'Andorre, Monaco ou le Vatican tiennent sous le pouce. */
+export const MIN_W = 120;
 
 /** Cadre le plus large possible sans sortir de la carte. */
 const maxW = (aspect: number, [x0, y0, x1, y1]: Box) => Math.min(x1 - x0, (y1 - y0) / aspect);

@@ -17,7 +17,8 @@ import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } f
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
 import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
-import { campaignVoteBlocker, defendTerritory, launchCampaign, prepareCampaign, setGuard, voteCampaign } from './conquest.ts';
+import { campaignVoteBlocker, defendTerritory, easeTension, launchCampaign, prepareCampaign, setGuard, treatyBlocker, voteCampaign, voteTreaty } from './conquest.ts';
+import { COUNTRY_LABEL } from './territories.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, findOrder, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
@@ -848,7 +849,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // Ligne de front (V9.2) [GDD §5.25] : tenir ce qu'on a pris
   {
-    code: 'defend_territory', label: 'Défendre un territoire', description: `Quand une contre-attaque est annoncée : une fois par jour et par joueur, défense +${C.COUNTER_HELP_PCT} % (${C.COUNTER_HELP_MAX} coups de main au plus). Repoussée, elle rapporte ${C.COUNTER_WIN_NIGHTS} nuits de tribut à la caisse.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    code: 'defend_territory', label: 'Défendre un territoire', description: `Quand une contre-attaque ou une coalition est annoncée : une fois par jour et par joueur, défense +${C.COUNTER_HELP_PCT} % (${C.COUNTER_HELP_MAX} coups de main au plus). Chaque territoire tenu rapporte ${C.COUNTER_WIN_NIGHTS} nuits de tribut à la caisse.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
     run: (ctx) => {
       const r = asAction(() => defendTerritory(ctx.s, ctx.actor, dayKeyOf(ctx.now)));
       return `🛡️ ${r.def.name} (${r.done}/${C.COUNTER_HELP_MAX}) : chances de tenir ${r.before} → ${r.after} %.`;
@@ -860,6 +861,24 @@ export const ACTIONS: readonly ActionDef[] = [
       const r = asAction(() => setGuard(ctx.s, ctx.req.params?.territory, ctx.req.params?.guard));
       const g = C.CONQUEST_GUARDS[r.guard]!;
       return `${g.icon} ${r.def.name} : garnison ${r.auto ? 'automatique' : g.label.toLowerCase()}, ${r.cost} € par nuit.${r.guard < r.need ? ' Attention, elle est trop faible : l’agitation va monter.' : ''}`;
+    },
+  },
+  // Pays vaincus et tension mondiale (V9.3) [GDD §5.25]
+  {
+    code: 'vote_treaty', label: 'Choisir le sort d’un pays vaincu', description: `Annexion (gros tribut, grèves), protectorat (tribut moyen, calme) ou alliance (petit tribut, renfort de puissance). La majorité signe aussitôt ; sinon, le choix le plus voté l’emporte au bout de ${C.TREATY_DAYS} jours. Sans aucun vote : protectorat.`, anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    precheck: (s, req) => treatyBlocker(s.village, req.params?.country, req.params?.regime),
+    run: (ctx) => {
+      const r = asAction(() => voteTreaty(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.country, ctx.req.params?.regime, dayKeyOf(ctx.now)));
+      const { name } = COUNTRY_LABEL[r.country]!;
+      if (r.signed) return `${r.signed.icon} ${name} : traité signé (${r.signed.label.toLowerCase()}).`;
+      return `🗳️ ${name} : vote enregistré (${r.regime.label.toLowerCase()}), en attente des autres voix.`;
+    },
+  },
+  {
+    code: 'ease_tension', label: 'Calmer les ambassades', description: `Tension mondiale −${C.EMBASSY_TENSION}, une fois par jour et par joueur (${C.EMBASSY_MAX} appels par jour au plus pour le village). À ${C.COALITION_AT}, des pays voisins s’allient contre nous.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => easeTension(ctx.s, ctx.actor, dayKeyOf(ctx.now)));
+      return `☎️ Deux heures au téléphone et un panier garni : tension ${fr1(r.before)} → ${fr1(r.after)} (${r.done}/${C.EMBASSY_MAX} aujourd’hui).`;
     },
   },
   // Grandes sociétés (V6.7) [GDD §5.17] : internet, impôt sur les sociétés, vote d'implantation

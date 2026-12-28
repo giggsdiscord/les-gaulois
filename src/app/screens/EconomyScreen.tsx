@@ -191,8 +191,8 @@ function WorldEconomy({ reveal }: { reveal: string | null }) {
   const gdp = useMemo(() => gdpView(data), [data]);
   const army = useMemo(() => armyView(data, now), [data, now]);
   const conquest = useMemo(() => conquestView(data, now), [data, now]);
-  const myVote = conquest.campaigns.some((k) => k.status === 'vote' && k.mine === null);
-  const danger = conquest.counter !== null || conquest.held.some((h) => h.revolt);
+  const myVote = conquest.campaigns.some((k) => k.status === 'vote' && k.mine === null) || conquest.treaties.some((t) => t.mine === null);
+  const danger = conquest.counter !== null || conquest.coalition !== null || conquest.held.some((h) => h.revolt);
   const vote = army.order !== null && army.order.mine === null;
   return (
     <>

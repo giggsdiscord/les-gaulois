@@ -3,7 +3,8 @@
  * Les valeurs citées explicitement par le GDD sont marquées [GDD §x] ; les autres sont
  * des précisions d'implémentation V3.8 (modifiables ici, puis documentées dans docs/GDD.md).
  */
-import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode, CampaignRole, GuardLevel, TerritoryKind, TerritoryRelief } from './types.ts';
+import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode, CampaignRole, GuardLevel, TerritoryKind, TerritoryRelief, Regime } from './types.ts';
+import type { ZoneId } from './worldTerritories.ts';
 
 export const TIMEZONE = 'Europe/Madrid';
 /** Nombre maximal de jours rattrapés en un seul appel à applyElapsedTime. */
@@ -689,7 +690,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops', 'prepare_campaign', 'defend_territory']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops', 'prepare_campaign', 'defend_territory', 'ease_tension']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -711,6 +712,9 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   conquest_victory: '🚩',
   conquest_complete: '🏆',
   conquest_surrender: '🏳️',
+  conquest_coalition: '⚔️',
+  world_title: '🌍',
+  world_master: '🌍',
   barracks_upgraded: '🏰',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
@@ -2064,6 +2068,8 @@ export const ARMY_DESERT_PCT = 25; // [GDD §5.24]
 /** Bonus de puissance : par niveau de dissuasion, et par point de dissuasion des sociétés de défense. */
 export const ARMY_DETERRENCE_POWER = 15; // [GDD §5.24]
 export const ARMY_COMPANY_POWER = 1; // [GDD §5.24]
+/** Bateaux : à quai, ils ne prennent pas de place à la caserne (V9.3 ; sinon, caserne pleine = plus aucune île). */
+export const ARMY_SHIP_MAX = 6; // [GDD §5.24]
 /** Menace sur le périmètre en moins chaque nuit : racine(puissance) × coefficient, plafonnée. */
 export const ARMY_THREAT_COEF = 0.25; // [GDD §5.24]
 export const ARMY_THREAT_MAX = 5; // [GDD §5.24]
@@ -2111,11 +2117,26 @@ export const CONQUEST_REST_DAYS = 3; // [GDD §5.25]
 export const CONQUEST_TRIBUTE_COEF = 1; // [GDD §5.25]
 export const CONQUEST_LOOT_NIGHTS = 10; // [GDD §5.25]
 /** Tribut selon la sorte de territoire : une province entière se laisse moins facilement taxer qu'une vallée voisine. */
-export const CONQUEST_TRIBUTE_KIND: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 0.8, department: 0.8, city: 0.8 }; // [GDD §5.25]
-/** Fronts ouverts en même temps : 1 au départ, +1 après l'Andorre, +1 après l'Espagne ou la France. */
-export const CONQUEST_FRONTS_MAX = 3; // [GDD §5.25]
-/** Puissance envoyée sur le 1ᵉʳ, le 2ᵉ et le 3ᵉ front (les troupes se partagent). */
-export const CONQUEST_FRONT_MULT: readonly number[] = [1, 0.75, 0.6]; // [GDD §5.25]
+export const CONQUEST_TRIBUTE_KIND: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 0.8, department: 0.8, city: 0.8, region: 0.3, country: 0.3 }; // [GDD §5.25]
+/** Fronts ouverts en même temps : 1 au départ, +1 après l'Andorre, +1 après l'Espagne ou la France, +1 par palier du monde ci-dessous. */
+export const CONQUEST_FRONTS_MAX = 5; // [GDD §5.25]
+/** Part du monde (%) qui ouvre le 4ᵉ puis le 5ᵉ front (V9.3). */
+export const CONQUEST_FRONT_WORLD_PCT: readonly number[] = [5, 25]; // [GDD §5.25]
+/** Puissance envoyée sur chaque front, du 1ᵉʳ au 5ᵉ (les troupes se partagent). */
+export const CONQUEST_FRONT_MULT: readonly number[] = [1, 0.75, 0.6, 0.5, 0.45]; // [GDD §5.25]
+/** Loin du hameau (V9.3) : défense et prix d'une campagne multipliés selon la partie du monde. */
+export const CONQUEST_ZONE: Record<ZoneId, { defense: number; cost: number }> = {
+  home: { defense: 1, cost: 1 },
+  we: { defense: 2.5, cost: 2 },
+  se: { defense: 4, cost: 3 },
+  ne: { defense: 6, cost: 4 },
+  me: { defense: 8, cost: 5 },
+  af: { defense: 10, cost: 6 },
+  as: { defense: 14, cost: 12 },
+  na: { defense: 16, cost: 12 },
+  sa: { defense: 14, cost: 10 },
+  oc: { defense: 12, cost: 10 },
+}; // [GDD §5.25]
 /** Capitulation : capitale prise et cette part (%) des territoires du pays. */
 export const CONQUEST_SURRENDER_PCT = 60; // [GDD §5.25]
 export interface GuardDef {
@@ -2166,7 +2187,7 @@ export const CONQUEST_MORALE_WIN = 2; // [GDD §5.25]
 export const CONQUEST_MORALE_DEFEAT = 2; // [GDD §5.25]
 /** Jours pour voter (jour de la proposition compris), puis jours de préparation : 1 = bataille la nuit suivant le lendemain. */
 export const CAMPAIGN_VOTE_DAYS = 2; // [GDD §5.25]
-export const CAMPAIGN_DAYS: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 2, department: 2, city: 2 }; // [GDD §5.25]
+export const CAMPAIGN_DAYS: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 2, department: 2, city: 2, region: 2, country: 2 }; // [GDD §5.25]
 export interface CampaignRoleDef {
   id: CampaignRole;
   icon: string;
@@ -2187,8 +2208,9 @@ export const CAMPAIGN_ROLES: readonly CampaignRoleDef[] = [
 ]; // [GDD §5.25]
 export interface ConquestSetDef {
   id: string;
-  /** Début du code des territoires concernés. */
-  prefix: string;
+  /** Début du code des territoires concernés, ou partie du monde entière (V9.3). */
+  prefix?: string;
+  zone?: ZoneId;
   label: string;
   bonus_eur: number;
   morale: number;
@@ -2200,6 +2222,15 @@ export const CONQUEST_SETS: readonly ConquestSetDef[] = [
   { id: 'lleida', prefix: 'ES-25-', label: 'Toute la province de Lleida', bonus_eur: 10000, morale: 5, summary: 'Des Pyrénées à la plaine du Segre, on sert désormais la soupe à l’heure gauloise.' },
   { id: 'spain', prefix: 'ES-', label: 'Toute l’Espagne', bonus_eur: 50000, morale: 10, summary: 'Des Pyrénées aux Canaries, la sieste est maintenue et le banjo devient obligatoire.' },
   { id: 'france', prefix: 'FR-', label: 'Toute la France', bonus_eur: 60000, morale: 10, summary: 'Cette fois, tout le monde est gaulois, et personne ne résiste encore.' },
+  { id: 'we', zone: 'we', label: 'Toute l’Europe de l’Ouest', bonus_eur: 100000, morale: 10, summary: 'Gaufres, chocolat et bière à volonté : l’intendance n’a jamais été aussi motivée.' },
+  { id: 'se', zone: 'se', label: 'Toute l’Europe du Sud', bonus_eur: 80000, morale: 10, summary: 'Le banjo remplace la mandoline, et personne n’a encore osé mettre de la crème dans les pâtes.' },
+  { id: 'ne', zone: 'ne', label: 'Toute l’Europe du Nord et de l’Est', bonus_eur: 80000, morale: 10, summary: 'Les saunas sont ouverts aux troupes. Certaines n’en sont toujours pas ressorties.' },
+  { id: 'me', zone: 'me', label: 'Tout le Maghreb et le Moyen-Orient', bonus_eur: 100000, morale: 10, summary: 'Thé à la menthe obligatoire avant chaque réunion, et les réunions sont bien meilleures.' },
+  { id: 'af', zone: 'af', label: 'Toute l’Afrique', bonus_eur: 150000, morale: 10, summary: 'Le hameau organise la plus grande fête du continent, et personne ne veut rentrer.' },
+  { id: 'as', zone: 'as', label: 'Toute l’Asie', bonus_eur: 250000, morale: 10, summary: 'La moitié des habitants de la planète apprend la recette du ratafia.' },
+  { id: 'na', zone: 'na', label: 'Toute l’Amérique du Nord', bonus_eur: 150000, morale: 10, summary: 'Le banjo rentre enfin à la maison, sous les applaudissements.' },
+  { id: 'sa', zone: 'sa', label: 'Toute l’Amérique du Sud', bonus_eur: 100000, morale: 10, summary: 'Le carnaval passe à l’heure gauloise : casques ailés et plumes assorties.' },
+  { id: 'oc', zone: 'oc', label: 'Toute l’Océanie', bonus_eur: 80000, morale: 10, summary: 'Les kangourous ont été consultés : ils sont favorables.' },
 ]; // [GDD §5.25]
 export const COUNTER_WIN_LINES: readonly string[] = [
   'L’ennemi a trouvé la porte ouverte et la soupe servie ; il est reparti repu, sans rien prendre.',
@@ -2223,6 +2254,72 @@ export const CONQUEST_DEFEAT_LINES: readonly string[] = [
   'Les défenseurs avaient prévu une paella : la moitié des troupes est restée à table.',
   'La carte était à l’envers, et le col était fermé.',
   'En face, ils avaient plus de tomates, et un bien meilleur lanceur.',
+]; // [GDD §5.25]
+// --- V9.3 : pays vaincus, tension mondiale, contrôle du monde ---
+export interface RegimeDef {
+  id: Regime;
+  icon: string;
+  label: string;
+  /** Tribut du pays × ce facteur. */
+  tribute: number;
+  /** Tension mondiale au moment du traité. */
+  tension: number;
+  /** Le pays se garde tout seul, avec cette défense ; null = garnisons du village. */
+  self_guard: number | null;
+  summary: string;
+}
+/** Sort d'un pays vaincu : vote ouvert, choix définitif. */
+export const REGIMES: readonly RegimeDef[] = [
+  { id: 'annex', icon: '👑', label: 'Annexion', tribute: 1.4, tension: 5, self_guard: null, summary: 'Gros tribut, mais garnisons à payer, grèves possibles et monde plus tendu.' },
+  { id: 'protect', icon: '🛡️', label: 'Protectorat', tribute: 0.9, tension: 0, self_guard: 1, summary: 'Tribut moyen, sans garnison ni révolte : la solution tranquille.' },
+  { id: 'ally', icon: '🤝', label: 'Alliance', tribute: 0.45, tension: -3, self_guard: 1.4, summary: 'Petit tribut, mais ses troupes renforcent notre puissance et le monde se calme.' },
+]; // [GDD §5.25]
+export const TREATY_DAYS = 2; // [GDD §5.25]
+/** Renfort d'un allié = racine(population) × coefficient. */
+export const ALLY_POWER_COEF = 0.15; // [GDD §5.25]
+/** Grève dans un pays annexé : chance par nuit (%), agitation en plus ; son tribut saute cette nuit-là. */
+export const STRIKE_CHANCE_PCT = 15; // [GDD §5.25]
+export const STRIKE_UNREST = 20; // [GDD §5.25]
+/** Tension mondiale (0 à 100) : gain par prise, selon la sorte de territoire ; capitale ou pays qui capitule en plus. */
+export const TENSION_TAKE: Record<TerritoryKind, number> = { comarca: 0.3, parish: 0.5, province: 1.5, department: 1.5, city: 1.5, region: 3, country: 4 }; // [GDD §5.25]
+export const TENSION_CAPITAL = 3; // [GDD §5.25]
+export const TENSION_DECAY = 1; // [GDD §5.25]
+/** Calmer les ambassades : une fois par jour et par joueur, tant par jour au plus pour le village. */
+export const EMBASSY_TENSION = 1.5; // [GDD §5.25]
+export const EMBASSY_MAX = 3; // [GDD §5.25]
+/** Coalition : tension qui la déclenche, tension qui la dissout avant la bataille, jours d'annonce, attaques, force. */
+export const COALITION_AT = 70; // [GDD §5.25]
+export const COALITION_CALM = 55; // [GDD §5.25]
+export const COALITION_DAYS = 3; // [GDD §5.25]
+export const COALITION_FRONTS = 4; // [GDD §5.25]
+export const COALITION_FORCE = 1.3; // [GDD §5.25]
+/** Tension en moins après la bataille : tout le monde a eu sa dose. */
+export const COALITION_RELIEF = 35; // [GDD §5.25]
+export interface WorldTitleDef {
+  pct: number;
+  icon: string;
+  label: string;
+  /** Prime à la caisse, et à chaque joueur (argent privé). */
+  bonus_eur: number;
+  player_eur: number;
+  summary: string;
+}
+/** Contrôle du monde, en part de la population mondiale. */
+export const WORLD_TITLES: readonly WorldTitleDef[] = [
+  { pct: 10, icon: '🥉', label: 'Voisins bruyants', bonus_eur: 100000, player_eur: 1000, summary: 'Un humain sur dix connaît désormais l’heure de la soupe.' },
+  { pct: 25, icon: '🥈', label: 'Grande puissance', bonus_eur: 250000, player_eur: 2500, summary: 'Les grands de ce monde demandent la recette du ratafia. On fait patienter.' },
+  { pct: 50, icon: '🥇', label: 'Moitié du monde', bonus_eur: 500000, player_eur: 5000, summary: 'Une moitié de la planète joue du banjo, l’autre cherche des bouchons d’oreille.' },
+  { pct: 75, icon: '🏆', label: 'Presque partout chez nous', bonus_eur: 750000, player_eur: 7500, summary: 'Les atlas sont réimprimés, tous de la même couleur.' },
+  { pct: 100, icon: '🌍', label: 'Maîtres du monde', bonus_eur: 1000000, player_eur: 10000, summary: 'Toute la planète est gauloise. Demain, il faudra quand même sortir les poubelles.' },
+]; // [GDD §5.25]
+export const COALITION_WIN_LINES: readonly string[] = [
+  'Les alliés d’en face se sont disputés sur le menu avant même d’arriver.',
+  'Chaque armée attendait que l’autre commence ; tout le monde est rentré dîner.',
+]; // [GDD §5.25]
+export const STRIKE_LINES: readonly string[] = [
+  'On réclame des congés, des crêpes et moins de banjo avant 8 heures.',
+  'Le défilé était si bien organisé que nos gardes ont applaudi.',
+  'Tout est fermé, sauf la buvette du piquet de grève.',
 ]; // [GDD §5.25]
 /** Titre des événements des conquêtes (section « Conquêtes » de La Gazette). */
 export const CONQUEST_EVENT_PREFIX = 'Conquêtes : '; // [GDD §5.25]

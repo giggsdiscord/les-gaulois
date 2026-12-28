@@ -4,7 +4,7 @@ import { TERRITORIES, addDaysToKey, dayKey } from '../../src/app/engine.ts';
 import { DemoApi } from '../../src/app/api/demo.ts';
 import { categoryOf } from '../../src/app/lib/actionCategories.ts';
 import { situationFor } from '../../src/app/lib/actionHints.ts';
-import { conquestChoices, conquestTodo, conquestView, farTerritory, mapStates } from '../../src/app/lib/conquest.ts';
+import { conquestChoices, conquestTodo, conquestView, farTerritory, mapStates, worldText } from '../../src/app/lib/conquest.ts';
 import { helpingHands } from '../../src/app/lib/helpingHands.ts';
 import { ecoTabOfParam } from '../../src/app/lib/navigation.ts';
 import { priorityPlan } from '../../src/app/lib/priorities.ts';
@@ -61,6 +61,14 @@ describe('Conquêtes (interface + démo)', () => {
     const view = conquestView(data, api.now());
     expect(view.locked).toMatch(/Acte III/);
     expect(view.targets.map((t) => t.def.name)).toEqual(['Alt Urgell']);
+    expect(conquestTodo(view)).toBeNull();
+  });
+
+  it('armée trop faible : le conseil est de recruter, pas d’attaquer', async () => {
+    await ready({ army: { units: { militia: 2 } } });
+    const { api, data } = await as(2);
+    const view = conquestView(data, api.now());
+    expect(view.tip).toMatch(/trop faible.*recrutez/);
     expect(conquestTodo(view)).toBeNull();
   });
 
@@ -137,8 +145,45 @@ describe('Conquêtes (interface + démo)', () => {
     expect(helpingHands(data, api.now()).some((h) => h.kind === 'conquest')).toBe(false);
   });
 
+  it('monde (V9.3) : traité, coalition, tension et contrôle du monde', async () => {
+    const { api: a0 } = await as(1);
+    const day = dayKey(a0.now());
+    const later = addDaysToKey(day, 1);
+    const held = Object.fromEntries(TERRITORIES.filter((t) => ['ES', 'AD', 'FR', 'LU'].includes(t.country)).map((t) => [t.id, { since: day }]));
+    await ready({
+      conquest: {
+        held, sets: ['lleida', 'andorra', 'spain', 'france'], fallen: ['AD', 'ES', 'FR', 'LU'], regimes: { AD: 'annex', ES: 'protect', FR: 'ally' }, tension: 80,
+        treaties: [{ country: 'LU', day, due_day: later, votes: {} }],
+        coalition: { countries: ['BE', 'IT'], fronts: [{ from: 'BE-WHT', target: 'FR-59' }, { from: 'IT-21', target: 'FR-73' }], day, battle_day: later, helps: 0, helpers: null },
+      },
+    });
+    const { api, data } = await as(2);
+    let view = conquestView(data, api.now());
+    expect(view.coalition).toMatchObject({ countries: ['🇧🇪 Belgique', '🇮🇹 Italie'], done: 0, blocked: null });
+    expect(view.coalition!.next).toBeGreaterThanOrEqual(view.coalition!.worst.chance);
+    expect(mapStates(view).get('FR-59')).toBe('war');
+    expect(view.treaties[0]).toMatchObject({ country: 'LU', name: 'Luxembourg', mine: null });
+    expect(view.treaties[0]!.options.map((o) => o.def.id)).toEqual(['annex', 'protect', 'ally']);
+    expect(view.world).toMatchObject({ mood: 'explosif', title: null, next: { pct: 10 }, callBlocked: null });
+    expect(view.world.text).toBe('1 %');
+    expect(conquestTodo(view)).toMatchObject({ key: 'conquest:defend', urgent: true });
+    expect(conquestChoices('vote_treaty', data, api.now())!.options).toHaveLength(3);
+    const hands = helpingHands(data, api.now()).filter((h) => h.kind === 'conquest');
+    expect(hands.map((h) => h.action!.action_code)).toEqual(expect.arrayContaining(['defend_territory', 'ease_tension']));
+    for (const h of hands) expect((await api.action(h.action!)).ok).toBe(true);
+    view = conquestView(await api.loadAll(), api.now());
+    expect(view.world).toMatchObject({ calls: 1, callBlocked: expect.stringMatching(/déjà téléphoné/) });
+    expect(conquestTodo(view)?.key).toBe('conquest:treaty');
+    expect((await api.action({ action_code: 'vote_treaty', params: { regime: 'ally' } })).ok).toBe(true);
+    view = conquestView(await api.loadAll(), api.now());
+    expect(view.treaties[0]).toMatchObject({ mine: 'ally' });
+    expect(conquestTodo(view)?.key).not.toBe('conquest:treaty');
+    expect(farTerritory(data, 'JP', api.now())!.ships).toBeGreaterThan(0);
+    expect([worldText(0.0001), worldText(1.4), worldText(99.95), worldText(100)]).toEqual(['moins de 0,01 %', '1 %', '100 %', '100 %'].map((x, i) => (i === 2 ? '99,9 %' : x)));
+  });
+
   it('actions classées, lien direct vers le pli', () => {
-    for (const code of ['launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison']) expect(categoryOf(code)?.id).toBe('ordre');
+    for (const code of ['launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison', 'vote_treaty', 'ease_tension']) expect(categoryOf(code)?.id).toBe('ordre');
     expect(ecoTabOfParam('conquetes')).toBe('monde');
   });
 });

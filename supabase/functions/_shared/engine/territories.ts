@@ -1,6 +1,6 @@
 // FICHIER GÉNÉRÉ par scripts/sync-engine.mjs — ne pas modifier. Source : src/engine/territories.ts
 /**
- * Territoires à conquérir [GDD §5.25, V9.1 et V9.2] : géographie et populations **réelles**, vérifiées le 28/12/2026.
+ * Territoires à conquérir [GDD §5.25, V9.1 à V9.3] : géographie et populations **réelles**, vérifiées le 28/12/2026.
  *
  * Sources (rien n'est écrit de mémoire) :
  * - Noms, codes et populations 2025 des comarques : Idescat, API EMEX (`api.idescat.cat/emex/v1`, indicateur
@@ -26,17 +26,21 @@
  *   Canaries (Cadix, Huelva) : ports de la baie de Cadix (rapport 2024) et de Huelva ; Corse (Marseille, Toulon,
  *   Nice) : obligations de service public de l'Office des transports de la Corse.
  *
+ * - Europe et monde (V9.3) : worldTerritories.ts, généré ; sources en tête de scripts/build-world-territories.mjs.
+ *
  * On ne garde ici que la géographie : les forces, coûts et tributs sont calculés dans conquest.ts.
  */
 import type { TerritoryKind, TerritoryRelief } from './types.ts';
+import { SPLIT_COUNTRIES, WORLD_ROWS, WORLD_SEA_ROUTES, ZONE_COUNTRIES, type ZoneId } from './worldTerritories.ts';
 
 /** Le hameau : point de départ de toutes les conquêtes. */
 export const HOME_TERRITORY = 'home';
 
-export type CountryCode = 'ES' | 'AD' | 'FR';
+/** Code ISO 3166-1 du pays (XK Kosovo ; XA, XP, XM, XI : petites îles regroupées). */
+export type CountryCode = string;
 
 export interface TerritoryDef {
-  /** Code unique : « ES-25-04 » (province INE, comarque Idescat), « ES-22 » (province INE), « AD-07 » (ISO 3166-2), « FR-09 » (département INSEE). */
+  /** Code unique : « ES-25-04 » (province INE, comarque Idescat), « ES-22 » (province INE), « AD-07 » (ISO 3166-2), « FR-09 » (département INSEE), « DE-BY » (région), « MA » (pays entier). */
   id: string;
   name: string;
   /** Avec l'article, dans une phrase : « l'Alt Urgell ». */
@@ -45,13 +49,13 @@ export interface TerritoryDef {
   kind: TerritoryKind;
   population: number;
   relief: TerritoryRelief;
-  /** Capitale du pays. */
+  /** Capitale du pays (jamais pour un pays entier : il n'y a rien d'autre à prendre). */
   capital?: boolean;
   /** Territoires qui le touchent par la terre (les liaisons en bateau sont dans SEA_ROUTES). */
   neighbors: readonly string[];
 }
 
-export const TERRITORIES: readonly TerritoryDef[] = [
+const NEAR: readonly TerritoryDef[] = [
   { id: 'ES-25-04', name: 'Alt Urgell', the: 'l’Alt Urgell', country: 'ES', kind: 'comarca', population: 21477, relief: 'mountain', neighbors: [HOME_TERRITORY, 'ES-25-14', 'ES-25-15', 'ES-25-23', 'ES-25-25', 'ES-25-26', 'ES-25-35', 'AD-04', 'AD-06', 'AD-07', 'AD-08', 'ES-08'] },
   { id: 'ES-25-14', name: 'Gósol (Berguedà)', the: 'Gósol', country: 'ES', kind: 'comarca', population: 207, relief: 'mountain', neighbors: ['ES-25-04', 'ES-25-35', 'ES-08'] },
   { id: 'ES-25-15', name: 'Cerdanya (part de Lleida)', the: 'la Cerdanya de Lleida', country: 'ES', kind: 'comarca', population: 3806, relief: 'mountain', neighbors: ['ES-25-04', 'AD-03', 'AD-08', 'ES-08', 'ES-17', 'FR-66'] },
@@ -224,11 +228,51 @@ export const TERRITORIES: readonly TerritoryDef[] = [
   { id: 'FR-95', name: 'Val-d’Oise', the: 'le Val-d’Oise', country: 'FR', kind: 'department', population: 1281653, relief: 'plain', neighbors: ['FR-27', 'FR-60', 'FR-77', 'FR-78', 'FR-92', 'FR-93'] },
 ];
 
-export const COUNTRY_LABEL: Record<TerritoryDef['country'], { name: string; flag: string }> = {
-  ES: { name: 'Espagne', flag: '🇪🇸' },
-  AD: { name: 'Andorre', flag: '🇦🇩' },
-  FR: { name: 'France', flag: '🇫🇷' },
-};
+const RELIEF: Record<'p' | 'h' | 'm', TerritoryRelief> = { p: 'plain', h: 'hill', m: 'mountain' };
+const WORLD: readonly TerritoryDef[] = WORLD_ROWS.map(([id, name, the, population, relief, capital, neighbors]) => {
+  const country = id.split('-')[0]!;
+  const whole = !SPLIT_COUNTRIES[country];
+  return {
+    id, name, the, country, kind: whole ? 'country' : 'region', population, relief: RELIEF[relief],
+    ...(capital && !whole ? { capital: true } : {}), neighbors: neighbors ? neighbors.split(' ') : [],
+  };
+});
+/** Voisins étrangers des territoires d'Espagne et de France, lus dans les lignes du monde (voisinages réciproques). */
+const ABROAD = new Map<string, string[]>();
+for (const w of WORLD) for (const n of w.neighbors) ABROAD.set(n, [...(ABROAD.get(n) ?? []), w.id]);
+
+export const TERRITORIES: readonly TerritoryDef[] = [
+  ...NEAR.map((t) => (ABROAD.has(t.id) ? { ...t, neighbors: [...t.neighbors, ...ABROAD.get(t.id)!] } : t)),
+  ...WORLD,
+];
+
+/** Drapeau calculé depuis le code du pays ; une île pour les groupes d'îles. */
+const flagOf = (code: string) => (/^X[^K]/.test(code) ? '🏝️' : String.fromCodePoint(...[...code].map((c) => 0x1f1a5 + c.charCodeAt(0))));
+export const COUNTRY_LABEL: Readonly<Record<CountryCode, { name: string; flag: string }>> = Object.fromEntries([
+  ['ES', 'Espagne'], ['AD', 'Andorre'], ['FR', 'France'],
+  ...Object.entries(SPLIT_COUNTRIES),
+  ...WORLD.filter((t) => t.kind === 'country').map((t) => [t.id, t.name]),
+].map(([code, name]) => [code!, { name: name!, flag: flagOf(code!) }]));
+
+/** Parties du monde, de la plus proche à la plus lointaine. */
+export const ZONES: readonly { id: ZoneId; label: string }[] = [
+  { id: 'home', label: 'Espagne, Andorre, France' },
+  { id: 'we', label: 'Europe de l’Ouest' },
+  { id: 'se', label: 'Europe du Sud' },
+  { id: 'ne', label: 'Europe du Nord et de l’Est' },
+  { id: 'me', label: 'Maghreb et Moyen-Orient' },
+  { id: 'af', label: 'Afrique' },
+  { id: 'as', label: 'Asie' },
+  { id: 'na', label: 'Amérique du Nord' },
+  { id: 'sa', label: 'Amérique du Sud' },
+  { id: 'oc', label: 'Océanie' },
+];
+const ZONE_BY_COUNTRY = new Map(ZONES.flatMap(({ id }) => ZONE_COUNTRIES[id].split(' ').map((c) => [c, id] as const)));
+export const zoneOf = (country: CountryCode): ZoneId => ZONE_BY_COUNTRY.get(country) ?? 'oc';
+
+const BY_COUNTRY = new Map<CountryCode, TerritoryDef[]>();
+for (const t of TERRITORIES) BY_COUNTRY.set(t.country, [...(BY_COUNTRY.get(t.country) ?? []), t]);
+export const countryTerritories = (country: CountryCode): readonly TerritoryDef[] => BY_COUNTRY.get(country) ?? [];
 
 const BY_ID = new Map(TERRITORIES.map((t) => [t.id, t]));
 
@@ -250,6 +294,7 @@ export const SEA_ROUTES: readonly SeaRoute[] = [
   ...route(['ES-11', 'ES-21'], ['ES-35', 'ES-38'], 2),
   ...route(['ES-35'], ['ES-38'], 1),
   ...route(['FR-13', 'FR-83', 'FR-06'], ['FR-2A', 'FR-2B'], 1),
+  ...WORLD_SEA_ROUTES.map(([a, b, ships]) => ({ ports: [a, b] as const, ships })),
 ];
 
 const SEA = new Map<string, { to: string; ships: number }[]>();
@@ -283,7 +328,11 @@ export const isHomeland = (def: TerritoryDef): boolean => def.neighbors.includes
  * territoires tenus, par la terre ou par une liaison maritime. Contient les territoires tenus encore
  * reliés au hameau et ceux qu'on peut attaquer ; un territoire tenu absent est coupé du hameau.
  */
-export function supplyMap(held: ReadonlySet<string>): Map<string, number> {
+const SUPPLY = new WeakMap<ReadonlySet<string>, { size: number; map: Map<string, number> }>();
+export function supplyMap(held: ReadonlySet<string>): ReadonlyMap<string, number> {
+  // Relu des dizaines de fois par nuit pour le même ensemble
+  const known = SUPPLY.get(held);
+  if (known?.size === held.size) return known.map;
   const out = new Map<string, number>();
   let ring = TERRITORIES.filter(isHomeland).map((t) => t.id);
   for (let d = 1; ring.length > 0; d++) {
@@ -295,6 +344,7 @@ export function supplyMap(held: ReadonlySet<string>): Map<string, number> {
     }
     ring = [...next];
   }
+  SUPPLY.set(held, { size: held.size, map: out });
   return out;
 }
 
@@ -305,15 +355,15 @@ export const territoryDistance = (id: string, held: ReadonlySet<string>): number
 // Pays : compte en provinces, départements ou paroisses (la province de Lleida compte pour une)
 // ---------------------------------------------------------------------------
 export const LLEIDA = 'ES-25-';
-const COMARCAS = TERRITORIES.filter((t) => t.id.startsWith(LLEIDA)).length;
+const LLEIDA_ALL = countryTerritories('ES').filter((t) => t.id.startsWith(LLEIDA));
+const COMARCAS = LLEIDA_ALL.length;
 const weight = (t: TerritoryDef) => (t.id.startsWith(LLEIDA) ? 1 / COMARCAS : 1);
 
 /** Part d'un pays déjà tenue, de 0 à 1. */
 export function countryShare(country: CountryCode, held: ReadonlySet<string>): number {
   let own = 0;
   let total = 0;
-  for (const t of TERRITORIES) {
-    if (t.country !== country) continue;
+  for (const t of countryTerritories(country)) {
     total += weight(t);
     if (held.has(t.id)) own += weight(t);
   }
@@ -321,4 +371,11 @@ export function countryShare(country: CountryCode, held: ReadonlySet<string>): n
 }
 
 /** Part tenue de la province de Lleida, conquise comarque par comarque. */
-export const lleidaShare = (held: ReadonlySet<string>): number => TERRITORIES.filter((t) => t.id.startsWith(LLEIDA) && held.has(t.id)).length / COMARCAS;
+export const lleidaShare = (held: ReadonlySet<string>): number => LLEIDA_ALL.filter((t) => held.has(t.id)).length / COMARCAS;
+
+// ---------------------------------------------------------------------------
+// Contrôle du monde (V9.3) : part de la population mondiale
+// ---------------------------------------------------------------------------
+export const WORLD_POPULATION = TERRITORIES.reduce((n, t) => n + t.population, 0);
+/** Part de la population mondiale sur nos terres, de 0 à 1. */
+export const worldShare = (held: ReadonlySet<string>): number => TERRITORIES.reduce((n, t) => n + (held.has(t.id) ? t.population : 0), 0) / WORLD_POPULATION;

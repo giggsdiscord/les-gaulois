@@ -116,7 +116,7 @@ describe('Entraînement et puissance', () => {
   it('chaque terme est séparé ; les bonus demandent au moins une troupe', () => {
     const s = village({ units: { mountain_guard: 4 }, xp: 50, morale: 50 }, { deterrence_level: 2 });
     s.village.life!.companies = { perroquet_drones: { since: DAY, unhappy: 0, tax_paid_eur: 0 }, sanofie: { since: DAY, unhappy: 0, tax_paid_eur: 0 } };
-    expect(armyPower(s.village)).toEqual({ base: 20, xpMult: 1.5, moraleMult: 1, troops: 30, deterrence: 30, companies: 8, total: 68 });
+    expect(armyPower(s.village)).toEqual({ base: 20, xpMult: 1.5, moraleMult: 1, troops: 30, deterrence: 30, companies: 8, allies: 0, total: 68 });
     s.village.life!.army = {};
     expect(armyPower(s.village).total).toBe(0);
   });

@@ -720,7 +720,7 @@ export interface ArmyState {
   last?: ArmyNight | null;
 }
 
-export type TerritoryKind = 'comarca' | 'parish' | 'province' | 'department' | 'city';
+export type TerritoryKind = 'comarca' | 'parish' | 'province' | 'department' | 'city' | 'region' | 'country';
 export type TerritoryRelief = 'plain' | 'hill' | 'mountain';
 /** Coup de main sur une campagne : renseignement, ravitaillement, assaut. */
 export type CampaignRole = 'intel' | 'supply' | 'assault';
@@ -776,6 +776,28 @@ export interface CounterAttack {
   helpers: { day: string; players: string[] } | null;
 }
 
+/** Sort d'un pays vaincu (V9.3). */
+export type Regime = 'annex' | 'protect' | 'ally';
+
+/** Traité à signer avec un pays vaincu (V9.3) : vote ouvert, un choix par joueur. */
+export interface Treaty {
+  country: string;
+  day: string;
+  /** Dernier jour du vote. */
+  due_day: string;
+  votes: Record<string, Regime>;
+}
+
+/** Coalition de pays voisins (V9.3) : plusieurs attaques la même nuit, une seule défense commune. */
+export interface Coalition {
+  countries: string[];
+  fronts: { from: string; target: string }[];
+  day: string;
+  battle_day: string;
+  helps: number;
+  helpers: { day: string; players: string[] } | null;
+}
+
 /** Conquêtes (V9.1). Toutes les clés sont facultatives : lues normalisées par conquestOf. */
 export interface ConquestState {
   held?: Record<string, HeldTerritory>;
@@ -791,6 +813,18 @@ export interface ConquestState {
   /** Pays déjà tombés (capitulation ou conquête complète) et primes d'ensemble déjà versées. */
   fallen?: string[];
   sets?: string[];
+  /** V9.3 : régime de chaque pays vaincu, et traités à signer. */
+  regimes?: Record<string, Regime>;
+  treaties?: Treaty[];
+  /** V9.3 : tension mondiale (0 à 100), et joueurs qui ont calmé les ambassades ce jour-là. */
+  tension?: number;
+  embassy?: { day: string; players: string[] } | null;
+  coalition?: Coalition | null;
+  last_coalition?: { day: string; countries: string[]; held: string[]; lost: string[] } | null;
+  /** V9.3 : dernière grève dans un pays annexé. */
+  strike?: { country: string; day: string } | null;
+  /** V9.3 : paliers de contrôle du monde déjà fêtés (en %). */
+  titles?: number[];
   rest_until?: string | null;
   last?: BattleReport | null;
   wins?: number;

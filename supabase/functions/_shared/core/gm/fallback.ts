@@ -388,8 +388,10 @@ function gazetteFallback(task: Extract<GmTask, { kind: 'gazette' }>, ctx: GmCont
   const hazard = task.events.filter((e) => e.title.startsWith('Alerte : ')).at(-1);
   const army = task.events.filter((e) => e.title.startsWith('Armée : ')).at(-1);
   const conquest = task.events.filter((e) => e.title.startsWith('Conquêtes : ')).at(-1);
-  const main = ranked.find((e) => e !== story) ?? story;
-  const headline = main ? main.title : `Journée calme au hameau : ${ctx.weather.split(',')[0] ?? 'météo de saison'}`;
+  // V9.3 : le monde entier est au hameau, tout le reste attendra la page 2
+  const master = task.events.find((e) => e.title.startsWith('Conquêtes : Maîtres du monde'));
+  const main = master ?? ranked.find((e) => e !== story) ?? story;
+  const headline = master ? 'ÉDITION SPÉCIALE : le hameau est maître du monde !' : main ? main.title : `Journée calme au hameau : ${ctx.weather.split(',')[0] ?? 'météo de saison'}`;
   const lines = [
     main ? `${main.title}. ${main.body}` : 'Rien de notable au hameau, ce qui, de l\'avis général, est déjà une performance.',
     task.events.length > 1 ? `Autres nouvelles : ${task.events.slice(1, 4).map((e) => e.title.charAt(0).toLowerCase() + e.title.slice(1)).join(', ')}.` : null,

@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { constants as C } from '../engine.ts';
-import { costText, farTerritory, lossText, type CampaignView, type ConquestView, type CounterView, type HeldRow, type TerritoryRow } from '../lib/conquest.ts';
+import { costText, farTerritory, lossText, type CampaignView, type CoalitionView, type ConquestView, type CounterView, type HeldRow, type TerritoryRow, type TreatyView, type WorldView } from '../lib/conquest.ts';
 import { eur } from '../lib/format.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 import { Badge, Button, Segmented, Sheet, cx } from './ui.tsx';
@@ -161,6 +161,111 @@ export function CounterPanel({ c, act, off }: { c: CounterView; act: Act; off: b
   );
 }
 
+/** Coalition (V9.3) : tous les fronts, une seule défense commune. */
+export function CoalitionPanel({ c, act, off }: { c: CoalitionView; act: Act; off: boolean }) {
+  const { me } = useData();
+  return (
+    <section className="rounded-xl border border-ember-600/50 bg-ember-100 p-3" data-coalition>
+      <div className="flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink">⚔️ Coalition : attaque {c.when}</p>
+          <p className="text-xs text-ink-soft">{c.countries.join(' · ')}</p>
+        </div>
+        <Chance value={c.worst.chance} label="au plus faible" />
+      </div>
+      <ul className="mt-1 text-xs text-ink">
+        {c.fronts.map((x) => (
+          <li key={x.def.id} className="flex justify-between gap-2">
+            <span className="truncate">🛡️ {x.def.name}</span>
+            <span className="shrink-0 tabular-nums">{x.chance} % de tenir</span>
+          </li>
+        ))}
+      </ul>
+      <Button variant="moss" className="mt-2 w-full" disabled={off || !!c.blocked || me.action_points < 1} onClick={() => act('defend_territory')}>
+        Tout défendre (1 ⚡) · {c.done}/{C.COUNTER_HELP_MAX}
+      </Button>
+      <p className="mt-1 text-xs text-ink-soft">
+        {c.blocked ?? (me.action_points < 1 ? 'Plus d’énergie aujourd’hui : elle revient cette nuit.' : c.next > c.worst.chance ? `Au plus faible : ${c.worst.chance} → ${c.next} %.` : 'Défense déjà au mieux.')} Sous {C.COALITION_CALM} de tension, ils rentrent chez eux.
+      </p>
+    </section>
+  );
+}
+
+/** Sort d'un pays vaincu (V9.3) : trois choix, un appui. */
+export function TreatyPanel({ t, others, act, off }: { t: TreatyView; others: number; act: Act; off: boolean }) {
+  return (
+    <section className="rounded-xl border border-gold-500/50 bg-white p-3" data-treaty={t.country}>
+      <p className="text-sm font-semibold text-ink">
+        📜 {t.flag} {t.name} est vaincu : que fait-on ?
+      </p>
+      <div className="mt-2 space-y-2">
+        {t.options.map((o) => (
+          <Button key={o.def.id} variant={o.mine ? 'moss' : 'secondary'} className="h-auto w-full py-2" aria-pressed={o.mine} disabled={off} onClick={() => act('vote_treaty', { country: t.country, regime: o.def.id })} data-regime={o.def.id}>
+            <span className="flex w-full items-center justify-between gap-2 text-left">
+              <span>
+                {o.def.icon} {o.def.label} : {o.gain}
+                <span className="block text-xs font-normal opacity-90">{o.def.summary}</span>
+              </span>
+              <span className="shrink-0 text-xs tabular-nums">{o.votes > 0 ? `${o.votes} 🗳️` : ''}</span>
+            </span>
+          </Button>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-ink-soft">
+        Vote gratuit et définitif, jusqu’à {t.when}. Sans vote : protectorat.{others > 0 && ` Encore ${others} traité${others > 1 ? 's' : ''} ensuite.`}
+      </p>
+    </section>
+  );
+}
+
+function Bar({ value, tone }: { value: number; tone: string }) {
+  return (
+    <div className="mt-0.5 h-2 overflow-hidden rounded-full bg-parchment-200">
+      <div className={cx('h-full rounded-full', tone)} style={{ width: `${Math.min(100, value)}%` }} />
+    </div>
+  );
+}
+
+/** Contrôle du monde et tension mondiale (V9.3). */
+export function WorldPanel({ w, act, off }: { w: WorldView; act: Act; off: boolean }) {
+  const { me } = useData();
+  return (
+    <section className="space-y-2 rounded-xl border border-parchment-200 bg-white px-3 py-2 text-xs" data-world>
+      <div>
+        <p className="flex justify-between gap-2">
+          <span className="font-semibold text-ink">
+            🌍 Contrôle du monde{w.title && ` · ${w.title.icon} ${w.title.label}`}
+          </span>
+          <span className="shrink-0 tabular-nums">{w.text}</span>
+        </p>
+        <Bar value={w.pct} tone="bg-moss-500" />
+        {w.next && (
+          <p className="mt-0.5 text-ink-soft">
+            À {w.next.pct} % : {w.next.icon} {w.next.label}, {eur(w.next.bonus_eur)} et {eur(w.next.player_eur)} pour chacun.
+          </p>
+        )}
+      </div>
+      {w.tension > 0 && (
+        <div data-tension={Math.round(w.tension)}>
+          <p className="flex justify-between gap-2">
+            <span className="font-semibold text-ink">☎️ Tension mondiale : {w.mood}</span>
+            <span className="shrink-0 tabular-nums">
+              {Math.round(w.tension)} / 100
+            </span>
+          </p>
+          <Bar value={w.tension} tone={w.tension >= 50 ? 'bg-ember-600' : 'bg-gold-500'} />
+          <p className="mt-0.5 text-ink-soft">À {C.COALITION_AT}, des pays voisins attaquent ensemble. Elle baisse chaque nuit.</p>
+          {w.tension >= 25 && (
+            <Button size="sm" variant="secondary" className="mt-1 min-h-11 w-full" disabled={off || !!w.callBlocked || me.action_points < 1} onClick={() => act('ease_tension')}>
+              ☎️ Calmer les ambassades (1 ⚡) · {w.calls}/{C.EMBASSY_MAX}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const GUARD_OPTIONS = [{ id: 'auto', label: 'Auto' }, ...C.CONQUEST_GUARDS.map((g) => ({ id: String(g.level), label: g.label }))];
 
 export function HeldPanel({ h, act, off }: { h: HeldRow; act: Act; off: boolean }) {
@@ -170,7 +275,12 @@ export function HeldPanel({ h, act, off }: { h: HeldRow; act: Act; off: boolean 
       <p>
         {h.cut ? '✂️ Coupé du hameau : pas de tribut et défense réduite. Reprenez un territoire qui fait le lien.' : `Tribut : ${eur(h.tribute)} par nuit${h.cost > 0 ? `, moins ${eur(h.cost)} de garnison` : ''}.`}
       </p>
-      {h.home ? (
+      {h.regime && !h.home && (
+        <p className="text-ink-soft">
+          {h.regime.icon} {h.regime.label} : {h.regime.summary}
+        </p>
+      )}
+      {!h.home && h.regime?.self_guard != null ? null : h.home ? (
         <p className="text-ink-soft">C’est la vallée du hameau : ni garnison, ni contre-attaque.</p>
       ) : (
         <>

@@ -103,6 +103,25 @@ export function helpingHands(data: Data, now: Date): HelpHand[] {
     });
   }
 
+  // Coalition et tension mondiale (V9.3)
+  const league = conquest.coalition;
+  if (league && !league.blocked) {
+    out.push({
+      kind: 'conquest', emoji: '⚔️', title: 'Repousser la coalition', from: league.countries.join(', '),
+      done: league.done, steps: C.COUNTER_HELP_MAX, deadline: league.when, urgent: league.tonight,
+      reward: `${league.worst.def.name} : chances de tenir ${league.worst.chance} → ${league.next} %`, energy: 1,
+      action: { action_code: 'defend_territory' }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
+    });
+  }
+  if (conquest.world.mood !== 'calme' && conquest.world.mood !== 'agacé' && !conquest.world.callBlocked) {
+    out.push({
+      kind: 'conquest', emoji: '☎️', title: 'Calmer les ambassades', from: `Tension mondiale ${Math.round(conquest.world.tension)} / 100`,
+      done: conquest.world.calls, steps: C.EMBASSY_MAX, deadline: 'aujourd’hui', urgent: league !== null,
+      reward: `tension −${String(C.EMBASSY_TENSION).replace('.', ',')}`, energy: 1,
+      action: { action_code: 'ease_tension' }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
+    });
+  }
+
   // Campagnes en préparation (V9.1, une par front en V9.2) : le rôle le plus utile ; les deux autres sont dans la carte
   for (const campaign of conquest.campaigns) {
     const role = campaign.roles.find((r) => r.def.id === campaign.suggested);

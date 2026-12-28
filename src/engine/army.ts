@@ -18,6 +18,7 @@ import { pushEvent, pushLedger } from './effects.ts';
 import { ensureLife, lifeOf } from './life.ts';
 import { clamp, gauge, money, stepToward } from './math.ts';
 import { activePlayers } from './population.ts';
+import { allyPower } from './regimes.ts';
 import { holdsPort } from './territories.ts';
 import type { ArmyOrder, ArmyState, ArmyUnitKey, EngineEffects, GameSnapshot, Player, VillageState } from './types.ts';
 
@@ -71,6 +72,9 @@ export function troopCount(units: Readonly<Record<ArmyUnitKey, number>>): number
   return C.ARMY_UNITS.reduce((n, u) => n + units[u.id], 0);
 }
 
+/** Troupes logées à la caserne : tout sauf les bateaux. */
+export const barracksCount = (units: Readonly<Record<ArmyUnitKey, number>>): number => troopCount(units) - units.ship;
+
 /** Solde d'une nuit. */
 export function armyPay(units: Readonly<Record<ArmyUnitKey, number>>): number {
   return C.ARMY_UNITS.reduce((n, u) => n + units[u.id] * u.pay_eur, 0);
@@ -92,6 +96,8 @@ export interface ArmyPower {
   troops: number;
   deterrence: number;
   companies: number;
+  /** Renfort des pays alliés (V9.3). */
+  allies: number;
   total: number;
 }
 
@@ -111,7 +117,8 @@ export function armyPower(v: PowerVillage): ArmyPower {
       if (def.sector === 'defense') companies += def.power * C.ARMY_COMPANY_POWER;
     }
   }
-  return { base, xpMult, moraleMult, troops, deterrence, companies, total: troops + deterrence + companies };
+  const allies = on ? allyPower(v) : 0;
+  return { base, xpMult, moraleMult, troops, deterrence, companies, allies, total: troops + deterrence + companies + allies };
 }
 
 /** Baisse de la menace sur le périmètre, par nuit. */
@@ -143,7 +150,8 @@ export function recruitBlocker(v: BuyVillage, unit: unknown, quantity: unknown):
   if (v.act_number < def.act) return `${def.plural} : à partir de l’Acte ${ROMAN[def.act]}.`;
   if (def.id === 'ship' && !holdsPort(Object.keys(lifeOf(v).conquest?.held ?? {}))) return 'Bateaux : il faut d’abord tenir un port (Barcelona, Valencia, les Bouches-du-Rhône…).';
   const a = armyOf(v);
-  const room = a.barracks.cap - troopCount(a.units);
+  if (def.id === 'ship' && a.units.ship + qty > C.ARMY_SHIP_MAX) return `Port plein : ${C.ARMY_SHIP_MAX} bateaux au plus.`;
+  const room = def.id === 'ship' ? qty : a.barracks.cap - barracksCount(a.units);
   if (qty > room) return room > 0 ? `Il ne reste que ${room} place${room > 1 ? 's' : ''} à la caserne.` : 'Caserne pleine : agrandissez-la.';
   const need = C.ARMY_TREASURY_FLOOR_EUR + qty * def.price_eur + C.ARMY_RESERVE_NIGHTS * (armyPay(a.units) + qty * def.pay_eur);
   if (v.treasury_eur < need) return `Caisse trop juste : il faut ${need} € (achat, ${C.ARMY_RESERVE_NIGHTS} nuits de solde et ${C.ARMY_TREASURY_FLOOR_EUR} € de réserve).`;

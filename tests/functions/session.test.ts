@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { targetSequence, type AgoraProposal } from '../../src/engine/index.ts';
+import { TERRITORIES, targetSequence, type AgoraProposal } from '../../src/engine/index.ts';
 import { diffRows } from '../../supabase/functions/_shared/core/changes.ts';
 import { createGm } from '../../supabase/functions/_shared/core/gm/runner.ts';
 import { GameSession, sanitizeActionInput } from '../../supabase/functions/_shared/core/session.ts';
@@ -243,6 +243,19 @@ describe('Nuit : monde réel, Gazette, migrants, tentations', () => {
     const section = gazette.sections.find((x) => x.title === 'Conquêtes');
     expect(section?.items.some((i) => i.startsWith(last!.won ? 'Alt Urgell est à nous' : 'Alt Urgell tient bon'))).toBe(true);
     expect(gazette.body_markdown).toContain('Alt Urgell');
+  });
+
+  it('toute la planète conquise (V9.3) : édition spéciale, en titre et en première rubrique', async () => {
+    const st = state();
+    st.snapshot.village.last_tick_at = '2026-11-26T12:00:00.000Z';
+    st.snapshot.village.act_number = 3;
+    st.snapshot.village.life = { army: { units: { drone: 10 } }, conquest: { held: Object.fromEntries(TERRITORIES.map((t) => [t.id, { since: '2026-11-20' }])), titles: [10, 25, 50, 75] } };
+    const gs = session(st, '2026-11-27T10:00:00Z');
+    gs.tick();
+    const gazette = await gs.writeGazette('2026-11-27', []);
+    expect(gazette.headline).toMatch(/ÉDITION SPÉCIALE/);
+    expect(gazette.sections[0]!.title).toMatch(/Maîtres du monde/);
+    expect(gazette.sections[0]!.items).toHaveLength(1);
   });
 
   it('la Gazette du lundi publie le bilan de la semaine (V6.0)', async () => {

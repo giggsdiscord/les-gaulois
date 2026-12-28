@@ -1,12 +1,12 @@
 /**
- * Carte tactile des conquêtes (V9.2) [GDD §5.25], plein écran : vrais contours des provinces, comarques,
- * paroisses et départements. Glisser, pincer ou toucher deux fois pour zoomer ; toucher un territoire
+ * Carte tactile des conquêtes (V9.2, monde V9.3) [GDD §5.25], plein écran : vrais contours des provinces, comarques,
+ * paroisses, départements, régions et pays. Glisser, pincer ou toucher deux fois pour zoomer ; toucher un territoire
  * ouvre sa fiche. Vue « Liste » pour les mêmes territoires. Module chargé seulement à l'ouverture, avec
  * les contours (src/app/map/contours.json, produits par scripts/build-conquest-map.mjs).
  */
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { SEA_ROUTES, TERRITORIES } from '../engine.ts';
+import { SEA_ROUTES, TERRITORIES, zoneOf } from '../engine.ts';
 import contours from '../map/contours.json';
 import { useBackToClose } from '../lib/backClose.ts';
 import { mapStates, type ConquestView, type MapState } from '../lib/conquest.ts';
@@ -24,6 +24,11 @@ const NAMES = new Map(TERRITORIES.map((t) => [t.id, t.name.replace(/ \(.*\)$/, '
 const SEAMS = ORDER.filter((id) => /^(ES-25|AD|ES-22|FR-(09|31|65))/.test(id));
 /** Le hameau est dans l'Alt Urgell. */
 const HOME = AREAS['ES-25-04']!.c;
+
+const CHIP = 'min-h-11 min-w-20 shrink-0 rounded-xl border border-parchment-300 bg-parchment-50 px-2 py-1 text-center leading-tight active:bg-parchment-200';
+const ZONE_SHORT: Record<string, string> = { we: 'Europe Ouest', se: 'Europe Sud', ne: 'Europe Nord-Est', me: 'Moyen-Orient', af: 'Afrique', as: 'Asie', na: 'Amér. Nord', sa: 'Amér. Sud', oc: 'Océanie' };
+/** Au-delà, la liste devient trop longue : les territoires calmes se voient sur la carte. */
+const LIST_MAX = 60;
 
 /** Fond et territoires : redessinés seulement quand un état change, pas à chaque geste. */
 const Shapes = memo(function Shapes({ states, selected }: { states: ReadonlyMap<string, MapState>; selected: string | null }) {
@@ -69,11 +74,11 @@ function List({ view, onPick }: { view: ConquestView; onPick: (id: string) => vo
       </button>
     </li>
   );
-  const section = (title: string, items: ReactNode[]) =>
+  const section = (title: string, items: ReactNode[], total = items.length) =>
     items.length > 0 && (
       <section className="mt-4">
         <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">
-          {title} · {items.length}
+          {title} · {total}
         </h3>
         <ul className="divide-y divide-parchment-200 overflow-hidden rounded-2xl border border-parchment-200 bg-parchment-50">{items}</ul>
       </section>
@@ -83,12 +88,14 @@ function List({ view, onPick }: { view: ConquestView; onPick: (id: string) => vo
     <div className="h-full overflow-y-auto overscroll-contain px-4 pb-6" data-territory-list>
       {section('En guerre', [
         ...(c ? [row(c.def.id, '🛡️', c.def.name, `Attaqué ${c.when}`, `${c.odds.chance} %`, true)] : []),
+        ...(view.coalition?.fronts ?? []).map((x) => row(x.def.id, '🛡️', x.def.name, `Coalition ${view.coalition!.when}`, `${x.chance} %`, true)),
         ...view.campaigns.map((k) => row(k.row.def.id, k.row.flag, k.row.def.name, `${k.status === 'vote' ? 'Vote jusqu’à' : 'Bataille'} ${k.when}`, `${k.row.odds.chance} %`)),
       ])}
       {section('Attaquables', view.targets.map((t) => row(t.def.id, t.flag, t.def.name, `${t.best ? 'Conseillé · ' : ''}${eur(t.tribute)} par nuit${t.cost.ships > 0 ? ' · par la mer' : ''}`, `${t.odds.chance} %`)))}
-      {section('À nous', [...view.held].sort((a, b) => Number(!!b.revolt) - Number(!!a.revolt) || Number(b.front) - Number(a.front)).map((h) =>
-        row(h.def.id, h.flag, h.def.name, h.revolt ? `Révolte ${h.revolt}` : h.cut ? 'Coupé du hameau' : h.weak ? 'Garnison trop faible' : h.home ? 'La vallée du hameau' : h.front ? 'Ligne de front' : 'À l’intérieur', `${eur(h.tribute - h.cost)}`, !!h.revolt || h.weak || h.cut),
-      ))}
+      {section('À nous', [...view.held].sort((a, b) => Number(!!b.revolt) - Number(!!a.revolt) || Number(b.weak || b.cut) - Number(a.weak || a.cut) || Number(b.front) - Number(a.front)).slice(0, LIST_MAX).map((h) =>
+        row(h.def.id, h.flag, h.def.name, h.revolt ? `Révolte ${h.revolt}` : h.cut ? 'Coupé du hameau' : h.weak ? 'Garnison trop faible' : h.home ? 'La vallée du hameau' : h.regime ? h.regime.label : h.front ? 'Ligne de front' : 'À l’intérieur', `${eur(h.tribute - h.cost)}`, !!h.revolt || h.weak || h.cut),
+      ), view.held.length)}
+      {view.held.length > LIST_MAX && <p className="mt-2 text-xs text-ink-soft">Les {view.held.length - LIST_MAX} autres sont calmes : retrouvez-les sur la carte.</p>}
       <p className="mt-4 text-xs text-ink-soft">Touchez un territoire pour voir quoi faire.</p>
     </div>
   );
@@ -106,8 +113,8 @@ export function ConquestMap({ view, onClose }: { view: ConquestView; onClose: ()
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ moved: boolean; sid: string | null; startX: number; startY: number; lastTap: number }>({ moved: false, sid: null, startX: 0, startY: 0, lastTap: 0 });
   const states = useMemo(() => mapStates(view), [view]);
-  /** Nos terres et ce qui les touche. */
-  const ours = useMemo(() => [...new Set([...states.keys(), 'ES-25-04'])].map((id) => AREAS[id]!.b), [states]);
+  /** Nos terres et ce qui les touche par la terre : une cible par la mer peut être à l'autre bout du monde. */
+  const ours = useMemo(() => [...new Set([...view.held.map((h) => h.def.id), ...view.targets.filter((t) => t.cost.ships === 0).map((t) => t.def.id), 'ES-25-04'])].map((id) => AREAS[id]!.b), [view]);
 
   useEffect(() => {
     const el = area.current;
@@ -198,6 +205,9 @@ export function ConquestMap({ view, onClose }: { view: ConquestView; onClose: ()
   // Vue d'un pays : la partie continentale, sans les îles lointaines
   const country = (id: string) => show(TERRITORIES.filter((t) => (id === 'LLEIDA' ? t.id.startsWith('ES-25-') : t.country === id) && !['ES-35', 'ES-38', 'ES-51', 'ES-52'].includes(t.id)).map((t) => t.id));
 
+  /** Vue d'une partie du monde, sans les îles perdues au milieu de l'océan. */
+  const zone = (id: string) => show(TERRITORIES.filter((t) => zoneOf(t.country) === id && !['PT-20', 'PT-30', 'XP', 'XM', 'XI'].includes(t.id)).map((t) => t.id));
+
   const best = view.targets.find((t) => t.best && !view.locked);
   const pins: { id: string; icon: string; at: [number, number]; pulse?: boolean }[] = [
     { id: 'ES-25-04', icon: '🏡', at: HOME },
@@ -205,11 +215,14 @@ export function ConquestMap({ view, onClose }: { view: ConquestView; onClose: ()
     ...(best ? [{ id: best.def.id, icon: '🎯', at: AREAS[best.def.id]!.c }] : []),
     ...view.campaigns.map((k) => ({ id: k.row.def.id, icon: k.status === 'vote' ? '🗳️' : '⚔️', at: AREAS[k.row.def.id]!.c, pulse: true })),
     ...(view.counter ? [{ id: view.counter.def.id, icon: '🛡️', at: AREAS[view.counter.def.id]!.c, pulse: true }] : []),
+    ...(view.coalition?.fronts ?? []).map((x) => ({ id: x.def.id, icon: '🛡️', at: AREAS[x.def.id]!.c, pulse: true })),
   ];
   // L'Alt Urgell encore à prendre : la maison se décale pour laisser voir la cible
   const homeShift = pins.some((p, i) => i > 0 && p.id === 'ES-25-04') ? 26 : 0;
   const held = new Set(view.held.map((h) => h.def.id));
-  const routes = SEA_ROUTES.filter((r) => held.has(r.ports[0]) !== held.has(r.ports[1]));
+  const routes = SEA_ROUTES.filter((r) => held.has(r.ports[0]) !== held.has(r.ports[1])
+    // Une traversée du Pacifique barrerait toute la carte
+    && Math.abs(AREAS[r.ports[0]]!.c[0] - AREAS[r.ports[1]]!.c[0]) < 180_000);
   const labels = cam ? labelled(AREAS, NAMES, cam, aspect, ppu) : [];
 
   return createPortal(
@@ -225,15 +238,24 @@ export function ConquestMap({ view, onClose }: { view: ConquestView; onClose: ()
           </button>
         </div>
       </div>
-      <div className="grid shrink-0 grid-cols-4 gap-1.5 px-2 py-2" aria-label="Progression par pays">
+      <div className="no-scrollbar flex shrink-0 gap-1.5 overflow-x-auto px-2 py-2" aria-label="Progression par pays et par partie du monde">
         {view.progress.map((p) => (
-          <button key={p.id} onClick={() => country(p.id)} className="min-h-11 rounded-xl border border-parchment-300 bg-parchment-50 px-1 py-1 text-center leading-tight active:bg-parchment-200" data-country={p.id}>
+          <button key={p.id} onClick={() => country(p.id)} className={CHIP} data-country={p.id}>
             <span className="block truncate text-xs font-semibold text-ink">
               {p.flag} {p.id === 'LLEIDA' ? 'Lleida' : p.name}
             </span>
             <span className="block text-[11px] tabular-nums text-ink-soft">
               {p.fallen ? '✓ ' : ''}
               {p.held} / {p.total}
+            </span>
+          </button>
+        ))}
+        {view.world.zones.slice(1).map((z) => (
+          <button key={z.id} onClick={() => zone(z.id)} className={CHIP} data-zone={z.id}>
+            <span className="block text-xs font-semibold text-ink">{ZONE_SHORT[z.id]}</span>
+            <span className="block text-[11px] tabular-nums text-ink-soft">
+              {z.held === z.total ? '✓ ' : ''}
+              {z.held} / {z.total}
             </span>
           </button>
         ))}
@@ -247,7 +269,7 @@ export function ConquestMap({ view, onClose }: { view: ConquestView; onClose: ()
         )}
         <div ref={area} className="absolute inset-0 touch-none overflow-hidden bg-river-100" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => pointers.current.delete(e.pointerId)}>
           {cam && (
-            <svg viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.w * aspect}`} className="h-full w-full select-none" role="img" aria-label="Carte de l’Espagne, de l’Andorre et de la France">
+            <svg viewBox={`${cam.x} ${cam.y} ${cam.w} ${cam.w * aspect}`} className="h-full w-full select-none" role="img" aria-label="Carte du monde à conquérir">
               <Shapes states={states} selected={selected} />
               {routes.map((r) => {
                 const [a, b] = r.ports.map((id) => AREAS[id]!.c) as [[number, number], [number, number]];

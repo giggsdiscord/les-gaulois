@@ -98,7 +98,7 @@ describe('Vote et préparation', () => {
     expect(launchBlocker(village({}, { food_rations: 2 }).village, ALT, DAY)).toMatch(/rations/);
     expect(launchBlocker(village({}, { fuel_stock_l: 0 }).village, ALT, DAY)).toMatch(/gasoil/);
     expect(launchBlocker(village({ rest_until: '2026-11-26' }).village, ALT, DAY)).toMatch(/reposent/);
-    expect(launchBlocker(village().village, 'IT-25', DAY)).toBe('Territoire inconnu.');
+    expect(launchBlocker(village().village, 'ZZ-25', DAY)).toBe('Territoire inconnu.');
   });
 
   it('majorité → la caisse paie une seule fois, puis chacun aide une fois par jour', () => {

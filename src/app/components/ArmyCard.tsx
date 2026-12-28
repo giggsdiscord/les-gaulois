@@ -85,7 +85,7 @@ export function ArmyCard() {
       <section>
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-display text-base text-ink">
-            Troupes <span className="text-xs text-ink-soft">{view.troops}/{view.cap} places</span>
+            Troupes <span className="text-xs text-ink-soft">{view.lodged}/{view.cap} places</span>
           </h3>
           <div className="w-36 shrink-0">
             <Segmented<Qty> value={qty} onChange={setQty} options={QTY.map((q) => ({ id: q, label: `×${q}` }))} />
@@ -143,6 +143,7 @@ export function ArmyCard() {
             [`Expérience (${Math.round(view.xp)}/100)`, mult(p.xpMult)],
             [`Moral des troupes (${Math.round(view.morale)}/100)`, mult(p.moraleMult)],
             ['Dissuasion du hameau', `+ ${p.deterrence}`],
+            ...(p.allies > 0 ? [['Renfort des pays alliés', `+ ${p.allies}`]] : []),
             ['Sociétés de défense installées', `+ ${p.companies}`],
             ['Puissance', String(p.total)],
           ].map(([l, x]) => (

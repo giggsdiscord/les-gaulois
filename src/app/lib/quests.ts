@@ -60,7 +60,7 @@ export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: rea
   3: [
     { label: 'Reconnaissance internationale', codes: ['international_recognition'] },
     { label: 'Armée : blindés, avions, fort et citadelle', codes: [] },
-    { label: 'Conquêtes : l’Alt Urgell, l’Andorre, puis l’Espagne et la France', codes: ['launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison'] },
+    { label: 'Conquêtes : l’Alt Urgell, l’Andorre, l’Espagne et la France, puis le monde', codes: ['launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison', 'vote_treaty', 'ease_tension'] },
     // Même action qu'à l'Acte II : le poste construit ajoute les passeports (pas d'action propre)
     { label: 'Poste-frontière : contrôle des passeports', codes: [] },
     { label: 'Éditoriaux et concerts des BOR', codes: ['editorial', 'bor_concert'] },

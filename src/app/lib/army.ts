@@ -20,6 +20,7 @@ import {
   drillsToday,
   nextBarracks,
   recruitBlocker,
+  barracksCount,
   troopCount,
   type ArmyPower,
 } from '../engine.ts';
@@ -44,6 +45,8 @@ export interface ArmyUnitRow {
 
 export interface ArmyView {
   troops: number;
+  /** Places prises à la caserne : les bateaux restent à quai. */
+  lodged: number;
   cap: number;
   power: ArmyPower;
   threatDrop: number;
@@ -102,10 +105,10 @@ export function armyView(data: Data, now: Date, qty = 1): ArmyView {
     : troops === 0 ? (units[0]!.blocked ?? `Commencez ici : recrutez un premier milicien (${euros(C.ARMY_UNITS[0]!.price_eur)}, payés par la caisse).`)
     : !drill.blocked ? 'Entraînez les troupes : 1 ⚡, une fois par jour.'
     : order && !order.waitingCash ? `Vote en cours : encore ${order.needed - order.yes} oui pour ${order.text.toLowerCase()}. Prévenez les autres !`
-    : troops >= a.barracks.cap ? 'Caserne pleine : agrandissez-la.'
+    : barracksCount(a.units) >= a.barracks.cap ? 'Caserne pleine : agrandissez-la.'
     : 'Tout est en ordre pour aujourd’hui. Recrutez si la caisse le permet.';
   return {
-    troops, cap: a.barracks.cap, power, threatDrop: armyThreatDrop(power.total), pay, nights, unpaid, xp: a.xp, morale: a.morale, freeLeft, units,
+    troops, lodged: barracksCount(a.units), cap: a.barracks.cap, power, threatDrop: armyThreatDrop(power.total), pay, nights, unpaid, xp: a.xp, morale: a.morale, freeLeft, units,
     barracks: { def: a.barracks, next, blocked: next ? barracksBlocker(v) ?? (next.cost_eur > freeLeft && o ? ARMY_VOTE_BUSY : null) : null },
     drill, order, tip,
     summary: troops === 0 ? 'Levez vos premières troupes' : `Puissance ${power.total} · solde ${euros(pay)} par nuit`,

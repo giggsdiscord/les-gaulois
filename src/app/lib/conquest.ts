@@ -1,5 +1,5 @@
 /**
- * Conquêtes vues par l'interface (V9.1, fronts, garnisons et carte V9.2) : territoires attaquables avec
+ * Conquêtes vues par l'interface (V9.1, fronts, garnisons et carte V9.2, monde V9.3) : territoires attaquables avec
  * chances, pertes et coût, campagnes en cours, contre-attaque, territoires tenus et leurs garnisons, étape
  * où l'on en est. Conseils « À faire », blocages du menu Agir, sélecteurs de l'ActionSheet.
  * Pur (aucun DOM) : testé dans tests/app/conquest.test.ts.
@@ -15,8 +15,11 @@ import {
   conquestOf,
   conquestProgress,
   counterOdds,
+  countryTerritories,
   dayKey,
   defendBlocker,
+  embassyBlocker,
+  embassyToday,
   findTerritory,
   heldStatus,
   isHomeland,
@@ -24,9 +27,15 @@ import {
   lifeOf,
   maxFronts,
   prepareBlocker,
+  regimePreview,
   seaLinks,
   territoryLoot,
   territoryTribute,
+  treatyBlocker,
+  weakestFront,
+  worldPct,
+  worldTitles,
+  zoneProgress,
   type BattleOdds,
   type BattleReport,
   type CampaignCost,
@@ -35,7 +44,9 @@ import {
   type CounterOdds,
   type CountryProgress,
   type HeldStatus,
+  type Regime,
   type TerritoryDef,
+  type ZoneProgress,
 } from '../engine.ts';
 import type { GameData } from '../api/types.ts';
 
@@ -95,6 +106,44 @@ export interface CounterView {
   blocked: string | null;
 }
 
+/** Coalition annoncée (V9.3) : plusieurs attaques la même nuit, une seule défense commune. */
+export interface CoalitionView {
+  countries: string[];
+  fronts: { def: TerritoryDef; from: TerritoryDef; chance: number }[];
+  /** Territoire le plus menacé : chances de tenir, et avec un coup de main de plus. */
+  worst: { def: TerritoryDef; chance: number };
+  next: number;
+  done: number;
+  when: string;
+  tonight: boolean;
+  blocked: string | null;
+}
+
+/** Pays vaincu dont le sort est à voter (V9.3). */
+export interface TreatyView {
+  country: string;
+  name: string;
+  flag: string;
+  territories: number;
+  options: { def: C.RegimeDef; gain: string; votes: number; mine: boolean }[];
+  mine: Regime | null;
+  when: string;
+}
+
+/** Contrôle du monde et tension mondiale (V9.3). */
+export interface WorldView {
+  pct: number;
+  text: string;
+  title: C.WorldTitleDef | null;
+  next: C.WorldTitleDef | null;
+  zones: ZoneProgress[];
+  tension: number;
+  /** « calme », « tendu »… */
+  mood: string;
+  calls: number;
+  callBlocked: string | null;
+}
+
 export interface HeldRow extends HeldStatus {
   flag: string;
   home: boolean;
@@ -120,6 +169,10 @@ export interface ConquestView {
   campaign: CampaignView | null;
   fronts: number;
   counter: CounterView | null;
+  coalition: CoalitionView | null;
+  /** Celui que le joueur n'a pas encore voté d'abord. */
+  treaties: TreatyView[];
+  world: WorldView;
   held: HeldRow[];
   /** Tribut de la nuit, garnisons payées. */
   tribute: number;
@@ -140,8 +193,8 @@ export const lossText = (o: BattleOdds) => `troupes perdues : ${pct(o.lossWin)} 
 function rowOf(data: Data, def: TerritoryDef, day: string, prep?: Parameters<typeof battleOdds>[2]): TerritoryRow {
   const v = data.village;
   return {
-    def, flag: COUNTRY_LABEL[def.country].flag,
-    facts: `${C.CONQUEST_RELIEF[def.relief].label}${def.capital ? ' · capitale' : ''} · ${num(def.population)} habitants`,
+    def, flag: COUNTRY_LABEL[def.country]!.flag,
+    facts: `${def.kind === 'region' ? `${COUNTRY_LABEL[def.country]!.name} · ` : def.kind === 'country' ? 'pays entier · ' : ''}${C.CONQUEST_RELIEF[def.relief].label}${def.capital ? ' · capitale' : ''} · ${num(def.population)} habitants`,
     odds: battleOdds(v, def, prep), cost: campaignCost(v, def), tribute: territoryTribute(def), loot: territoryLoot(def),
     blocked: launchBlocker(v, def.id, day), best: false,
   };
@@ -193,6 +246,49 @@ function counterView(data: Data, day: string): CounterView | null {
   };
 }
 
+function coalitionView(data: Data, day: string): CoalitionView | null {
+  const v = data.village;
+  const a = conquestOf(v).coalition;
+  if (!a) return null;
+  const chance = (x: { from: string; target: string }, helps: number) => counterOdds(v, findTerritory(x.from)!, findTerritory(x.target)!, helps, C.COALITION_FORCE).chance;
+  const worst = weakestFront(v, a);
+  return {
+    countries: a.countries.map((c) => `${COUNTRY_LABEL[c]!.flag} ${COUNTRY_LABEL[c]!.name}`),
+    fronts: a.fronts.map((x) => ({ def: findTerritory(x.target)!, from: findTerritory(x.from)!, chance: chance(x, a.helps) })),
+    worst: { def: findTerritory(worst.target)!, chance: chance(worst, a.helps) }, next: chance(worst, a.helps + 1), done: a.helps,
+    when: evening(a.battle_day, day), tonight: a.battle_day <= day, blocked: defendBlocker(v, data.me.id, day),
+  };
+}
+
+function treatyViews(data: Data, day: string): TreatyView[] {
+  const v = data.village;
+  return conquestOf(v).treaties.map((t): TreatyView => ({
+    country: t.country, ...COUNTRY_LABEL[t.country]!, territories: countryTerritories(t.country).length, mine: t.votes[data.me.id] ?? null, when: evening(t.due_day, day),
+    options: C.REGIMES.map((def) => {
+      const p = regimePreview(v, t.country, def.id);
+      return { def, gain: `${euros(p.tribute)} par nuit${p.power > 0 ? `, puissance +${num(p.power)}` : ''}`, votes: Object.values(t.votes).filter((x) => x === def.id).length, mine: t.votes[data.me.id] === def.id };
+    }),
+  })).sort((a, b) => Number(a.mine !== null) - Number(b.mine !== null));
+}
+
+/** Part du monde lisible même toute petite : « 0,01 % ». */
+export const worldText = (p: number) => (p > 0 && p < 0.01 ? 'moins de 0,01 %' : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: p < 1 ? 2 : p < 99 ? 0 : 1 }).format(p < 99.95 || p > 99.9999 ? p : 99.9)} %`);
+
+function worldView(data: Data, day: string): WorldView {
+  const v = data.village;
+  const pct = worldPct(v);
+  const { tension } = conquestOf(v);
+  const { current, next } = worldTitles(v);
+  return {
+    pct, text: worldText(pct), title: current, next, zones: zoneProgress(v), tension,
+    mood: tension >= C.COALITION_AT ? 'explosif' : tension >= CALM_ADVICE ? 'très tendu' : tension >= 25 ? 'agacé' : 'calme',
+    calls: embassyToday(v, day).length, callBlocked: embassyBlocker(v, data.me.id, day),
+  };
+}
+
+/** À partir de cette tension, on conseille d'appeler les ambassades. */
+const CALM_ADVICE = 50;
+
 const views = new WeakMap<object, { key: string; view: ConquestView }>();
 
 /** Calculée une seule fois par état chargé, par jour et par joueur : plusieurs cartes la lisent. */
@@ -222,8 +318,12 @@ function buildView(data: Data, now: Date): ConquestView {
   const campaign = campaigns.find((k) => k.status === 'vote' && k.mine === null) ?? campaigns.find((k) => k.status === 'prep' && !k.helpBlocked) ?? campaigns[0] ?? null;
   const fronts = maxFronts(v);
   const counter = counterView(data, day);
+  const coalition = counter ? null : coalitionView(data, day);
+  const treaties = treatyViews(data, day);
+  const treaty = treaties.find((t) => t.mine === null);
+  const world = worldView(data, day);
   const held = heldStatus(v).map((x): HeldRow => ({
-    ...x, flag: COUNTRY_LABEL[x.def.country].flag, home: isHomeland(x.def), weak: x.guard < x.need, revolt: x.held.revolt_day && x.guard < x.need ? evening(x.held.revolt_day, day) : null,
+    ...x, flag: COUNTRY_LABEL[x.def.country]!.flag, home: isHomeland(x.def), weak: x.guard < x.need, revolt: x.held.revolt_day && x.guard < x.need ? evening(x.held.revolt_day, day) : null,
   }));
   const guards = held.reduce((n, x) => n + x.cost, 0);
   const tribute = held.reduce((n, x) => n + x.tribute, 0) - guards;
@@ -239,6 +339,8 @@ function buildView(data: Data, now: Date): ConquestView {
     locked ? locked
     : revolt ? `${revolt.def.name} : révolte ${revolt.revolt}. Remettez sa garnison en automatique.`
     : counter && !counter.blocked ? `${counter.def.name} sera attaqué ${counter.when}. Aidez à le défendre : 1 ⚡.`
+    : coalition && !coalition.blocked ? `Une coalition attaque ${coalition.when}. Défendez (1 ⚡), ou calmez les ambassades.`
+    : treaty ? `${treaty.name} est vaincu : choisissez son sort, c’est gratuit.`
     : campaign && busy
       ? campaign.status === 'vote'
         ? campaign.mine === null ? `Votez : faut-il attaquer ${name} ?`
@@ -246,12 +348,15 @@ function buildView(data: Data, now: Date): ConquestView {
         : `Encore ${campaign.needed - campaign.yes} oui pour attaquer ${name}. Prévenez les autres !`
       : campaign.helpBlocked ? `Bataille ${campaign.when}. Résultat au réveil, dans la Gazette.` : `Aidez la campagne : 1 ⚡, une fois par jour. Bataille ${campaign.when}.`
     : closed ? closed
-    : targets.length === 0 ? 'Tous les territoires connus sont à vous. La suite de la carte arrive bientôt.'
+    : targets.length === 0 ? (world.pct >= 99.99 ? 'La planète entière est à vous. Gardez-la : garnisons, traités et ambassades.' : 'Aucune cible à portée pour l’instant.')
+    : best!.odds.chance < 50 ? `Armée encore trop faible (${best!.odds.chance} % de chances) : recrutez ou entraînez juste au-dessus, puis attaquez ${best!.def.the}.`
     : campaigns.length > 0 ? `Un front est libre (${campaigns.length} sur ${fronts} occupé${campaigns.length > 1 ? 's' : ''}). Conseil : ${best!.def.the}.`
     : `Choisissez une cible et proposez-la au vote. Conseil : ${best!.def.the}.`;
   return {
-    locked, closed, step, targets, campaigns, campaign, fronts, counter, held, tribute, guards, progress: conquestProgress(v), last: l && lastDef ? { ...l, name: lastDef.name } : null, tip,
+    locked, closed, step, targets, campaigns, campaign, fronts, counter, coalition, treaties, world, held, tribute, guards, progress: conquestProgress(v), last: l && lastDef ? { ...l, name: lastDef.name } : null, tip,
     summary: locked ? 'Dès l’Acte III' : counter ? `Contre-attaque ${counter.when} : ${counter.def.name}`
+      : coalition ? `Coalition ${coalition.when} : ${coalition.fronts.length} territoires visés`
+      : treaty ? `Traité à voter : ${treaty.name}`
       : campaign ? `${campaign.status === 'vote' ? 'Vote' : 'En marche'} : ${campaign.row.def.name}, ${campaign.row.odds.chance} % de chances`
       : held.length > 0 ? `${held.length} territoire${held.length > 1 ? 's' : ''} · ${euros(tribute)} par nuit` : 'Commencez par l’Alt Urgell',
   };
@@ -264,6 +369,7 @@ export function mapStates(view: ConquestView): Map<string, MapState> {
   for (const h of view.held) out.set(h.def.id, 'held');
   for (const k of view.campaigns) out.set(k.row.def.id, 'war');
   if (view.counter) out.set(view.counter.def.id, 'war');
+  for (const x of view.coalition?.fronts ?? []) out.set(x.def.id, 'war');
   return out;
 }
 
@@ -275,11 +381,11 @@ export function farTerritory(data: Data, id: string, now: Date): { row: Territor
   const sea = seaLinks(id);
   // Une île se prend par la mer ; un port de la côte, par la terre
   const island = sea.length > 0 && def.neighbors.every((n) => seaLinks(n).length > 0) && def.neighbors.length <= 1;
-  return { row: rowOf(data, def, dayKey(now)), via: names(def.neighbors), ports: island ? names(sea.map((l) => l.to)) : [], ships: Math.min(...sea.map((l) => l.ships), C.CONQUEST_FRONTS_MAX) };
+  return { row: rowOf(data, def, dayKey(now)), via: names(def.neighbors), ports: island ? names(sea.map((l) => l.to)) : [], ships: sea.length > 0 ? Math.min(...sea.map((l) => l.ships)) : 0 };
 }
 
 export interface ConquestTodo {
-  key: 'conquest:revolt' | 'conquest:defend' | 'conquest:vote' | 'conquest:help' | 'conquest:start';
+  key: 'conquest:revolt' | 'conquest:defend' | 'conquest:vote' | 'conquest:help' | 'conquest:start' | 'conquest:treaty' | 'conquest:calm';
   emoji: string;
   title: string;
   short: string;
@@ -287,10 +393,10 @@ export interface ConquestTodo {
   gain: string;
   urgent: boolean;
   score: number;
-  actionCode: 'prepare_campaign' | 'defend_territory' | null;
+  actionCode: 'prepare_campaign' | 'defend_territory' | 'ease_tension' | null;
 }
 
-/** Un seul conseil à la fois : révolte, défense, vote, coup de main, puis une cible raisonnable. */
+/** Un seul conseil à la fois : révolte, défense, traité, vote, coup de main, puis une cible raisonnable. */
 export function conquestTodo(view: ConquestView): ConquestTodo | null {
   const k = view.campaign;
   const r = view.held.find((x) => x.revolt);
@@ -308,6 +414,21 @@ export function conquestTodo(view: ConquestView): ConquestTodo | null {
       why: `L’ennemi arrive de ${d.from.name}. Chaque coup de main renforce la défense.`, gain: `${euros(d.bonus)} pour la caisse si on tient`, actionCode: 'defend_territory',
     };
   }
+  const a = view.coalition;
+  if (a && !a.blocked) {
+    return {
+      key: 'conquest:defend', emoji: '⚔️', title: 'Repousser la coalition', urgent: true, score: 68,
+      short: `${a.fronts.length} territoires attaqués ${a.when} · ${a.worst.chance} % au plus faible`,
+      why: `${a.countries.join(', ')} attaquent ensemble. Chaque coup de main renforce tous nos territoires visés à la fois.`, gain: 'territoires gardés, matériel ennemi pour la caisse', actionCode: 'defend_territory',
+    };
+  }
+  const t = view.treaties.find((x) => x.mine === null);
+  if (t) {
+    return {
+      key: 'conquest:treaty', emoji: '📜', title: `Choisir le sort du pays vaincu : ${t.name}`, urgent: false, score: 62,
+      short: `annexion, protectorat ou alliance · jusqu’à ${t.when}`, why: 'La majorité signe aussitôt. Sans aucun vote : protectorat, la solution tranquille.', gain: 'tribut ou renfort chaque nuit', actionCode: null,
+    };
+  }
   if (k?.status === 'vote' && k.mine === null) {
     return {
       key: 'conquest:vote', emoji: '🚩', title: `Voter : attaquer ${k.row.def.the} ?`, urgent: false, score: 63,
@@ -322,6 +443,12 @@ export function conquestTodo(view: ConquestView): ConquestTodo | null {
       why: 'Renseignement, ravitaillement ou assaut : chaque coup de main augmente les chances ou limite les pertes.', gain: 'chances de victoire', actionCode: 'prepare_campaign',
     };
   }
+  if (view.world.tension >= CALM_ADVICE && !view.world.callBlocked) {
+    return {
+      key: 'conquest:calm', emoji: '☎️', title: 'Calmer les ambassades', urgent: false, score: 47,
+      short: `tension mondiale ${Math.round(view.world.tension)} / 100`, why: `À ${C.COALITION_AT}, des pays voisins s’allient et attaquent ensemble. Chaque appel la fait baisser.`, gain: 'pas de coalition', actionCode: 'ease_tension',
+    };
+  }
   const best = view.targets.find((t) => t.best);
   if (!view.locked && !view.closed && best && !best.blocked && best.odds.chance >= 50) {
     return {
@@ -333,7 +460,7 @@ export function conquestTodo(view: ConquestView): ConquestTodo | null {
   return null;
 }
 
-export type ConquestCode = 'launch_campaign' | 'vote_campaign' | 'prepare_campaign' | 'defend_territory';
+export type ConquestCode = 'launch_campaign' | 'vote_campaign' | 'prepare_campaign' | 'defend_territory' | 'vote_treaty' | 'ease_tension';
 
 /** Blocages du menu Agir. */
 export function conquestBlockers(data: Data, now: Date): Record<ConquestCode, string | null> {
@@ -344,6 +471,8 @@ export function conquestBlockers(data: Data, now: Date): Record<ConquestCode, st
     vote_campaign: campaignVoteBlocker(data.village),
     prepare_campaign: prepareBlocker(data.village, data.me.id, day),
     defend_territory: defendBlocker(data.village, data.me.id, day),
+    vote_treaty: treatyBlocker(data.village),
+    ease_tension: embassyBlocker(data.village, data.me.id, day),
   };
 }
 
@@ -368,6 +497,15 @@ export function conquestChoices(code: string, data: Data, now: Date): { param: s
         { id: 'yes', label: 'Oui', hint: k ? `La caisse paie : ${costText(k.row.cost)}.` : '', blocked },
         { id: 'no', label: 'Non', hint: 'Les troupes restent au hameau.', blocked },
       ],
+    };
+  }
+  if (code === 'vote_treaty') {
+    const t = conquestView(data, now).treaties[0];
+    return {
+      param: 'regime', label: t ? `${t.flag} ${t.name}` : 'Pays vaincu',
+      options: C.REGIMES.map((r) => ({
+        id: r.id, label: `${r.icon} ${r.label}`, hint: `${t?.options.find((o) => o.def.id === r.id)?.gain ?? ''}. ${r.summary}`.replace(/^\. /, ''), blocked: t ? null : 'Aucun traité à signer.',
+      })),
     };
   }
   if (code === 'prepare_campaign') {

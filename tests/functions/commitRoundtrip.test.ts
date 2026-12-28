@@ -12,6 +12,7 @@ import { capEnergy } from '../../supabase/functions/_shared/core/changes.ts';
 import { createGm } from '../../supabase/functions/_shared/core/gm/runner.ts';
 import { GameSession } from '../../supabase/functions/_shared/core/session.ts';
 import type { GameState } from '../../supabase/functions/_shared/core/types.ts';
+import { TERRITORIES, type ConquestState } from '../../supabase/functions/_shared/engine/index.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const GUILLEM = '10000000-0000-4000-8000-000000000002';
@@ -212,12 +213,49 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
     expect(ev.map((e) => e.event_type)).toContain('conquest_revolt');
   });
 
+  it('nuit de la V9.3 : tension, coalition, trois traités, titre du monde ; acceptée par la base', async () => {
+    const [v0] = await rows<{ last_tick_at: string }>('SELECT last_tick_at FROM village_state LIMIT 1');
+    const night = new Date(new Date(v0!.last_tick_at).getTime() + 86_400_000);
+    const day = new Date(night.getTime() - 86_400_000).toISOString().slice(0, 10);
+    // Espagne, Andorre, France, Belgique, Chine : plus de 10 % du monde
+    const ours = ['ES', 'AD', 'FR', 'LU', 'CN'];
+    const conquest = {
+      held: Object.fromEntries(TERRITORIES.filter((t) => ours.includes(t.country)).map((t) => [t.id, { since: day, unrest: 33.3 }])),
+      fallen: ours, sets: ['andorra', 'lleida', 'spain', 'france'], regimes: { ES: 'annex', FR: 'annex' }, tension: 88.7,
+      treaties: [
+        { country: 'LU', day, due_day: day, votes: { [GUILLEM]: 'annex' } },
+        { country: 'AD', day, due_day: day, votes: {} },
+        { country: 'CN', day, due_day: day, votes: { [GUILLEM]: 'ally', [TIPHAINE]: 'ally' } },
+      ],
+      embassy: { day, players: [TIPHAINE] },
+      coalition: { countries: ['BE', 'IT'], fronts: [{ from: 'BE-WHT', target: 'FR-59' }, { from: 'IT-21', target: 'FR-73' }], day, battle_day: day, helps: 2, helpers: { day, players: [TIPHAINE] } },
+    };
+    await db.query(
+      `UPDATE village_state SET treasury_eur = 90000.55, food_rations = 900, fuel_stock_l = 900, act_number = 3,
+         life = jsonb_set(jsonb_set(life, '{army}', $1::jsonb), '{conquest}', $2::jsonb) WHERE TRUE`,
+      [JSON.stringify({ units: { drone: 33, tank: 7, ship: 1 }, barracks: 4, xp: 33.33, morale: 61.7 }), JSON.stringify(conquest)],
+    );
+    const out = await play('ease_tension', GUILLEM, night);
+    expect(out.result.ok, out.result.error ?? '').toBe(true);
+    const [v] = await rows<{ life: { conquest: ConquestState } }>('SELECT life FROM village_state LIMIT 1');
+    const c = v!.life.conquest;
+    expect(c.regimes).toEqual({ ES: 'annex', FR: 'annex', LU: 'annex', AD: 'protect', CN: 'ally' });
+    expect(c.coalition).toBeNull();
+    expect([...c.last_coalition!.held, ...c.last_coalition!.lost].sort()).toEqual(['FR-59', 'FR-73']);
+    expect(c.titles).toEqual([10]);
+    expect(c.tension).toBeLessThan(70);
+    const led = await rows<{ account: string }>("SELECT account FROM ledger_entries WHERE label = 'Contrôle du monde : Voisins bruyants'");
+    expect(led.map((l) => l.account)).toEqual(expect.arrayContaining(['treasury', 'private']));
+    const ev = await rows<{ event_type: string }>("SELECT event_type FROM game_events WHERE title LIKE 'Conquêtes : %'");
+    expect(ev.map((e) => e.event_type)).toEqual(expect.arrayContaining(['conquest_treaty', 'world_title']));
+  });
+
   it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {
     await db.exec(`UPDATE players SET action_points = 3 WHERE action_points > 3;
       ALTER TABLE players DROP CONSTRAINT players_action_points_check;
       ALTER TABLE players ADD CONSTRAINT players_action_points_check CHECK (action_points BETWEEN 0 AND 3);`);
     const state = await loadState();
-    const session = new GameSession(state, { now: new Date(Date.now() + 6 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
+    const session = new GameSession(state, { now: new Date(Date.now() + 12 * 86_400_000), gm: createGm(null, { seed: 'roundtrip' }) });
     session.tick();
     const payload = session.commitPayload();
     const send = (p: unknown) => db.query('SELECT engine_commit($1, $2::jsonb)', [state.snapshot.village.revision, JSON.stringify(p)]);

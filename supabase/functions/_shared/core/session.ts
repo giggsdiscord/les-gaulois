@@ -120,6 +120,8 @@ const HAZARD_PREFIX = 'Alerte : ';
 const ARMY_PREFIX = 'Armée : ';
 /** Titre des événements des conquêtes (V9.1, `CONQUEST_EVENT_PREFIX` du moteur). */
 const CONQUEST_PREFIX = 'Conquêtes : ';
+/** Conquête de tout le monde (V9.3) : grande édition de La Gazette. */
+const WORLD_MASTER_TITLE = 'Conquêtes : Maîtres du monde';
 const fail = (error: string): OpResult => ({ ok: false, error });
 
 const ACTION_INPUT_KEYS = [
@@ -683,7 +685,7 @@ export class GameSession {
       seen.add(key);
       events.push(e);
     }
-    const g = await this.gm.run({ kind: 'gazette', date, events: events.slice(-20), scandals }, this.gmContext(null));
+    const g = await this.gm.run({ kind: 'gazette', date, events: [...events.slice(0, -20).filter((e) => e.title.startsWith(WORLD_MASTER_TITLE)), ...events.slice(-20)], scandals }, this.gmContext(null));
     this.aiCalls.push(g.aiCall);
     const applied = applyAiDeltas(this.snapshot, g.response.deltas, `La Gazette du ${date}`, this.now);
     this.absorb(applied);
@@ -695,6 +697,8 @@ export class GameSession {
       sections: [
         // Bilan de la semaine (V6.0) : publié dans la Gazette de la nuit du dimanche au lundi
         { title: 'Bilan de la semaine', items: events.filter((e) => e.title.startsWith(WEEK_PREFIX)).slice(-1).flatMap((e) => [e.title.slice(WEEK_PREFIX.length).replace(/^./, (c) => c.toUpperCase()), e.body]) },
+        // Contrôle du monde (V9.3) : le jour où toute la planète est au hameau
+        { title: '★ ÉDITION SPÉCIALE ★ Maîtres du monde', items: events.filter((e) => e.title.startsWith(WORLD_MASTER_TITLE)).map((e) => e.body) },
         { title: 'Faits du jour', items: events.slice(-12).map((e) => e.title) },
         // Petite histoire des résidents (V5.7) : écrite par le moteur, publiée même sans IA
         { title: 'Petite histoire du hameau', items: events.filter((e) => e.title.startsWith(STORY_PREFIX)).slice(-1).map((e) => `${e.title.slice(STORY_PREFIX.length)} — ${e.body}`) },

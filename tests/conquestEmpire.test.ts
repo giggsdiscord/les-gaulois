@@ -39,7 +39,7 @@ describe('Espagne et France', () => {
     expect(sum('FR')).toBe(66_165_815);
     expect(ids('FR-')).toHaveLength(96);
     expect(TERRITORIES.filter((t) => t.kind === 'province' || t.kind === 'city')).toHaveLength(51);
-    expect(TERRITORIES.filter((t) => t.capital).map((t) => t.id).sort()).toEqual(['AD-07', 'ES-28', 'FR-75']);
+    expect(TERRITORIES.filter((t) => t.capital && ['ES', 'AD', 'FR'].includes(t.country)).map((t) => t.id).sort()).toEqual(['AD-07', 'ES-28', 'FR-75']);
   });
 
   it('la vallée touche la France par l’Aran et la Cerdanya, et l’Espagne par Huesca et Barcelona', () => {
@@ -197,7 +197,7 @@ describe('Contre-attaques', () => {
     expect(r.snapshot.players.find((p) => p.id === playerId(3))!.action_points).toBe(s.players.find((p) => p.id === playerId(3))!.action_points - 1);
     expect(conquestOf(r.snapshot.village).counter!.helps).toBe(1);
     expect(act(r.snapshot, 3, 'defend_territory').error).toMatch(/déjà aidé/);
-    expect(act(village(), 3, 'defend_territory').error).toMatch(/Aucune contre-attaque/);
+    expect(act(village(), 3, 'defend_territory').error).toMatch(/Aucune attaque annoncée/);
   });
 });
 
@@ -220,7 +220,7 @@ describe('Capitulation', () => {
 });
 
 describe('Nuit complète avec tout l’empire', () => {
-  it('168 territoires : la nuit se joue, la caisse reste un nombre à deux décimales', () => {
+  it('496 territoires : la nuit se joue, la caisse reste un nombre à deux décimales', () => {
     const s = village({ held: since(...TERRITORIES.map((t) => t.id)) });
     const out = applyElapsedTime(s, new Date(Date.parse(s.village.last_tick_at) + 86_400_000));
     const eur = out.snapshot.village.treasury_eur;
