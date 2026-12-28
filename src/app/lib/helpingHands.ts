@@ -91,15 +91,27 @@ export function helpingHands(data: Data, now: Date): HelpHand[] {
     });
   }
 
-  // Campagne en préparation (V9.1) : le rôle le plus utile ; les deux autres sont dans la carte
-  const campaign = conquestView(data, now).campaign;
-  const role = campaign?.roles.find((r) => r.def.id === campaign.suggested);
-  if (campaign?.status === 'prep' && !campaign.helpBlocked && role) {
+  // Contre-attaque annoncée (V9.2)
+  const conquest = conquestView(data, now);
+  const siege = conquest.counter;
+  if (siege && !siege.blocked) {
+    out.push({
+      kind: 'conquest', emoji: '🛡️', title: `Défendre ${siege.def.the}`, from: `Attaque venue de ${siege.from.name}`,
+      done: siege.done, steps: C.COUNTER_HELP_MAX, deadline: siege.when, urgent: siege.tonight,
+      reward: `chances de tenir ${siege.odds.chance} → ${siege.next} % · ${siege.bonus} € pour la caisse`, energy: 1,
+      action: { action_code: 'defend_territory' }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
+    });
+  }
+
+  // Campagnes en préparation (V9.1, une par front en V9.2) : le rôle le plus utile ; les deux autres sont dans la carte
+  for (const campaign of conquest.campaigns) {
+    const role = campaign.roles.find((r) => r.def.id === campaign.suggested);
+    if (campaign.status !== 'prep' || campaign.helpBlocked || !role) continue;
     out.push({
       kind: 'conquest', emoji: role.def.icon, title: `${role.def.label} : ${campaign.row.def.name}`, from: 'Campagne en cours',
       done: role.done, steps: C.CAMPAIGN_ROLE_MAX, deadline: `bataille ${campaign.when}`, urgent: false,
       reward: role.gain, energy: 1,
-      action: { action_code: 'prepare_campaign', params: { role: role.def.id } }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
+      action: { action_code: 'prepare_campaign', params: { role: role.def.id, territory: campaign.row.def.id } }, route: { name: 'economie', param: 'conquetes' }, blocked: null,
     });
   }
 

@@ -176,9 +176,40 @@ describe('engine_commit accepte ce que produit le moteur (base réelle)', () => 
       life = jsonb_set(life, '{conquest}', $1::jsonb) WHERE TRUE`, [JSON.stringify({ campaign: { ...conquest.campaign, target: 'ES-25-04', status: 'vote', battle_day: null, due_day: '2099-01-01', votes: Object.fromEntries((await loadState()).snapshot.players.map((p) => [p.id, true])) } })]);
     const go = await play('vote_campaign', TIPHAINE, new Date(night.getTime() + 60_000), { answer: 'yes' });
     expect(go.result.ok, go.result.error ?? '').toBe(true);
-    const [w] = await rows<{ fuel_stock_l: number; life: { conquest: { campaign: { status: string } } } }>('SELECT fuel_stock_l, life FROM village_state LIMIT 1');
-    expect(w!.life.conquest.campaign.status).toBe('prep');
+    const [w] = await rows<{ fuel_stock_l: number; life: { conquest: { campaigns: { status: string }[] } } }>('SELECT fuel_stock_l, life FROM village_state LIMIT 1');
+    expect(w!.life.conquest.campaigns[0]!.status).toBe('prep');
     expect(Number(w!.fuel_stock_l)).toBeLessThan(200);
+  });
+
+  it('nuit avec armée, bataille, tribut, garnisons, révolte et contre-attaque (V9.2) : acceptés par la base', async () => {
+    const [v0] = await rows<{ last_tick_at: string }>('SELECT last_tick_at FROM village_state LIMIT 1');
+    const night = new Date(new Date(v0!.last_tick_at).getTime() + 86_400_000);
+    const day = new Date(night.getTime() - 86_400_000).toISOString().slice(0, 10);
+    const army = { units: { drone: 33, tank: 7, ship: 1 }, barracks: 4, xp: 33.33, morale: 61.7 };
+    const base = { by: GUILLEM, day, status: 'prep', due_day: day, votes: { [GUILLEM]: true }, battle_day: day, prep: { intel: 1, supply: 1, assault: 2 }, helpers: null };
+    const conquest = {
+      held: { 'ES-25-04': { since: day }, 'ES-08': { since: day, unrest: 30 }, 'ES-22': { since: day, unrest: 33 }, 'FR-09': { since: day, unrest: 80, guard: 0, revolt_day: day } },
+      fallen: ['AD'], sets: ['andorra'],
+      campaigns: [{ ...base, target: 'ES-43' }, { ...base, target: 'ES-07' }],
+      counter: { from: 'ES-50', target: 'ES-22', day, battle_day: day, helps: 2, helpers: { day, players: [TIPHAINE] } },
+    };
+    await db.query(
+      `UPDATE village_state SET treasury_eur = 90000.55, food_rations = 900, fuel_stock_l = 900, act_number = 3,
+         life = jsonb_set(jsonb_set(life, '{army}', $1::jsonb), '{conquest}', $2::jsonb) WHERE TRUE`,
+      [JSON.stringify(army), JSON.stringify(conquest)],
+    );
+    const out = await play('train_troops', GUILLEM, night);
+    expect(out.result.ok, out.result.error ?? '').toBe(true);
+    const [v] = await rows<{ treasury_eur: number; life: { conquest: { campaigns: unknown[]; counter: { target: string } | null; last_defense: { target: string; held: boolean }; held: Record<string, unknown> } } }>('SELECT treasury_eur, life FROM village_state LIMIT 1');
+    const c = v!.life.conquest;
+    expect(c.campaigns).toEqual([]);
+    expect(c.last_defense).toMatchObject({ target: 'ES-22' });
+    expect('ES-22' in c.held).toBe(c.last_defense.held);
+    expect('FR-09' in c.held).toBe(false);
+    const led = await rows<{ label: string; amount_eur: number }>("SELECT label, amount_eur FROM ledger_entries WHERE category = 'conquest'");
+    expect(Number(led.find((l) => l.label === 'Garnisons')!.amount_eur)).toBeLessThan(0);
+    const ev = await rows<{ event_type: string }>("SELECT event_type FROM game_events WHERE title LIKE 'Conquêtes : %'");
+    expect(ev.map((e) => e.event_type)).toContain('conquest_revolt');
   });
 
   it('base non migrée (énergie ≤ 3) : la charge plafonnée passe', async () => {

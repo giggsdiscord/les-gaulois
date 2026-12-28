@@ -24,7 +24,7 @@ export function HelpHandsCard() {
       navigate(h.route.name, h.route.param, { replace: true });
       return;
     }
-    setBusy(h.kind);
+    setBusy(h.title);
     const r = await perform(() => api.action(h.action!), (res) => (res.ok ? res.narrative ?? 'Merci pour le coup de main !' : undefined));
     setBusy(null);
     if (r && !r.ok) toast('error', r.error ?? 'Action refusée.');
@@ -38,7 +38,7 @@ export function HelpHandsCard() {
       </div>
       <ul className="mt-2 divide-y divide-parchment-200 border-t border-parchment-200" data-help-hands>
         {hands.map((h) => (
-          <li key={h.kind} className="px-4 py-2.5" data-help={h.kind}>
+          <li key={h.title} className="px-4 py-2.5" data-help={h.kind}>
             <div className="flex items-center gap-3">
               <span className="w-7 shrink-0 text-center text-xl" aria-hidden="true">
                 {h.emoji}

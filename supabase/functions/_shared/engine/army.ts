@@ -19,6 +19,7 @@ import { pushEvent, pushLedger } from './effects.ts';
 import { ensureLife, lifeOf } from './life.ts';
 import { clamp, gauge, money, stepToward } from './math.ts';
 import { activePlayers } from './population.ts';
+import { holdsPort } from './territories.ts';
 import type { ArmyOrder, ArmyState, ArmyUnitKey, EngineEffects, GameSnapshot, Player, VillageState } from './types.ts';
 
 type ArmyVillage = Pick<VillageState, 'life'>;
@@ -141,6 +142,7 @@ export function recruitBlocker(v: BuyVillage, unit: unknown, quantity: unknown):
   const qty = Number(quantity);
   if (!Number.isInteger(qty) || qty < 1 || qty > C.ARMY_MAX_QTY) return `Quantité : de 1 à ${C.ARMY_MAX_QTY}.`;
   if (v.act_number < def.act) return `${def.plural} : à partir de l’Acte ${ROMAN[def.act]}.`;
+  if (def.id === 'ship' && !holdsPort(Object.keys(lifeOf(v).conquest?.held ?? {}))) return 'Bateaux : il faut d’abord tenir un port (Barcelona, Valencia, les Bouches-du-Rhône…).';
   const a = armyOf(v);
   const room = a.barracks.cap - troopCount(a.units);
   if (qty > room) return room > 0 ? `Il ne reste que ${room} place${room > 1 ? 's' : ''} à la caserne.` : 'Caserne pleine : agrandissez-la.';

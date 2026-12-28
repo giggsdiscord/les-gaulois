@@ -673,7 +673,7 @@ export interface VisitorVisit {
   due_at: string;
 }
 
-export type ArmyUnitKey = 'militia' | 'mountain_guard' | 'drone' | 'armor' | 'air';
+export type ArmyUnitKey = 'militia' | 'mountain_guard' | 'drone' | 'armor' | 'ship' | 'air';
 
 /** Dépense militaire soumise au vote (V9.0). */
 export interface ArmyOrder {
@@ -720,7 +720,7 @@ export interface ArmyState {
   last?: ArmyNight | null;
 }
 
-export type TerritoryKind = 'comarca' | 'parish';
+export type TerritoryKind = 'comarca' | 'parish' | 'province' | 'department' | 'city';
 export type TerritoryRelief = 'plain' | 'hill' | 'mountain';
 /** Coup de main sur une campagne : renseignement, ravitaillement, assaut. */
 export type CampaignRole = 'intel' | 'supply' | 'assault';
@@ -751,10 +751,46 @@ export interface BattleReport {
   loot_eur: number;
 }
 
+/** Garnison : 0 aucune, 1 petite, 2 forte. */
+export type GuardLevel = 0 | 1 | 2;
+
+/** Territoire tenu (V9.1) ; garnison et agitation depuis la V9.2, absentes = réglage automatique, calme. */
+export interface HeldTerritory {
+  since: string;
+  /** Garnison choisie à la main ; absente = automatique (la bonne garnison selon le front). */
+  guard?: GuardLevel;
+  /** Agitation, de 0 à 100. */
+  unrest?: number;
+  /** Révolte annoncée pour la nuit qui clôt ce jour. */
+  revolt_day?: string | null;
+}
+
+/** Contre-attaque annoncée (V9.2) sur un territoire du front. */
+export interface CounterAttack {
+  from: string;
+  target: string;
+  day: string;
+  battle_day: string;
+  /** Coups de main de défense, et joueurs qui ont aidé ce jour-là. */
+  helps: number;
+  helpers: { day: string; players: string[] } | null;
+}
+
 /** Conquêtes (V9.1). Toutes les clés sont facultatives : lues normalisées par conquestOf. */
 export interface ConquestState {
-  held?: Record<string, { since: string }>;
+  held?: Record<string, HeldTerritory>;
+  /** Avant la V9.2 : une seule campagne. Toujours lue, puis rangée dans `campaigns`. */
   campaign?: ConquestCampaign | null;
+  /** Campagnes en cours (V9.2), de la plus ancienne à la plus récente : une par front. */
+  campaigns?: ConquestCampaign[];
+  /** Contre-attaque annoncée (V9.2), et premier jour où la suivante peut être annoncée. */
+  counter?: CounterAttack | null;
+  counter_next?: string | null;
+  /** Dernière contre-attaque jouée. */
+  last_defense?: { day: string; target: string; from: string; held: boolean; chance: number } | null;
+  /** Pays déjà tombés (capitulation ou conquête complète) et primes d'ensemble déjà versées. */
+  fallen?: string[];
+  sets?: string[];
   rest_until?: string | null;
   last?: BattleReport | null;
   wins?: number;

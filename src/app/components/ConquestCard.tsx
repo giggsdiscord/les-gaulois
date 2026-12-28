@@ -1,68 +1,60 @@
 /**
- * Conquêtes (V9.1) [GDD §5.25] : où l'on en est (4 étapes), campagne en cours, territoires attaquables
- * avec chances, pertes et coût, territoires tenus. Une seule place : pli « Conquêtes » d'Économie → Monde.
+ * Conquêtes (V9.1, V9.2) [GDD §5.25] : où l'on en est (4 étapes), carte tactile, contre-attaque et
+ * campagnes en cours, meilleures cibles, progression par pays, territoires tenus. Une seule place : pli
+ * « Conquêtes » d'Économie → Monde.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentType } from 'react';
 import { constants as C } from '../engine.ts';
-import { CONQUEST_STEPS, conquestView, costText, lossText, type TerritoryRow } from '../lib/conquest.ts';
+import { CONQUEST_STEPS, conquestView, type ConquestView } from '../lib/conquest.ts';
 import { eur } from '../lib/format.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Badge, Button, More, cx } from './ui.tsx';
+import { CampaignPanel, CounterPanel, TargetBody, TerritorySheet, useConquestAct } from './ConquestParts.tsx';
+import { Button, More, cx } from './ui.tsx';
 
 const mult = (n: number) => `× ${n.toFixed(2).replace('.', ',')}`;
-const tone = (chance: number) => (chance >= 70 ? 'text-moss-700' : chance >= 40 ? 'text-wood-700' : 'text-ember-600');
-const SHOWN = 3;
+const SHOWN = 2;
 
-function Odds({ row }: { row: TerritoryRow }) {
+type MapProps = { view: ConquestView; onClose: () => void };
+
+/** Bouton de la carte : le dessin et les contours ne sont téléchargés qu'au premier appui. */
+function MapLauncher({ view }: { view: ConquestView }) {
+  const { toast } = useGame();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [Map, setMap] = useState<ComponentType<MapProps> | null>(null);
+  async function show() {
+    if (Map) return setOpen(true);
+    setLoading(true);
+    try {
+      const m = await import('./ConquestMap.tsx');
+      setMap(() => m.ConquestMap);
+      setOpen(true);
+    } catch {
+      toast('error', 'Carte introuvable : vérifiez la connexion, puis rechargez la page.');
+    }
+    setLoading(false);
+  }
   return (
-    <div className="shrink-0 text-center">
-      <p className={cx('font-serif text-xl leading-tight tabular-nums', tone(row.odds.chance))}>{row.odds.chance} %</p>
-      <p className="text-[11px] leading-tight text-ink-soft">de chances</p>
-    </div>
+    <>
+      <Button className="w-full" variant="secondary" disabled={loading} onClick={() => void show()} data-open-map>
+        {loading ? 'Ouverture…' : '🗺️ Ouvrir la carte'}
+      </Button>
+      {open && Map && <Map view={view} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
 export function ConquestCard() {
   const data = useData();
-  const { api, perform, toast } = useGame();
   const now = useNow(60_000);
-  const [busy, setBusy] = useState(false);
+  const { act, off } = useConquestAct();
   const view = useMemo(() => conquestView(data, now), [data, now]);
-  const off = busy || data.village.is_defeated;
+  const [picked, setPicked] = useState<string | null>(null);
   const k = view.campaign;
   const at = CONQUEST_STEPS.findIndex((s) => s.id === view.step);
-
-  async function act(action_code: string, params: Record<string, unknown>) {
-    setBusy(true);
-    const r = await perform(() => api.action({ action_code, params }), (res) => (res.ok ? res.narrative ?? 'C’est fait.' : undefined));
-    setBusy(false);
-    if (r && !r.ok) toast('error', r.error ?? 'Action refusée.');
-  }
-
-  const target = (t: TerritoryRow) => (
-    <li key={t.def.id} className="px-3 py-2.5" data-territory={t.def.id}>
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-snug">
-            {t.flag} {t.def.name} {t.best && !view.locked && <Badge tone="gold">Conseillé</Badge>}
-          </p>
-          <p className="text-xs text-ink-soft">{t.facts}</p>
-          <p className="text-xs text-ink">
-            Rapporte <strong>{eur(t.tribute)}</strong> par nuit, butin {eur(t.loot)}
-          </p>
-          <p className="text-xs text-ink-soft">Coût : {costText(t.cost)}</p>
-          <p className="text-xs text-ink-soft">{lossText(t.odds).replace(/^t/, 'T')}</p>
-        </div>
-        <Odds row={t} />
-      </div>
-      {!view.locked && !view.closed && (
-        <Button size="sm" className="mt-1.5 min-h-11 w-full" variant={t.best ? 'primary' : 'secondary'} disabled={off || !!t.blocked} onClick={() => void act('launch_campaign', { territory: t.def.id })}>
-          🗳️ Proposer cette campagne
-        </Button>
-      )}
-      {!view.locked && !view.closed && t.blocked && <p className="mt-1 text-xs text-ember-600">{t.blocked}</p>}
-    </li>
-  );
+  const d = view.last;
+  const siege = data.village.life?.conquest?.last_defense;
+  const worries = view.held.filter((h) => h.revolt || h.weak || h.cut);
 
   return (
     <div className="space-y-3" data-conquest>
@@ -76,85 +68,61 @@ export function ConquestCard() {
       <p className="rounded-xl bg-gold-100 px-3 py-2 text-sm font-semibold text-ink" data-conquest-tip>
         👉 {view.tip}
       </p>
+      <MapLauncher view={view} />
 
-      {view.last && !k && (
-        <p className={cx('rounded-xl px-3 py-2 text-sm', view.last.won ? 'bg-moss-100' : 'bg-ember-100')} data-conquest-last>
-          {view.last.won ? `🚩 Dernière bataille : ${view.last.name} est à nous, ${eur(view.last.loot_eur)} de butin.` : `🏳️ Dernière bataille : ${view.last.name} a tenu bon (${view.last.chance} % de chances).`}
+      {view.counter && <CounterPanel c={view.counter} act={act} off={off} />}
+
+      {worries.length > 0 && (
+        <ul className="divide-y divide-parchment-200 rounded-xl border border-ember-600/50 bg-white text-sm" data-worries>
+          {worries.slice(0, 3).map((h) => (
+            <li key={h.def.id}>
+              <button className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left" onClick={() => setPicked(h.def.id)}>
+                <span>
+                  {h.revolt ? '🔥' : h.cut ? '✂️' : '⚠️'} {h.def.name}
+                </span>
+                <span className="text-xs font-semibold text-ember-600">{h.revolt ? `révolte ${h.revolt}` : h.cut ? 'coupé du hameau' : 'garnison trop faible'} ›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {d && !k && (
+        <p className={cx('rounded-xl px-3 py-2 text-sm', d.won ? 'bg-moss-100' : 'bg-ember-100')} data-conquest-last>
+          {d.won ? `🚩 Dernière bataille : ${d.name} est à nous, ${eur(d.loot_eur)} de butin.` : `🏳️ Dernière bataille : ${d.name} a tenu bon (${d.chance} % de chances).`}
         </p>
       )}
 
-      {k && (
-        <section className="rounded-xl border border-gold-500/50 bg-white p-3" data-campaign>
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-ink">
-                {k.row.flag} {k.row.def.name}
-              </p>
-              <p className="text-xs text-ink-soft">{k.row.facts}</p>
-              <p className="text-xs text-ink">
-                Puissance {k.row.odds.attack} contre {k.row.odds.defenders}
-              </p>
-              <p className="text-xs text-ink-soft">{lossText(k.row.odds).replace(/^t/, 'T')}</p>
-              {k.status === 'vote' && <p className="text-xs text-ink-soft">Coût : {costText(k.row.cost)}</p>}
-            </div>
-            <Odds row={k.row} />
-          </div>
-          {k.status === 'vote' ? (
-            <>
-              <p className="mt-1 text-xs text-ink-soft">
-                Proposé par {k.by} · {k.yes} oui, {k.no} non · {k.needed} oui suffisent · jusqu’à {k.when}
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <Button size="sm" variant={k.mine === true ? 'moss' : 'secondary'} className="min-h-11" aria-pressed={k.mine === true} disabled={off} onClick={() => void act('vote_campaign', { answer: 'yes' })}>
-                  {k.mine === true ? '✓ Oui' : 'Oui'}
-                </Button>
-                <Button size="sm" variant={k.mine === false ? 'danger' : 'secondary'} className="min-h-11" aria-pressed={k.mine === false} disabled={off} onClick={() => void act('vote_campaign', { answer: 'no' })}>
-                  {k.mine === false ? '✓ Non' : 'Non'}
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="mt-2 space-y-2">
-              {k.roles.map((r) => (
-                <Button key={r.def.id} variant={r.def.id === k.suggested && !k.helpBlocked ? 'moss' : 'secondary'} className="w-full" data-role={r.def.id} disabled={off || data.me.action_points < 1 || !!r.blocked} onClick={() => void act('prepare_campaign', { role: r.def.id })}>
-                  <span className="flex w-full items-center justify-between gap-2 text-left">
-                    <span>
-                      {r.def.icon} {r.def.label} (1 ⚡)
-                      <span className="block text-xs font-normal opacity-90">{r.gain}</span>
-                    </span>
-                    <span className="text-xs tabular-nums">
-                      {r.done}/{C.CAMPAIGN_ROLE_MAX}
-                    </span>
-                  </span>
-                </Button>
-              ))}
-              <p className="text-xs text-ink-soft">{k.helpBlocked ?? (data.me.action_points < 1 ? 'Plus d’énergie aujourd’hui : elle revient cette nuit.' : `Une aide par jour et par joueur · ${k.helpedToday} aujourd’hui.`)}</p>
-            </div>
-          )}
-        </section>
-      )}
+      {view.campaigns.map((c) => (
+        <CampaignPanel key={c.row.def.id} k={c} act={act} off={off} />
+      ))}
 
-      {!k && view.targets.length > 0 && (
+      {(!k || !view.closed) && view.targets.length > 0 && (
         <section>
-          <h3 className="font-display text-base text-ink">Territoires à portée</h3>
-          <ul className="mt-1 divide-y divide-parchment-200 rounded-xl border border-parchment-200 bg-white">{view.targets.slice(0, SHOWN).map(target)}</ul>
-          {view.targets.length > SHOWN && (
-            <More label={`Voir les ${view.targets.length - SHOWN} autres`}>
-              <ul className="divide-y divide-parchment-200 rounded-xl border border-parchment-200 bg-white">{view.targets.slice(SHOWN).map(target)}</ul>
-            </More>
-          )}
+          <h3 className="font-display text-base text-ink">Meilleures cibles</h3>
+          <ul className="mt-1 divide-y divide-parchment-200 rounded-xl border border-parchment-200 bg-white">
+            {view.targets
+              .slice(0, k ? 1 : SHOWN)
+              .map((t) => (
+                <li key={t.def.id} className="px-3 py-2.5" data-territory={t.def.id}>
+                  <TargetBody row={t} view={view} act={act} off={off} />
+                </li>
+              ))}
+          </ul>
+          {view.targets.length > SHOWN && <p className="mt-1 text-xs text-ink-soft">{view.targets.length} territoires attaquables : tous sont sur la carte et dans sa liste.</p>}
         </section>
       )}
 
       <More label={view.held.length > 0 ? `Nos territoires (${view.held.length}) : ${eur(view.tribute)} par nuit` : 'Progression'}>
         {view.progress.map((p) => (
-          <div key={p.country}>
+          <div key={p.id} data-progress={p.id}>
             <p className="flex justify-between text-xs">
               <span>
-                {p.flag} {p.country === 'ES' ? 'Province de Lleida' : p.name}
+                {p.flag} {p.name}
+                {p.fallen && ' ✓'}
               </span>
               <span className="tabular-nums">
-                {p.held}/{p.total}
+                {p.held} / {p.total} {p.unit}
               </span>
             </p>
             <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-parchment-200">
@@ -163,23 +131,20 @@ export function ConquestCard() {
           </div>
         ))}
         {view.held.length > 0 && (
-          <ul className="space-y-0.5 text-sm">
-            {view.held.map((h) => (
-              <li key={h.def.id} className="flex justify-between gap-2">
-                <span>
-                  {h.flag} {h.def.name}
-                </span>
-                <span className="shrink-0 tabular-nums">{eur(h.tribute)}/nuit</span>
-              </li>
-            ))}
-          </ul>
+          <p className="text-sm">
+            Tribut {eur(view.tribute + view.guards)}, garnisons {eur(view.guards)}. Dernière défense : {siege ? (siege.held ? 'tenue' : 'perdue') : 'aucune'}. La liste complète est sur la carte.
+          </p>
         )}
       </More>
 
       <More label="Comment ça marche">
-        <p className="text-xs text-ink-soft">
-          On n’attaque qu’un territoire qui touche les nôtres. Si le village vote oui, la caisse paie et la bataille a lieu la nuit du lendemain. Défaite : {C.CONQUEST_REST_DAYS} jours de repos. Vos maisons, vos champs et votre argent privé ne risquent rien.
-        </p>
+        <ul className="list-disc space-y-1 pl-4 text-xs text-ink-soft">
+          <li>On n’attaque qu’un territoire qui touche les nôtres, ou une île depuis un port avec des bateaux. Le village vote, la caisse paie, chacun aide, et la bataille se joue la nuit.</li>
+          <li>Les garnisons se règlent toutes seules et sont payées sur le tribut. Trop faibles : révolte, annoncée {C.CONQUEST_REVOLT_DAYS} jours avant.</li>
+          <li>L’ennemi peut attaquer un territoire du front, annoncé {C.COUNTER_DAYS} jours avant. Jamais le hameau ni l’Alt Urgell.</li>
+          <li>La capitale et {C.CONQUEST_SURRENDER_PCT} % d’un pays : le reste capitule. L’Andorre ouvre un 2ᵉ front, l’Espagne ou la France un 3ᵉ.</li>
+          <li>Défaite : {C.CONQUEST_REST_DAYS} jours de repos. Vos maisons, vos champs et votre argent privé ne risquent rien.</li>
+        </ul>
         {(k?.row ?? view.targets[0]) && (() => {
           const { odds, def } = (k?.row ?? view.targets[0])!;
           const d = odds.defense;
@@ -189,6 +154,7 @@ export function ConquestCard() {
                 ['Puissance de l’armée', String(odds.power)],
                 ['Coups de main d’assaut', mult(odds.assaultMult)],
                 ['Neige du jour en montagne', mult(odds.snowMult)],
+                ...(odds.frontMult < 1 ? [['Troupes partagées entre les fronts', mult(odds.frontMult)]] : []),
                 [`Défense : ${def.name} (population)`, String(d.base)],
                 ['Relief', mult(d.relief)],
                 ...(d.capital > 1 ? [['Capitale', mult(d.capital)]] : []),
@@ -205,9 +171,10 @@ export function ConquestCard() {
           );
         })()}
         <p className="text-xs text-ink-soft">
-          Chances = P² ÷ (P² + D²), entre {C.CONQUEST_CHANCE_MIN} et {C.CONQUEST_CHANCE_MAX} %. Populations réelles : Idescat 2025, Departament d’Estadística d’Andorre 2025.
+          Chances = P² ÷ (P² + D²), entre {C.CONQUEST_CHANCE_MIN} et {C.CONQUEST_CHANCE_MAX} %. Populations réelles : INE et Idescat 2025, INSEE 2023, Departament d’Estadística d’Andorre 2025.
         </p>
       </More>
+      <TerritorySheet id={picked} view={view} onClose={() => setPicked(null)} />
     </div>
   );
 }

@@ -709,7 +709,7 @@ export class GameSession {
         // Confessions (V7.1) : prières publiques et pénitences négligées
         { title: 'Au confessionnal', items: events.filter((e) => e.title.startsWith(CONFESSION_PREFIX)).slice(-3).map((e) => `${e.title.slice(CONFESSION_PREFIX.length)} — ${e.body}`) },
         // Conquêtes (V9.1) : campagnes, batailles gagnées ou perdues
-        { title: 'Conquêtes', items: events.filter((e) => e.title.startsWith(CONQUEST_PREFIX)).slice(-3).map((e) => `${e.title.slice(CONQUEST_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
+        { title: 'Conquêtes', items: events.filter((e) => e.title.startsWith(CONQUEST_PREFIX)).slice(-10).map((e) => `${e.title.slice(CONQUEST_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // Armée du village (V9.0) : votes, renforts, manœuvres, solde impayée, désertions
         { title: 'L’armée du village', items: events.filter((e) => e.title.startsWith(ARMY_PREFIX)).slice(-3).map((e) => `${e.title.slice(ARMY_PREFIX.length).replace(/^./, (c) => c.toUpperCase())} — ${e.body}`) },
         // Événements extérieurs (V7.2) : alertes météo, solutions, dégâts

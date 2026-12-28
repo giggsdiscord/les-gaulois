@@ -17,7 +17,7 @@ import { adjustNeighbor, helpNeighbors, missionCostText, neighborHelpBlocker } f
 import { answerVisitor, visitorBlocker } from './visitors.ts';
 import { faceHazard, hazardBlocker } from './hazards.ts';
 import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
-import { campaignVoteBlocker, launchCampaign, prepareCampaign, voteCampaign } from './conquest.ts';
+import { campaignVoteBlocker, defendTerritory, launchCampaign, prepareCampaign, setGuard, voteCampaign } from './conquest.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
 import { cancelBlocker, cancelOrder, findInstall, findOrder, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
@@ -821,7 +821,7 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   // Conquêtes (V9.1) [GDD §5.25] : proposer, voter, préparer ; la bataille se joue la nuit
   {
-    code: 'launch_campaign', label: 'Proposer une campagne', description: 'Choisissez un territoire qui touche les vôtres. Le village vote à la majorité ; la caisse paie alors le ravitaillement et la bataille a lieu la nuit du lendemain.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    code: 'launch_campaign', label: 'Proposer une campagne', description: 'Choisissez un territoire qui touche les vôtres. Le village vote à la majorité ; la caisse paie alors le ravitaillement. Bataille la nuit du lendemain pour une comarque ou une paroisse, la nuit d’après pour une province ou un département. Les îles demandent un port et des bateaux.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
     run: (ctx) => {
       const r = asAction(() => launchCampaign(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.territory, dayKeyOf(ctx.now)));
       if (r.status === 'launched') return `🚩 En marche vers ${r.def.the} : ${r.chance} % de chances avant préparation.`;
@@ -830,20 +830,36 @@ export const ACTIONS: readonly ActionDef[] = [
   },
   {
     code: 'vote_campaign', label: 'Voter la campagne', description: 'Oui ou non à la campagne proposée. La majorité des joueurs décide aussitôt ; sinon, décompte à l’échéance.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
-    precheck: (s, req) => campaignVoteBlocker(s.village, req.params?.answer),
+    precheck: (s, req) => campaignVoteBlocker(s.village, req.params?.answer, req.params?.territory),
     run: (ctx) => {
-      const r = asAction(() => voteCampaign(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.answer, dayKeyOf(ctx.now)));
+      const r = asAction(() => voteCampaign(ctx.s, ctx.fx, ctx.actor.id, ctx.req.params?.answer, dayKeyOf(ctx.now), ctx.req.params?.territory));
       if (r === 'launched') return '🚩 Majorité atteinte : la campagne commence. Chacun peut maintenant aider.';
       if (r === 'refused') return '🗳️ Majorité contre : la campagne est abandonnée.';
       return `🗳️ Vote enregistré (${ctx.req.params?.answer === 'yes' ? 'oui' : 'non'}) : en attente des autres voix.`;
     },
   },
   {
-    code: 'prepare_campaign', label: 'Aider la campagne', description: `Une fois par jour et par joueur. Renseignement : défense en face −${C.CAMPAIGN_INTEL_PCT} %. Ravitaillement : pertes −${C.CAMPAIGN_SUPPLY_PCT} %, neige moins gênante. Assaut : puissance +${C.CAMPAIGN_ASSAULT_PCT} %.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    code: 'prepare_campaign', label: 'Aider la campagne', description: `Une fois par jour et par campagne. Renseignement : défense en face −${C.CAMPAIGN_INTEL_PCT} %. Ravitaillement : pertes −${C.CAMPAIGN_SUPPLY_PCT} %, neige moins gênante. Assaut : puissance +${C.CAMPAIGN_ASSAULT_PCT} %.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
     run: (ctx) => {
-      const r = asAction(() => prepareCampaign(ctx.s, ctx.actor, ctx.req.params?.role, dayKeyOf(ctx.now)));
+      const r = asAction(() => prepareCampaign(ctx.s, ctx.actor, ctx.req.params?.role, dayKeyOf(ctx.now), ctx.req.params?.territory));
       const gain = r.role.id === 'supply' ? `pertes en cas de défaite ${fr1(r.before.lossDefeat)} → ${fr1(r.after.lossDefeat)} %` : `chances de victoire ${r.before.chance} → ${r.after.chance} %`;
       return `${r.role.icon} ${r.role.label} (${r.done}/${C.CAMPAIGN_ROLE_MAX}) : ${gain}.`;
+    },
+  },
+  // Ligne de front (V9.2) [GDD §5.25] : tenir ce qu'on a pris
+  {
+    code: 'defend_territory', label: 'Défendre un territoire', description: `Quand une contre-attaque est annoncée : une fois par jour et par joueur, défense +${C.COUNTER_HELP_PCT} % (${C.COUNTER_HELP_MAX} coups de main au plus). Repoussée, elle rapporte ${C.COUNTER_WIN_NIGHTS} nuits de tribut à la caisse.`, anyone: true, apCost: 1, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => defendTerritory(ctx.s, ctx.actor, dayKeyOf(ctx.now)));
+      return `🛡️ ${r.def.name} (${r.done}/${C.COUNTER_HELP_MAX}) : chances de tenir ${r.before} → ${r.after} %.`;
+    },
+  },
+  {
+    code: 'set_garrison', label: 'Régler une garnison', description: 'Automatique par défaut : forte au front, petite à l’intérieur, payée sur le tribut. Une garnison trop faible économise des euros, mais l’agitation monte jusqu’à la révolte.', anyone: true, apCost: 0, minAct: C.CONQUEST_MIN_ACT, delegable: false, target: 'none',
+    run: (ctx) => {
+      const r = asAction(() => setGuard(ctx.s, ctx.req.params?.territory, ctx.req.params?.guard));
+      const g = C.CONQUEST_GUARDS[r.guard]!;
+      return `${g.icon} ${r.def.name} : garnison ${r.auto ? 'automatique' : g.label.toLowerCase()}, ${r.cost} € par nuit.${r.guard < r.need ? ' Attention, elle est trop faible : l’agitation va monter.' : ''}`;
     },
   },
   // Grandes sociétés (V6.7) [GDD §5.17] : internet, impôt sur les sociétés, vote d'implantation

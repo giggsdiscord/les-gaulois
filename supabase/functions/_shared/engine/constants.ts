@@ -4,7 +4,7 @@
  * Les valeurs citées explicitement par le GDD sont marquées [GDD §x] ; les autres sont
  * des précisions d'implémentation V3.8 (modifiables ici, puis documentées dans docs/GDD.md).
  */
-import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode, CampaignRole, TerritoryKind, TerritoryRelief } from './types.ts';
+import type { ActNumber, ArmyUnitKey, CalendarSeason, Portfolio, RoleCode, SpecialtyCode, CampaignRole, GuardLevel, TerritoryKind, TerritoryRelief } from './types.ts';
 
 export const TIMEZONE = 'Europe/Madrid';
 /** Nombre maximal de jours rattrapés en un seul appel à applyElapsedTime. */
@@ -690,7 +690,7 @@ export const VISITOR_GAP = 1; // [GDD §5.10]
 /** Points du score de la semaine : par PA dépensé, par action, mission du jour, coup de main, binôme. */
 export const WEEK_SCORE = { ap: 2, action: 1, mission: 3, help: 2, duo: 1 } as const; // [GDD §5.11]
 /** Actions comptées comme « coups de main » au hameau. */
-export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops', 'prepare_campaign']; // [GDD §5.11]
+export const WEEK_HELP_ACTIONS: string[] = ['contribute_collective', 'help_neighbors', 'answer_visitor', 'cheer_resident', 'give_produce', 'invite_guest', 'face_hazard', 'work_public_contract', 'train_troops', 'prepare_campaign', 'defend_territory']; // [GDD §5.11]
 /** Récompense de l'habitant de la semaine : XP de métier et moral du hameau. */
 export const WEEK_HERO_XP = 30; // [GDD §5.11]
 export const WEEK_HERO_MORALE = 1; // [GDD §5.11]
@@ -711,6 +711,7 @@ export const TIMELINE_EVENTS: Record<string, string> = {
   army_founded: '🪖',
   conquest_victory: '🚩',
   conquest_complete: '🏆',
+  conquest_surrender: '🏳️',
   barracks_upgraded: '🏰',
   building_upgraded: '⬆️',
   gite_opened: '🛏️',
@@ -2011,6 +2012,7 @@ export const ARMY_UNITS: readonly ArmyUnitDef[] = [
   { id: 'mountain_guard', icon: '⛷️', label: 'Garde montagne', plural: 'Gardes montagne', act: 2, price_eur: 900, power: 5, pay_eur: 8, summary: 'Connaît chaque sentier, et tous les raccourcis.' },
   { id: 'drone', icon: '🛸', label: 'Drone', plural: 'Drones', act: 2, price_eur: 3000, power: 18, pay_eur: 20, summary: 'Surveille la vallée, effraie surtout les poules.' },
   { id: 'armor', icon: '🚜', label: 'Blindé', plural: 'Blindés', act: 3, price_eur: 12000, power: 80, pay_eur: 70, summary: 'Un tracteur très, très renforcé.' },
+  { id: 'ship', icon: '⛵', label: 'Bateau', plural: 'Bateaux', act: 3, price_eur: 20000, power: 140, pay_eur: 110, summary: 'Un ancien chalutier repeint : le seul moyen d’atteindre les îles.' },
   { id: 'air', icon: '✈️', label: 'Avion', plural: 'Avions', act: 3, price_eur: 40000, power: 300, pay_eur: 200, summary: 'Décolle du pré d’en bas quand les moutons veulent bien.' },
 ]; // [GDD §5.24]
 export interface BarracksLevelDef {
@@ -2070,11 +2072,13 @@ export const ARMY_THREAT_MAX = 5; // [GDD §5.24]
 export const ARMY_EVENT_PREFIX = 'Armée : '; // [GDD §5.24]
 
 // ---------------------------------------------------------------------------
-// Conquêtes [GDD §5.25, V9.1] : la vallée, la province de Lleida, l'Andorre
+// Conquêtes [GDD §5.25] : la vallée et l'Andorre (V9.1), l'Espagne et la France (V9.2)
 // ---------------------------------------------------------------------------
 export const CONQUEST_MIN_ACT: ActNumber = 3; // [GDD §5.25]
 /** Défense = racine(population réelle) × coefficient × relief × capitale × résistance du pays. */
 export const CONQUEST_DEFENSE_COEF = 2; // [GDD §5.25]
+/** Au-delà de cette population, la défense ne suit plus que la racine quatrième. */
+export const CONQUEST_DEFENSE_KNEE = 120000; // [GDD §5.25]
 export const CONQUEST_RELIEF: Record<TerritoryRelief, { label: string; mult: number }> = {
   plain: { label: 'plaine', mult: 1 },
   hill: { label: 'collines', mult: 1.1 },
@@ -2093,18 +2097,67 @@ export const CONQUEST_COST_EUR = 300; // [GDD §5.25]
 export const CONQUEST_COST_RATIONS = 10; // [GDD §5.25]
 export const CONQUEST_RATIONS_PER_TROOP = 0.2; // [GDD §5.25]
 export const CONQUEST_COST_FUEL_L = 20; // [GDD §5.25]
+/** Au-delà de ce nombre de frontières, les dépôts des territoires conquis prennent le relais : le coût n'augmente plus. */
+export const CONQUEST_COST_MAX_DISTANCE = 6; // [GDD §5.25]
 /** Neige réelle (cm) qui ralentit une attaque en montagne, et puissance perdue (%). */
 export const CONQUEST_SNOW_CM = 5; // [GDD §5.25]
 export const CONQUEST_SNOW_PCT = 25; // [GDD §5.25]
 /** Troupes perdues (%) : victoire (× défense / attaque) et défaite. */
-export const CONQUEST_LOSS_WIN_PCT = 8; // [GDD §5.25]
-export const CONQUEST_LOSS_DEFEAT_PCT = 20; // [GDD §5.25]
-export const CONQUEST_LOSS_DEFEAT_MIN_PCT = 10; // [GDD §5.25]
+export const CONQUEST_LOSS_WIN_PCT = 4; // [GDD §5.25]
+export const CONQUEST_LOSS_DEFEAT_PCT = 12; // [GDD §5.25]
+export const CONQUEST_LOSS_DEFEAT_MIN_PCT = 6; // [GDD §5.25]
 /** Repos après une défaite (jours). */
 export const CONQUEST_REST_DAYS = 3; // [GDD §5.25]
 /** Tribut par nuit = racine(population) × coefficient ; butin = tant de nuits de tribut. */
-export const CONQUEST_TRIBUTE_COEF = 0.75; // [GDD §5.25]
+export const CONQUEST_TRIBUTE_COEF = 1; // [GDD §5.25]
 export const CONQUEST_LOOT_NIGHTS = 10; // [GDD §5.25]
+/** Tribut selon la sorte de territoire : une province entière se laisse moins facilement taxer qu'une vallée voisine. */
+export const CONQUEST_TRIBUTE_KIND: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 0.8, department: 0.8, city: 0.8 }; // [GDD §5.25]
+/** Fronts ouverts en même temps : 1 au départ, +1 après l'Andorre, +1 après l'Espagne ou la France. */
+export const CONQUEST_FRONTS_MAX = 3; // [GDD §5.25]
+/** Puissance envoyée sur le 1ᵉʳ, le 2ᵉ et le 3ᵉ front (les troupes se partagent). */
+export const CONQUEST_FRONT_MULT: readonly number[] = [1, 0.75, 0.6]; // [GDD §5.25]
+/** Capitulation : capitale prise et cette part (%) des territoires du pays. */
+export const CONQUEST_SURRENDER_PCT = 60; // [GDD §5.25]
+export interface GuardDef {
+  level: GuardLevel;
+  icon: string;
+  label: string;
+  /** Part du tribut du territoire qu'elle coûte chaque nuit (%). */
+  cost_pct: number;
+  /** Défense du territoire × ce facteur. */
+  mult: number;
+}
+/** Garnisons : payées sur le tribut du territoire. Le front en demande une forte, l'intérieur une petite. */
+export const CONQUEST_GUARDS: readonly GuardDef[] = [
+  { level: 0, icon: '🚪', label: 'Aucune', cost_pct: 0, mult: 0.2 },
+  { level: 1, icon: '💂', label: 'Petite', cost_pct: 10, mult: 0.6 },
+  { level: 2, icon: '🏰', label: 'Forte', cost_pct: 35, mult: 1.4 },
+]; // [GDD §5.25]
+/** Agitation : au lendemain de la prise, par nuit et par niveau de garnison manquant, baisse par nuit bien gardée. */
+export const CONQUEST_UNREST_START = 30; // [GDD §5.25]
+export const CONQUEST_UNREST_UP = 10; // [GDD §5.25]
+export const CONQUEST_UNREST_DOWN = 10; // [GDD §5.25]
+/** Révolte annoncée à partir de cette agitation, tant de jours à l'avance. */
+export const CONQUEST_REVOLT_AT = 60; // [GDD §5.25]
+export const CONQUEST_REVOLT_DAYS = 2; // [GDD §5.25]
+/** Contre-attaques : à partir de tant de territoires tenus, chance par nuit (%), jours d'annonce, pause ensuite. */
+export const COUNTER_MIN_HELD = 8; // [GDD §5.25]
+export const COUNTER_CHANCE_PCT = 35; // [GDD §5.25]
+export const COUNTER_DAYS = 2; // [GDD §5.25]
+export const COUNTER_GAP_DAYS = 4; // [GDD §5.25]
+/** Force de l'assaillant : moyenne géométrique des défenses de base des deux territoires × ce facteur × résistance du pays. */
+export const COUNTER_FORCE = 0.8; // [GDD §5.25]
+/** Part de la puissance de l'armée qui vient en renfort (%) ; rien si le territoire est coupé du hameau. */
+export const COUNTER_ARMY_PCT = 25; // [GDD §5.25]
+/** Coup de main de défense : +% chacun, tant au plus. */
+export const COUNTER_HELP_PCT = 20; // [GDD §5.25]
+export const COUNTER_HELP_MAX = 5; // [GDD §5.25]
+/** Territoire coupé du hameau : tribut suspendu, défense × ce facteur. */
+export const CONQUEST_CUT_MULT = 0.5; // [GDD §5.25]
+/** Contre-attaque repoussée : tant de nuits de tribut en prime, expérience des troupes. */
+export const COUNTER_WIN_NIGHTS = 3; // [GDD §5.25]
+export const COUNTER_WIN_XP = 2; // [GDD §5.25]
 /** Expérience et moral des troupes, moral du village après une bataille. */
 export const CONQUEST_XP_WIN = 4; // [GDD §5.25]
 export const CONQUEST_XP_DEFEAT = 2; // [GDD §5.25]
@@ -2114,7 +2167,7 @@ export const CONQUEST_MORALE_WIN = 2; // [GDD §5.25]
 export const CONQUEST_MORALE_DEFEAT = 2; // [GDD §5.25]
 /** Jours pour voter (jour de la proposition compris), puis jours de préparation : 1 = bataille la nuit suivant le lendemain. */
 export const CAMPAIGN_VOTE_DAYS = 2; // [GDD §5.25]
-export const CAMPAIGN_DAYS: Record<TerritoryKind, number> = { comarca: 1, parish: 1 }; // [GDD §5.25]
+export const CAMPAIGN_DAYS: Record<TerritoryKind, number> = { comarca: 1, parish: 1, province: 2, department: 2, city: 2 }; // [GDD §5.25]
 export interface CampaignRoleDef {
   id: CampaignRole;
   icon: string;
@@ -2146,6 +2199,18 @@ export interface ConquestSetDef {
 export const CONQUEST_SETS: readonly ConquestSetDef[] = [
   { id: 'andorra', prefix: 'AD-', label: 'Toute l’Andorre', bonus_eur: 5000, morale: 5, summary: 'Les sept paroisses arborent le casque ailé, et les boutiques détaxées restent ouvertes.' },
   { id: 'lleida', prefix: 'ES-25-', label: 'Toute la province de Lleida', bonus_eur: 10000, morale: 5, summary: 'Des Pyrénées à la plaine du Segre, on sert désormais la soupe à l’heure gauloise.' },
+  { id: 'spain', prefix: 'ES-', label: 'Toute l’Espagne', bonus_eur: 50000, morale: 10, summary: 'Des Pyrénées aux Canaries, la sieste est maintenue et le banjo devient obligatoire.' },
+  { id: 'france', prefix: 'FR-', label: 'Toute la France', bonus_eur: 60000, morale: 10, summary: 'Cette fois, tout le monde est gaulois, et personne ne résiste encore.' },
+]; // [GDD §5.25]
+export const COUNTER_WIN_LINES: readonly string[] = [
+  'L’ennemi a trouvé la porte ouverte et la soupe servie ; il est reparti repu, sans rien prendre.',
+  'La garnison a tenu bon derrière un mur de bottes de paille et deux accordéons.',
+  'Les assaillants se sont arrêtés au premier rond-point et n’en sont jamais sortis.',
+]; // [GDD §5.25]
+export const COUNTER_LOSS_LINES: readonly string[] = [
+  'La garnison jouait à la pétanque : personne n’a voulu interrompre la partie.',
+  'L’ennemi a promis des jours fériés en plus, et les habitants ont signé.',
+  'On a retrouvé nos gardes au restaurant, table de douze, note impayée.',
 ]; // [GDD §5.25]
 export const CONQUEST_VICTORY_LINES: readonly string[] = [
   'Après deux heures de banjo sous leurs fenêtres, les défenseurs ont demandé grâce.',

@@ -74,7 +74,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🛡️',
     label: 'Diplomatie & sécurité',
     codes: [
-      'recruit_troops', 'train_troops', 'upgrade_barracks', 'vote_army_order', 'launch_campaign', 'vote_campaign', 'prepare_campaign', 'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial',
+      'recruit_troops', 'train_troops', 'upgrade_barracks', 'vote_army_order', 'launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison', 'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial',
       'forest_patrol', 'guard_rounds', 'build_watchtower', 'ruin_search', 'dismantle_lab', 'dismantle_cell', 'detain_cachot', 'border_control', 'legal_defense',
     ],
   },
@@ -86,8 +86,8 @@ export function categoryOf(code: string): ActionCategory | undefined {
   return ACTION_CATEGORIES.find((c) => c.codes.includes(code));
 }
 
-/** Réglages gardés dans la carte « Mes entreprises », absents du menu (V9.0.1). */
-const CARD_ONLY = new Set(['set_steward_reinvest', 'dismiss_steward']);
+/** Réglages gardés dans leur carte (Mes entreprises, Conquêtes), absents du menu (V9.0.1). */
+const CARD_ONLY = new Set(['set_steward_reinvest', 'dismiss_steward', 'set_garrison']);
 
 /**
  * Actions montrées dans le menu (V9.0.1) : un seul bouton par interrupteur (gîte, coupes de bois),

@@ -1,9 +1,10 @@
 /** Conquêtes vues par l'interface (V9.1) : étapes, conseils, blocages, sélecteurs, coup de main, démo. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TERRITORIES, addDaysToKey, dayKey } from '../../src/app/engine.ts';
 import { DemoApi } from '../../src/app/api/demo.ts';
 import { categoryOf } from '../../src/app/lib/actionCategories.ts';
 import { situationFor } from '../../src/app/lib/actionHints.ts';
-import { conquestChoices, conquestTodo, conquestView } from '../../src/app/lib/conquest.ts';
+import { conquestChoices, conquestTodo, conquestView, farTerritory, mapStates } from '../../src/app/lib/conquest.ts';
 import { helpingHands } from '../../src/app/lib/helpingHands.ts';
 import { ecoTabOfParam } from '../../src/app/lib/navigation.ts';
 import { priorityPlan } from '../../src/app/lib/priorities.ts';
@@ -32,7 +33,7 @@ async function as(slot: number) {
 }
 
 /** Met la démo à l'Acte III avec une armée et des réserves. */
-async function ready() {
+async function ready(life: Record<string, unknown> = {}) {
   await as(1);
   const db = JSON.parse(localStorage.getItem(KEY)!) as Record<string, unknown>;
   const find = (o: unknown): Record<string, unknown> | null => {
@@ -46,7 +47,7 @@ async function ready() {
     return null;
   };
   const v = find(db)!;
-  Object.assign(v, { act_number: 3, treasury_eur: 30000, food_rations: 300, fuel_stock_l: 300, life: { ...(v.life as object), army: { units: { drone: 20 } } } });
+  Object.assign(v, { act_number: 3, treasury_eur: 30000, food_rations: 300, fuel_stock_l: 300, life: { ...(v.life as object), army: { units: { drone: 20 } }, ...life } });
   localStorage.setItem(KEY, JSON.stringify(db));
 }
 
@@ -97,8 +98,47 @@ describe('Conquêtes (interface + démo)', () => {
     expect(situationFor(data, null, api.now()).conquest!.prepare_campaign).toMatch(/déjà aidé/);
   });
 
+  it('deux fronts, contre-attaque et révolte (V9.2) : carte, conseils et coups de main', async () => {
+    const { api: a0 } = await as(1);
+    const day = dayKey(a0.now());
+    const later = addDaysToKey(day, 1);
+    const held = Object.fromEntries(TERRITORIES.filter((t) => t.id.startsWith('ES-25-') || t.country === 'AD').map((t) => [t.id, { since: day }]));
+    const prep = { by: demoPlayerId(1), day, status: 'prep', due_day: day, votes: {}, battle_day: later, prep: { intel: 0, supply: 0, assault: 0 }, helpers: null };
+    await ready({
+      conquest: {
+        held: { ...held, 'AD-02': { since: day, guard: 0, unrest: 70, revolt_day: later } }, sets: ['lleida', 'andorra'], fallen: ['AD'],
+        campaigns: [{ ...prep, target: 'ES-22' }, { ...prep, target: 'FR-09' }], counter: { from: 'ES-50', target: 'ES-25-33', day, battle_day: later, helps: 0, helpers: null },
+      },
+    });
+    let { api, data } = await as(2);
+    let view = conquestView(data, api.now());
+    expect(view).toMatchObject({ fronts: 2, closed: expect.stringMatching(/2 fronts/) });
+    const states = mapStates(view);
+    expect([states.get('ES-22'), states.get('ES-25-33'), states.get('AD-07'), states.get('ES-08'), states.get('FR-75')]).toEqual(['war', 'war', 'held', 'target', undefined]);
+    expect(farTerritory(data, 'ES-07', api.now())!.ports).toContain('Barcelona');
+    expect(farTerritory(data, 'FR-75', api.now())!.ports).toEqual([]);
+
+    // Dans l'ordre : la révolte, la défense, puis les campagnes
+    expect(conquestTodo(view)).toMatchObject({ key: 'conquest:revolt', urgent: true });
+    expect((await api.action({ action_code: 'set_garrison', params: { territory: 'AD-02', guard: 'auto' } })).ok).toBe(true);
+    data = await api.loadAll();
+    view = conquestView(data, api.now());
+    expect(conquestTodo(view)).toMatchObject({ key: 'conquest:defend', actionCode: 'defend_territory' });
+    const hands = helpingHands(data, api.now()).filter((h) => h.kind === 'conquest');
+    expect(hands).toHaveLength(3);
+    for (const h of hands) {
+      const r = await api.action(h.action!);
+      expect(r.ok, r.error ?? '').toBe(true);
+    }
+    data = await api.loadAll();
+    view = conquestView(data, api.now());
+    expect(view.counter).toMatchObject({ done: 1, blocked: expect.stringMatching(/déjà aidé/) });
+    expect(view.campaigns.every((k) => k.helpedToday === 1)).toBe(true);
+    expect(helpingHands(data, api.now()).some((h) => h.kind === 'conquest')).toBe(false);
+  });
+
   it('actions classées, lien direct vers le pli', () => {
-    for (const code of ['launch_campaign', 'vote_campaign', 'prepare_campaign']) expect(categoryOf(code)?.id).toBe('ordre');
+    for (const code of ['launch_campaign', 'vote_campaign', 'prepare_campaign', 'defend_territory', 'set_garrison']) expect(categoryOf(code)?.id).toBe('ordre');
     expect(ecoTabOfParam('conquetes')).toBe('monde');
   });
 });

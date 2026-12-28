@@ -1,4 +1,4 @@
-/** Conquêtes (V9.1) : géographie, règle de frontière, chances, vote, préparation, bataille, tribut, PIB. */
+/** Conquêtes (V9.1 ; Espagne, France, fronts et garnisons : conquestEmpire.test.ts) : géographie, règle de frontière, chances, vote, préparation, bataille, tribut, PIB. */
 import { describe, expect, it } from 'vitest';
 import {
   TERRITORIES, HOME_TERRITORY, applyElapsedTime, armyOf, attackableTerritories, battleOdds, campaignCost, conquestOf, conquestTribute, constants as C,
@@ -98,27 +98,27 @@ describe('Vote et préparation', () => {
     expect(launchBlocker(village({}, { food_rations: 2 }).village, ALT, DAY)).toMatch(/rations/);
     expect(launchBlocker(village({}, { fuel_stock_l: 0 }).village, ALT, DAY)).toMatch(/gasoil/);
     expect(launchBlocker(village({ rest_until: '2026-11-26' }).village, ALT, DAY)).toMatch(/reposent/);
-    expect(launchBlocker(village().village, 'FR-09', DAY)).toBe('Territoire inconnu.');
+    expect(launchBlocker(village().village, 'IT-25', DAY)).toBe('Territoire inconnu.');
   });
 
   it('majorité → la caisse paie une seule fois, puis chacun aide une fois par jour', () => {
     let s = village();
     const cost = campaignCost(s.village, def(ALT));
     s = act(s, 1, 'launch_campaign', { territory: ALT }).snapshot;
-    expect(conquestOf(s.village).campaign).toMatchObject({ status: 'vote', votes: { [playerId(1)]: true } });
+    expect(conquestOf(s.village).campaigns[0]).toMatchObject({ status: 'vote', votes: { [playerId(1)]: true } });
     expect(s.village.treasury_eur).toBe(20000);
     expect(act(s, 2, 'prepare_campaign', { role: 'assault' }).error).toMatch(/vote/);
     for (const slot of [2, 3]) s = act(s, slot, 'vote_campaign', { answer: 'yes' }).snapshot;
     const r = act(s, 4, 'vote_campaign', { answer: 'yes' });
     s = r.snapshot;
-    expect(conquestOf(s.village).campaign).toMatchObject({ status: 'prep', battle_day: '2026-11-26' });
+    expect(conquestOf(s.village).campaigns[0]).toMatchObject({ status: 'prep', battle_day: '2026-11-26' });
     expect(s.village).toMatchObject({ treasury_eur: 20000 - cost.eur, food_rations: 500 - cost.rations, fuel_stock_l: 500 - cost.fuel_l });
     expect(r.ledger).toEqual([expect.objectContaining({ account: 'treasury', amount_eur: -cost.eur, category: 'conquest' })]);
 
     const before = battleOdds(s.village, def(ALT)).chance;
     const h = act(s, 2, 'prepare_campaign', { role: 'assault' });
     expect(h.ok, h.error ?? '').toBe(true);
-    const k = conquestOf(h.snapshot.village).campaign!;
+    const k = conquestOf(h.snapshot.village).campaigns[0]!;
     expect(k.prep.assault).toBe(1);
     expect(battleOdds(h.snapshot.village, def(ALT), k.prep).chance).toBeGreaterThanOrEqual(before);
     expect(act(h.snapshot, 2, 'prepare_campaign', { role: 'intel' }).error).toMatch(/déjà aidé/);
@@ -128,10 +128,10 @@ describe('Vote et préparation', () => {
   it('majorité contre, ou vote échu sans majorité de oui : rien n’est payé', () => {
     let s = act(village(), 1, 'launch_campaign', { territory: ALT }).snapshot;
     for (const slot of [2, 3, 4, 5]) s = act(s, slot, 'vote_campaign', { answer: 'no' }).snapshot;
-    expect(conquestOf(s.village).campaign).toBeNull();
+    expect(conquestOf(s.village).campaigns).toEqual([]);
     const t = village({ campaign: campaign({ status: 'vote', due_day: DAY, battle_day: null, votes: { [playerId(1)]: true, [playerId(2)]: false } }) });
     processConquest(t, fxOf(), DAY);
-    expect(conquestOf(t.village).campaign).toBeNull();
+    expect(conquestOf(t.village).campaigns).toEqual([]);
     expect([s.village.treasury_eur, t.village.treasury_eur]).toEqual([20000, 20000]);
   });
 });
@@ -188,10 +188,10 @@ describe('Bataille et tribut', () => {
   it('plus de troupes : la campagne tombe ; pas avant le jour dit', () => {
     const s = village({ campaign: campaign() }, {}, {});
     processConquest(s, fxOf(), DAY);
-    expect(conquestOf(s.village).campaign).toBeNull();
+    expect(conquestOf(s.village).campaigns).toEqual([]);
     const t = village({ campaign: campaign({ battle_day: '2026-11-26' }) });
     processConquest(t, fxOf(), DAY);
-    expect(conquestOf(t.village).campaign).not.toBeNull();
+    expect(conquestOf(t.village).campaigns).toHaveLength(1);
   });
 
   it('dernière paroisse : toute l’Andorre, prime unique', () => {

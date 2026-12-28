@@ -191,14 +191,15 @@ function WorldEconomy({ reveal }: { reveal: string | null }) {
   const gdp = useMemo(() => gdpView(data), [data]);
   const army = useMemo(() => armyView(data, now), [data, now]);
   const conquest = useMemo(() => conquestView(data, now), [data, now]);
-  const myVote = conquest.campaign?.status === 'vote' && conquest.campaign.mine === null;
+  const myVote = conquest.campaigns.some((k) => k.status === 'vote' && k.mine === null);
+  const danger = conquest.counter !== null || conquest.held.some((h) => h.revolt);
   const vote = army.order !== null && army.order.mine === null;
   return (
     <>
       <Fold id="eco-army" defaultOpen emoji="🪖" title="Armée" summary={army.summary} badge={army.unpaid ? <Badge tone="ember">!</Badge> : vote ? <Badge tone="gold">🗳️</Badge> : undefined}>
         <ArmyCard />
       </Fold>
-      <Fold id="eco-conquest" reveal={reveal === 'conquetes'} emoji="🚩" title="Conquêtes" summary={conquest.summary} badge={myVote ? <Badge tone="gold">🗳️</Badge> : undefined}>
+      <Fold id="eco-conquest" reveal={reveal === 'conquetes'} emoji="🚩" title="Conquêtes" summary={conquest.summary} badge={danger ? <Badge tone="ember">!</Badge> : myVote ? <Badge tone="gold">🗳️</Badge> : undefined}>
         <ConquestCard />
       </Fold>
       <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
