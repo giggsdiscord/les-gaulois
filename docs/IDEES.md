@@ -140,7 +140,7 @@ L'utilisateur a demandé de **bien noter toutes ces idées** : rien ne doit êtr
 
 | Version | Contenu | État |
 |---|---|---|
-| V8.9 | **Simplification & interface** : « Tout récolter », Économie en 3 sous-onglets, « Toutes mes actions » allégé, aides repliées, liste des actions en double | À faire |
+| V8.9 | **Simplification & interface** : « Tout récolter », Économie en 3 sous-onglets, « Toutes mes actions » allégé, aides repliées, liste des actions en double | ✅ `1914d1d` (retrait d'actions : en attente de l'accord de l'utilisateur) |
 | V9.0 | **L'armée du village** : unités, caserne, recrutement, entraînement, solde payée par la caisse | À faire |
 | V9.1 | **Premières conquêtes** : l'Alt Urgell, la province de Lleida, l'Andorre | À faire |
 | V9.2 | **Espagne et France**, département par département, avec une vraie carte | À faire |
