@@ -1,5 +1,13 @@
 # Historique des versions du GDD
 
+### V9.0.1 — 28/12/2026 — Actions en double
+- Liste validée par l'utilisateur : 141 actions au lieu de 148.
+- **Retirées** : repousser les sangliers, contrôle cadastral, banquet dominical.
+- **Fondues** : entretien de la flotte → réparer engins & pompes ; contrôle des cargaisons → contrôler la frontière (dès l'Acte II) ; contre-campagne → éditorial ; résilier une commande → « Arrêter une installation ou une commande ».
+- **Un seul bouton** au menu pour le gîte, les coupes de bois et le veto écologique ; réglages de l'intendant dans sa carte seulement.
+- Missions du jour, niveaux de métier et annonces d'Acte adaptés ; les anciens bilans gardent leurs libellés.
+- Aucune migration ; Edge Functions à redéployer (push).
+
 ### V9.0 — 28/12/2026 — L'armée du village
 - **Cinq unités** (milice, gardes montagne, drones, blindés, aviation) débloquées par Acte, une **caserne à 5 niveaux**, tout payé par la caisse du village.
 - **Recrutement** immédiat jusqu'à 500 € par jour pour tout le village ; au-delà, vote à la majorité.

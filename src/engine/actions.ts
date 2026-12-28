@@ -19,7 +19,7 @@ import { faceHazard, hazardBlocker } from './hazards.ts';
 import { drillTroops, findArmyUnit, recruitBlocker, recruitTroops, upgradeBarracks, voteArmyOrder, armyOrderBlocker, armyUnits, barracksBlocker, type ArmyRequest } from './army.ts';
 import { businessTaxBlocker, collectCommonsVault, contractBlocker, leaseRoofs, leaseRoofsBlocker, voteBusinessTax, workPublicContract } from './commons.ts';
 import { buyBlocker, buyEtf, sellBlocker, sellEtf } from './funds.ts';
-import { cancelBlocker, cancelOrder, findInstall, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
+import { cancelBlocker, cancelOrder, findInstall, findOrder, orderBlocker, renderService, serviceBlocker, setupBlocker, setupCost, setupInstall, signOrder, stopBlocker, stopInstall, unitText } from './income.ts';
 import { autoSettingBlocker, setAutoManagement } from './autopilot.ts';
 import { buyService, buyServiceBlocker, findPlayerService, serviceOfferBlocker, offerService, performBlocker, performService, rateBlocker, rateService, withdrawService } from './services.ts';
 import { buildHouse, domainOf, expandBlocker, expandField, giveProduce, harvestField, houseBlocker, houseDef, inviteGuest, parsePlantPlan, plantBlocker, plantCrops, plantOrders, plantPlanBlocker, produceDayFactor, sellProduce, upgradeField, upgradeFieldBlocker } from './domain.ts';
@@ -249,6 +249,11 @@ function num(value: unknown, fallback: number): number {
 // ---------------------------------------------------------------------------
 // Catalogue des actions
 // ---------------------------------------------------------------------------
+/** (V9.0.1) « Arrêter » : installation ou commande (`params.stop`, sinon `install` ou `order`). */
+function stopTarget(req: Pick<ActionRequest, 'params'>): unknown {
+  return req.params?.stop ?? req.params?.install ?? req.params?.order;
+}
+
 export const ACTIONS: readonly ActionDef[] = [
   // ======================= COMMUNES =======================
   {
@@ -536,10 +541,18 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'stop_install', label: 'Arrêter une installation', description: 'Plus de charge le lundi, plus de recettes : l’installation est démontée (sans remboursement).', anyone: true, apCost: 0, delegable: false, target: 'none',
-    precheck: (s, req) => stopBlocker(s.village, req.params?.install),
+    code: 'stop_install', label: 'Arrêter une installation ou une commande', description: 'Installation : démontée sans remboursement, plus de charge ni de recettes. Commande : le client est prévenu, plus de livraisons ; sans pénalité si aucune n’a été manquée cette semaine.', anyone: true, apCost: 0, delegable: false, target: 'none',
+    precheck: (s, req) => {
+      const id = stopTarget(req);
+      return findOrder(id) ? cancelBlocker(s.village, id) : stopBlocker(s.village, id);
+    },
     run: (ctx) => {
-      const def = asAction(() => stopInstall(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.install));
+      const id = stopTarget(ctx.req);
+      if (findOrder(id)) {
+        const order = asAction(() => cancelOrder(ctx.s, ctx.fx, ctx.actor, id));
+        return `${order.icon} Commande de ${order.client} résiliée.`;
+      }
+      const def = asAction(() => stopInstall(ctx.s, ctx.fx, ctx.actor, id));
       return `${def.icon} ${def.label} arrêté.`;
     },
   },
@@ -767,14 +780,6 @@ export const ACTIONS: readonly ActionDef[] = [
       const on = ctx.req.params?.on === true || ctx.req.params?.on === 'on';
       asAction(() => setStewardReinvest(ctx.s, ctx.actor, on));
       return on ? 'Votre intendant réinvestira vos gains chaque nuit.' : 'Votre intendant gardera vos gains sans les réinvestir.';
-    },
-  },
-  {
-    code: 'cancel_order', label: 'Résilier une commande', description: 'Prévenir le client : plus de livraisons ni de renouvellement. Sans pénalité si aucune livraison n’a été manquée cette semaine.', anyone: true, apCost: 0, delegable: false, target: 'none',
-    precheck: (s, req) => cancelBlocker(s.village, req.params?.order),
-    run: (ctx) => {
-      const def = asAction(() => cancelOrder(ctx.s, ctx.fx, ctx.actor, ctx.req.params?.order));
-      return `${def.icon} Commande de ${def.client} résiliée.`;
     },
   },
   // Armée du village (V9.0) [GDD §5.24] : pas de `cost` (verrou du Trésorier), le vote à la majorité en tient lieu
@@ -1112,7 +1117,7 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'eco_veto', label: 'Veto écologique', description: 'Suspend un chantier menaçant la faune locale (motif obligatoire).', roles: ['mayor_agri'], apCost: 0, delegable: false, target: 'structure',
+    code: 'eco_veto', label: 'Veto écologique', description: 'Suspend un chantier menaçant la faune locale (motif obligatoire), ou lève un veto en cours.', roles: ['mayor_agri'], apCost: 0, delegable: false, target: 'structure',
     run: (ctx) => {
       const st = targetStructure(ctx);
       ensure(!st.eco_veto_active, 'Ce chantier est déjà sous veto écologique.');
@@ -1375,13 +1380,6 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'plu_inspection', label: 'Contrôle de conformité cadastrale', description: 'Pression administrative −4 %.', roles: ['civil_eng'], apCost: 1, target: 'none',
-    run: (ctx) => {
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - 4);
-      return 'Le cadastre est à jour : l\'Ayuntamiento n\'a rien à redire.';
-    },
-  },
-  {
     code: 'build_solar', label: 'Chantier du champ solaire (palier 4)', description: '3 000 € par séance (Acte II).', roles: ['civil_eng', 'water_eng'], apCost: 1, minAct: 2, physical: true, requiresPlu: true, ecoSensitive: true, target: 'structure',
     cost: () => 3000,
     run: (ctx) => {
@@ -1471,10 +1469,11 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'repair_machinery', label: 'Réparer engins & pompes', description: 'Usure flotte −15 %, usure outils −10 %.', roles: ['water_eng', 'smith_diplo', 'transport_customs'], apCost: 1, target: 'none',
+    code: 'repair_machinery', label: 'Réparer engins & pompes', description: 'Usure flotte −15 %, usure outils −10 % ; piste +5 % par temps de neige.', roles: ['water_eng', 'smith_diplo', 'transport_customs'], portfolio: 'customs', apCost: 1, target: 'none',
     run: (ctx) => {
       ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - skilled(ctx, 15));
       ctx.v.tools_wear_pct = gauge(ctx.v.tools_wear_pct - skilled(ctx, 10));
+      if (ctx.v.real_snow_cm > 0) ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct + skilled(ctx, 5));
       return 'Graissage, joints neufs, et le tracteur redémarre.';
     },
   },
@@ -1799,14 +1798,6 @@ export const ACTIONS: readonly ActionDef[] = [
       return `${st.name} : +${gain} %.${physicalRisk(ctx)}`;
     },
   },
-  {
-    code: 'repel_boars', label: 'Repousser les sangliers', description: 'Protège le potager (+3 rations sauvées).', portfolio: 'defense', apCost: 1, minAct: 2, target: 'none',
-    run: (ctx) => {
-      ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - skilled(ctx, 3));
-      ctx.v.food_rations = money(ctx.v.food_rations + skilled(ctx, 3));
-      return 'Les sangliers repartent vers l\'Obaga.';
-    },
-  },
 
   // ======================= PORTEFEUILLE SÉCURITÉ INTÉRIEURE (Acte II) =======================
   {
@@ -1877,29 +1868,15 @@ export const ACTIONS: readonly ActionDef[] = [
     },
   },
   {
-    code: 'inspect_cargo', label: 'Contrôler les cargaisons entrantes', description: 'Stupéfiants −2 %, alerte douanière −5.', portfolio: 'customs', apCost: 1, minAct: 2, target: 'none',
+    code: 'border_control', label: 'Contrôler la frontière', description: 'Cargaisons : stupéfiants −2 %, alerte douanière −5. Avec le poste-frontière (Acte III), passeports aussi : notoriété +2, menace −4.', portfolio: 'customs', apCost: 1, minAct: 2, target: 'none',
     run: (ctx) => {
       ctx.v.drug_prevalence_pct = gauge(ctx.v.drug_prevalence_pct - skilled(ctx, 2));
       ctx.v.customs_alert_pct = gauge(ctx.v.customs_alert_pct - skilled(ctx, 5));
       ctx.v.insecurity_offset = money(ctx.v.insecurity_offset - skilled(ctx, 2));
-      return 'Contrôle des camions : tout est (presque) en règle.';
-    },
-  },
-  {
-    code: 'vehicle_maintenance', label: 'Entretien de la flotte & déneigement', description: 'Usure flotte −15 % ; piste +5 % par temps de neige.', portfolio: 'customs', apCost: 1, minAct: 2, target: 'none',
-    run: (ctx) => {
-      ctx.v.fleet_wear_pct = gauge(ctx.v.fleet_wear_pct - skilled(ctx, 15));
-      if (ctx.v.real_snow_cm > 0) ctx.v.track_condition_pct = gauge(ctx.v.track_condition_pct + skilled(ctx, 5));
-      return 'Le 4x4 et le tracteur sont prêts à repartir.';
-    },
-  },
-  {
-    code: 'border_control', label: 'Tenir le poste-frontière', description: 'Acte III : contrôle des passeports, notoriété +2.', portfolio: 'customs', apCost: 1, minAct: 3, target: 'none',
-    run: (ctx) => {
-      ensure(isOperational(ctx.s, 'duana'), 'Le poste-frontière n\'est pas construit.');
+      if (ctx.v.act_number < 3 || !isOperational(ctx.s, 'duana')) return 'Contrôle des camions : tout est (presque) en règle.';
       ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
       ctx.v.perimeter_threat_pct = gauge(ctx.v.perimeter_threat_pct - skilled(ctx, 4));
-      return 'Tampons officiels de la Principauté apposés sur trois passeports de randonneurs amusés.';
+      return 'Camions contrôlés, et tampons officiels de la Principauté apposés sur trois passeports de randonneurs amusés.';
     },
   },
 
@@ -1926,22 +1903,13 @@ export const ACTIONS: readonly ActionDef[] = [
 
   // ======================= PORTEFEUILLE MÉDIAS (Acte III) =======================
   {
-    code: 'editorial', label: 'Éditorial officiel de La Gazette', description: 'Sympathie européenne +3, notoriété +2.', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
+    code: 'editorial', label: 'Éditorial officiel de La Gazette', description: 'Sympathie européenne +3, notoriété +3, moral +1 ; les diffamations sont démenties (pression administrative −5 %).', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
     run: (ctx) => {
       ctx.v.eu_sympathy_pct = gauge(ctx.v.eu_sympathy_pct + skilled(ctx, 3));
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
+      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 3));
+      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 5));
       ctx.v.morale_pct = gauge(ctx.v.morale_pct + skilled(ctx, 1));
       return 'Éditorial publié : « Petit pays, grandes idées ».';
-    },
-  },
-  {
-    code: 'organize_banquet', label: 'Banquet dominical', description: '250 € : moral +5 %, alcool +3 %, −10 rations.', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
-    run: (ctx) => {
-      spendTreasury(ctx, 250, 'Banquet dominical', 'culture');
-      ctx.v.food_rations = money(Math.max(0, ctx.v.food_rations - 10));
-      ctx.v.morale_pct = gauge(ctx.v.morale_pct + skilled(ctx, 5));
-      ctx.v.alcohol_consumption_pct = gauge(ctx.v.alcohol_consumption_pct + 3);
-      return 'Grande tablée sur la Plaça del Poble.';
     },
   },
   {
@@ -1954,14 +1922,6 @@ export const ACTIONS: readonly ActionDef[] = [
       ctx.v.alcohol_consumption_pct = gauge(ctx.v.alcohol_consumption_pct + 4);
       ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 2));
       return 'Les BOR montent sur scène. Les tomates sont prêtes.';
-    },
-  },
-  {
-    code: 'counter_defamation', label: 'Contre-campagne de diffamation', description: 'Pression administrative −5 %, notoriété +3.', portfolio: 'media', apCost: 1, minAct: 3, target: 'none',
-    run: (ctx) => {
-      ctx.v.admin_pressure_pct = gauge(ctx.v.admin_pressure_pct - skilled(ctx, 5));
-      ctx.v.international_notoriety_pct = gauge(ctx.v.international_notoriety_pct + skilled(ctx, 3));
-      return 'Démenti cinglant publié dans La Vanguardia.';
     },
   },
 ];
@@ -2153,7 +2113,8 @@ export function performAction(input: GameSnapshot, request: ActionRequest, now: 
   }, today);
 
   // Confessions (V7.1) : un coup bas reste à confesser
-  recordSin(v, actor.id, def.code, today);
+  // Résilier une commande reste un écart, même passé par « Arrêter » (V9.0.1)
+  recordSin(v, actor.id, def.code === 'stop_install' && findOrder(stopTarget(request)) ? 'cancel_order' : def.code, today);
 
   const p = localParts(now);
   refreshDerived(s, now, calendarSeasonOf(p.month, p.day), fx);

@@ -129,15 +129,20 @@ export function ActionSheet({
   const structures = useMemo(() => {
     const kinds = STRUCTURE_ACTION_KINDS[def.code];
     return data.structures.filter(
-      (s) => (kinds ? kinds.includes(s.kind) : !LANDSCAPE.includes(s.kind)) && s.status !== 'demolished',
+      (s) =>
+        // Veto écologique : chantiers à suspendre, ou veto à lever (V9.0.1)
+        (def.code !== 'eco_veto' || s.eco_veto_active || s.status !== 'operational') &&
+        (kinds ? kinds.includes(s.kind) : !LANDSCAPE.includes(s.kind)) && s.status !== 'demolished',
     );
   }, [data.structures, def.code]);
+  /** Un seul bouton « Veto écologique » : sur un chantier déjà suspendu, il lève le veto. */
+  const liftsVeto = def.code === 'eco_veto' && structures.some((s) => s.id === target && s.eco_veto_active);
   const item = CATALOG.find((c) => c.id === catalogId);
   const cost = item ? purchaseCost(item, quantity, data.village as unknown as VillageState) : 0;
   const quote = def.target === 'market' ? marketQuote(data.village as unknown as VillageState, marketId, quantity, now) : null;
 
   function buildInput(): ActionInput | string {
-    const input: ActionInput = { action_code: def.code, on_behalf_of_id: holderId };
+    const input: ActionInput = { action_code: liftsVeto ? 'lift_eco_veto' : def.code, on_behalf_of_id: holderId };
     switch (def.target) {
       case 'player':
         if (!target) return 'Choisissez un joueur.';
@@ -173,7 +178,7 @@ export function ActionSheet({
     }
     if (amountConf) input.amount_eur = isTransfer && direction === 'out' ? -amount : amount;
     if (QUANTITY_ACTIONS[def.code] && def.target !== 'catalog' && def.target !== 'market') input.quantity = quantity;
-    if (def.code === 'eco_veto' || def.code === 'forest_ban') {
+    if ((def.code === 'eco_veto' && !liftsVeto) || def.code === 'forest_ban') {
       if (reason.trim().length < 10) return def.code === 'eco_veto' ? 'Motivez votre veto (10 caractères minimum).' : 'Motivez l\'interdiction (10 caractères minimum).';
       input.params = { reason: reason.trim() };
     }
@@ -284,7 +289,7 @@ export function ActionSheet({
     </>
   );
 
-  const submitLabel = busy ? 'En cours…' : blocked ? blocked : `Agir (${def.apCost === 0 ? 'gratuit' : `${def.apCost} ⚡`})`;
+  const submitLabel = busy ? 'En cours…' : blocked ? blocked : liftsVeto ? 'Lever le veto (gratuit)' : `Agir (${def.apCost === 0 ? 'gratuit' : `${def.apCost} ⚡`})`;
 
   return (
     <Sheet
@@ -510,7 +515,7 @@ export function ActionSheet({
             />
           </Field>
         )}
-        {def.code === 'eco_veto' && (
+        {def.code === 'eco_veto' && !liftsVeto && (
           <Field label="Motif du veto" hint="Ex. : famille de grenouilles protégées sur le tracé.">
             <TextArea value={reason} onChange={(e) => setReason(e.target.value)} />
           </Field>

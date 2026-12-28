@@ -56,7 +56,7 @@ export function IncomeCard() {
                 <p className={cx('mb-1 text-xs font-semibold uppercase tracking-wide', a <= act ? 'text-wood-700' : 'text-ink-soft')}>{ACT_TITLE[a]}</p>
                 <ul className="space-y-2">
                   {rows.map((i) => (
-                    <InstallRow key={i.def.id} i={i} busy={busy} myAp={myAp} onSetup={() => void run('setup_install', { install: i.def.id }, 'Installation en place.')} onStop={() => void run('stop_install', { install: i.def.id }, 'Installation arrêtée.')} />
+                    <InstallRow key={i.def.id} i={i} busy={busy} myAp={myAp} onSetup={() => void run('setup_install', { install: i.def.id }, 'Installation en place.')} onStop={() => void run('stop_install', { stop: i.def.id }, 'Installation arrêtée.')} />
                   ))}
                 </ul>
               </div>
@@ -92,7 +92,7 @@ export function IncomeCard() {
                     {o.short && <p className="text-xs font-semibold text-ember-600">Stock insuffisant pour la livraison de cette nuit.</p>}
                   </div>
                   {o.active && (
-                    <ConfirmButton size="sm" variant="secondary" disabled={busy} confirmLabel="Résilier ?" onConfirm={() => void run('cancel_order', { order: o.def.id }, 'Commande résiliée.')}>
+                    <ConfirmButton size="sm" variant="secondary" disabled={busy} confirmLabel="Résilier ?" onConfirm={() => void run('stop_install', { stop: o.def.id }, 'Commande résiliée.')}>
                       Résilier
                     </ConfirmButton>
                   )}

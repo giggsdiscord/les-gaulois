@@ -52,7 +52,7 @@ export function jobView(data: JobData, now: Date): JobView {
   const doneCode = missionDoneToday(data.village, me.id, now);
   const doneDef = doneCode ? getAction(doneCode) : undefined;
   const def = doneDef ?? dailyMission(s, me as unknown as GameSnapshot['players'][number], now);
-  const mission = def ? { def, done: doneDef !== undefined, reward: MISSION_REWARD_TEXT } : null;
+  const mission = def ? { def, done: doneCode !== null, reward: MISSION_REWARD_TEXT } : null;
 
   const mine = availableActions(me, data.village.act_number);
   const day = duoDayOf(data.village, now);

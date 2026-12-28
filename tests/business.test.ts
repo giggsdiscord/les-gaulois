@@ -172,7 +172,7 @@ describe('Commandes renouvelées et « tout vendre »', () => {
     expect(lifeOf(s.village).orders?.inn_rations?.renew).toBe(true);
     closeIncomeWeek(s, emptyFx(), '2026-11-30');
     expect(lifeOf(s.village).orders?.inn_rations).toMatchObject({ since: '2026-11-30', delivered: 0, renew: true });
-    s = act(s, 'cancel_order', { order: 'inn_rations' }).snapshot;
+    s = act(s, 'stop_install', { stop: 'inn_rations' }).snapshot;
     expect(lifeOf(s.village).orders?.inn_rations).toBeUndefined();
     const once = act(seedSnapshot(), 'sign_order', { order: 'bakery_wood', renew: false }).snapshot;
     closeIncomeWeek(once, emptyFx(), '2026-11-30');

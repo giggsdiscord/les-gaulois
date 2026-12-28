@@ -4,13 +4,13 @@
  * et les pages « Ma fiche » et « Journal » du menu du compte (#/compte/fiche, #/compte/journal).
  */
 import { useEffect, useMemo, useState } from 'react';
-import { skillLevel, type ActionDef } from '../engine.ts';
+import { lifeOf, skillLevel, type ActionDef } from '../engine.ts';
 import { ActionRow, ActionSheet } from '../components/ActionSheet.tsx';
 import { HiddenIndicators } from '../components/HiddenIndicators.tsx';
 import { JobLevelCard } from '../components/JobLevelCard.tsx';
 import { ChangePinModal } from '../components/Modals.tsx';
 import { Avatar, Badge, Button, Card, Empty, Field, Gauge, Input, More, SectionTitle, Select, cx } from '../components/ui.tsx';
-import { ACTION_CATEGORIES, FREE_ACTION_CODE, groupByCategory } from '../lib/actionCategories.ts';
+import { ACTION_CATEGORIES, FREE_ACTION_CODE, groupByCategory, menuActions } from '../lib/actionCategories.ts';
 import { actionLabel, matchesQuery, pushRecent, situationFor } from '../lib/actionHints.ts';
 import { availableActions, delegatorsOf, isDetained, playerName } from '../lib/game.ts';
 import { dateTime, eur, relative } from '../lib/format.ts';
@@ -198,7 +198,10 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
   const acting = holder.id !== me.id;
   const situation = situationFor(data, acting ? holder.id : null, now);
 
-  const actions = useMemo(() => availableActions(holder, data.village.act_number), [holder, data.village.act_number]);
+  const actions = useMemo(
+    () => menuActions(availableActions(holder, data.village.act_number), { giteOpen: data.village.gite_open, forestBanned: !!lifeOf(data.village).forest_ban }),
+    [holder, data.village],
+  );
   const free = actions.find((a) => a.code === FREE_ACTION_CODE);
   const groups = useMemo(() => groupByCategory(actions), [actions]);
   const category = categoryId ? groups.find((g) => g.category.id === categoryId) : undefined;

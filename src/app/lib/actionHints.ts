@@ -172,9 +172,20 @@ export function pushRecent(list: readonly string[], code: string, max = RECENT_M
   return [code, ...list.filter((c) => c !== code)].slice(0, max);
 }
 
+/** Actions retirées ou fondues en V9.0.1 : encore citées par les bilans et missions déjà enregistrés. */
+const RETIRED_LABELS: Record<string, string> = {
+  repel_boars: 'Repousser les sangliers',
+  plu_inspection: 'Contrôle de conformité cadastrale',
+  organize_banquet: 'Banquet dominical',
+  vehicle_maintenance: 'Entretien de la flotte',
+  inspect_cargo: 'Contrôler les cargaisons',
+  counter_defamation: 'Contre-campagne de diffamation',
+  cancel_order: 'Résilier une commande',
+};
+
 /** Libellé français d'un code d'action (repli : le code). */
 export function actionLabel(code: string): string {
-  return getAction(code)?.label ?? code;
+  return getAction(code)?.label ?? RETIRED_LABELS[code] ?? code;
 }
 
 function collectiveState(v: GameData['village']): 'none' | 'open' | 'done' {
@@ -193,7 +204,7 @@ function incomeBlockers(data: Parameters<typeof incomeChoices>[1]): NonNullable<
   const out: NonNullable<ActionSituation['income']> = {};
   for (const code of ['setup_install', 'stop_install', 'sign_order', 'paid_service', 'buy_etf', 'sell_etf'] as const) {
     const ch = incomeChoices(code, data);
-    if (!ch || ch.options.length === 0) out[code] = code === 'stop_install' ? 'Aucune installation en place.' : code === 'sell_etf' ? 'Le fonds ne détient aucun ETF.' : 'Rien de possible pour l’instant.';
+    if (!ch || ch.options.length === 0) out[code] = code === 'stop_install' ? 'Aucune installation ni commande en cours.' : code === 'sell_etf' ? 'Le fonds ne détient aucun ETF.' : 'Rien de possible pour l’instant.';
     else out[code] = ch.options.every((o) => o.blocked) ? ch.options[0]!.blocked : null;
   }
   return out;

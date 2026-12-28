@@ -221,7 +221,7 @@ export function nextStepFor(s: Structure, data: StepData): NextStep {
     if (s.kind === 'lab') return step('Préparer remèdes et décoctions, ou faire avancer la R&D.', 'brew_remedies');
     if (s.kind === 'school') return step('Former les apprentis (enfants de 12 ans et plus).', 'train_apprentice');
     if (s.kind === 'jail') return step('Cachot prêt : isolement de 24 h sur décision du ministre de l\'Intérieur.', 'detain_cachot');
-    if (s.kind === 'border_post') return step('Tenir le poste-frontière : contrôle des passeports.', 'border_control');
+    if (s.kind === 'border_post') return step('Contrôler la frontière : cargaisons et passeports.', 'border_control');
     const up = nextUpgrade(s);
     if (s.kind === 'building' && s.beds_capacity > 0 && up && s.condition_pct < C.UPGRADE_MIN_CONDITION) {
       return step(`Habitable : ${s.beds_capacity} lits. Pour passer au niveau ${up.level} (${upgradeGains(s).slice(0, 2).join(', ')}), l'entretenir d'abord jusqu'à ${C.UPGRADE_MIN_CONDITION} % d'état.`, 'maintain_building');

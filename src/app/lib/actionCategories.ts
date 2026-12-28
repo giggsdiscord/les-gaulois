@@ -19,7 +19,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🌾',
     label: 'Vivres & forêt',
     codes: [
-      'garden_tend', 'expand_garden', 'build_livestock_pen', 'buy_livestock', 'livestock_care', 'butcher_livestock', 'fish_hunt', 'repel_boars', 'make_preserves', 'make_cheese', 'make_ratafia',
+      'garden_tend', 'expand_garden', 'build_livestock_pen', 'buy_livestock', 'livestock_care', 'butcher_livestock', 'fish_hunt', 'make_preserves', 'make_cheese', 'make_ratafia',
       'cut_wood', 'forest_ban', 'lift_forest_ban',
     ],
   },
@@ -38,9 +38,9 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🏗️',
     label: 'Chantiers & réseaux',
     codes: [
-      'face_hazard', 'plan_building', 'renovate_building', 'maintain_building', 'upgrade_building', 'clear_rubble', 'demolish_building', 'build_septic', 'track_maintenance', 'contribute_collective', 'vote_collective_project', 'plu_inspection', 'eco_veto', 'lift_eco_veto',
+      'face_hazard', 'plan_building', 'renovate_building', 'maintain_building', 'upgrade_building', 'clear_rubble', 'demolish_building', 'build_septic', 'track_maintenance', 'contribute_collective', 'vote_collective_project', 'eco_veto', 'lift_eco_veto',
       'survey_land', 'lay_pipes', 'repair_pipes', 'build_dam', 'connect_power', 'install_generator', 'build_power_line', 'install_meters', 'build_solar', 'connect_mining_farm', 'rd_progress', 'build_microreactor',
-      'forge_tools', 'recycle_scrap', 'forge_defense', 'repair_machinery', 'vehicle_maintenance',
+      'forge_tools', 'recycle_scrap', 'forge_defense', 'repair_machinery',
     ],
   },
   {
@@ -56,7 +56,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '💰',
     label: 'Caisse & commerce',
     codes: [
-      'collect_village_vault', 'work_public_contract', 'lease_roofs', 'vote_business_tax', 'market_sale', 'buy_supplies', 'financial_audit', 'pay_land_debt', 'transfer_sovereign_fund', 'set_carlage_fee', 'open_gite', 'close_gite', 'family_allowance', 'andorra_fiscal_scheme', 'smuggling_run', 'setup_install', 'stop_install', 'sign_order', 'cancel_order', 'market_sell_all', 'paid_service', 'buy_etf', 'sell_etf', 'set_auto_management',
+      'collect_village_vault', 'work_public_contract', 'lease_roofs', 'vote_business_tax', 'market_sale', 'buy_supplies', 'financial_audit', 'pay_land_debt', 'transfer_sovereign_fund', 'set_carlage_fee', 'open_gite', 'close_gite', 'family_allowance', 'andorra_fiscal_scheme', 'smuggling_run', 'setup_install', 'stop_install', 'sign_order', 'market_sell_all', 'paid_service', 'buy_etf', 'sell_etf', 'set_auto_management',
       'vote_company_offer', 'vote_corp_tax', 'install_internet',
     ],
   },
@@ -65,7 +65,7 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🎻',
     label: 'Vie du village',
     codes: [
-      'confess', 'do_penance', 'spanish_lesson', 'banjo_evening', 'throw_tomatoes', 'sunday_mass', 'celebrate_marriage', 'hear_confession', 'mediation', 'train_apprentice', 'organize_banquet', 'bor_concert', 'run_for_office', 'campaign_speech', 'vote_election',
+      'confess', 'do_penance', 'spanish_lesson', 'banjo_evening', 'throw_tomatoes', 'sunday_mass', 'celebrate_marriage', 'hear_confession', 'mediation', 'train_apprentice', 'bor_concert', 'run_for_office', 'campaign_speech', 'vote_election',
       'assign_work_post', 'cheer_resident', 'reward_resident', 'pardon_resident', 'punish_resident', 'expel_resident', 'execute_resident', 'screen_migrant_physical', 'screen_migrant_medical', 'screen_migrant_psych',
     ],
   },
@@ -74,8 +74,8 @@ export const ACTION_CATEGORIES: readonly ActionCategory[] = [
     emoji: '🛡️',
     label: 'Diplomatie & sécurité',
     codes: [
-      'recruit_troops', 'train_troops', 'upgrade_barracks', 'vote_army_order', 'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial', 'counter_defamation',
-      'forest_patrol', 'guard_rounds', 'build_watchtower', 'ruin_search', 'dismantle_lab', 'dismantle_cell', 'detain_cachot', 'inspect_cargo', 'border_control', 'legal_defense',
+      'recruit_troops', 'train_troops', 'upgrade_barracks', 'vote_army_order', 'answer_visitor', 'help_neighbors', 'diplomacy_ayuntamiento', 'negotiate_spain_andorra', 'international_recognition', 'editorial',
+      'forest_patrol', 'guard_rounds', 'build_watchtower', 'ruin_search', 'dismantle_lab', 'dismantle_cell', 'detain_cachot', 'border_control', 'legal_defense',
     ],
   },
 ];
@@ -84,6 +84,19 @@ export const FREE_ACTION_CODE = 'free_ai_action';
 
 export function categoryOf(code: string): ActionCategory | undefined {
   return ACTION_CATEGORIES.find((c) => c.codes.includes(code));
+}
+
+/** Réglages gardés dans la carte « Mes entreprises », absents du menu (V9.0.1). */
+const CARD_ONLY = new Set(['set_steward_reinvest', 'dismiss_steward']);
+
+/**
+ * Actions montrées dans le menu (V9.0.1) : un seul bouton par interrupteur (gîte, coupes de bois),
+ * selon l'état du hameau. Le veto écologique se lève depuis sa propre fenêtre, en choisissant un
+ * chantier suspendu. Le moteur garde les deux sens : les cartes et la carte du hameau s'en servent.
+ */
+export function menuActions(actions: readonly ActionDef[], state: { giteOpen: boolean; forestBanned: boolean }): ActionDef[] {
+  const hidden = new Set([...CARD_ONLY, 'lift_eco_veto', state.giteOpen ? 'open_gite' : 'close_gite', state.forestBanned ? 'forest_ban' : 'lift_forest_ban']);
+  return actions.filter((a) => !hidden.has(a.code));
 }
 
 export interface CategoryGroup {

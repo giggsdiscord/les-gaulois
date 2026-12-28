@@ -12,14 +12,12 @@ import {
   businessMaxLevel,
   businessRanking,
   businessRate,
-  cancelBlocker,
   constants as C,
   hireStewardBlocker,
   marketKeepRations,
   milestoneFactor,
   nextMilestone,
   openBusinessBlocker,
-  ordersOf,
   planMarketSellAll,
   sovereignAct,
   stewardBlocker,
@@ -234,14 +232,6 @@ export function businessChoices(code: string, data: BusinessData): { param: stri
         { id: 'off', label: '💶 Garder les gains', hint: 'Il relève, ramasse, ressème et vend ; l’argent reste sur votre compte.', blocked },
         { id: 'on', label: '📈 Réinvestir chaque nuit', hint: `Il achète l’amélioration la moins chère en vous laissant au moins ${C.STEWARD_RESERVE_EUR} €.`, blocked },
       ],
-    };
-  }
-  if (code === 'cancel_order') {
-    const orders = ordersOf(s.village);
-    return {
-      param: 'order',
-      label: 'Commande',
-      options: C.ORDER_OFFERS.filter((o) => orders[o.id]).map((o) => ({ id: o.id, label: `${o.icon} ${o.client}`, hint: `${o.per_night} par nuit à ${o.unit_eur} €.`, blocked: cancelBlocker(s.village, o.id) })),
     };
   }
   return null;

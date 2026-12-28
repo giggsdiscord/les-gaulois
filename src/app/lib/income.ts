@@ -21,6 +21,7 @@ import {
   servicesDone,
   setupBlocker,
   setupCost,
+  cancelBlocker,
   stopBlocker,
   unitText,
   weeklyCharges,
@@ -124,9 +125,12 @@ export function incomeChoices(code: string, data: IncomeData): { param: string; 
   }
   if (code === 'stop_install') {
     return {
-      param: 'install',
-      label: 'Installation',
-      options: C.AUTO_INSTALLS.filter((d) => !stopBlocker(v, d.id)).map((d) => ({ id: d.id, label: `${d.icon} ${d.label}`, hint: `Plus de charge (${d.weekly_eur} €/semaine), plus de recettes.`, blocked: null })),
+      param: 'stop',
+      label: 'À arrêter',
+      options: [
+        ...C.AUTO_INSTALLS.filter((d) => !stopBlocker(v, d.id)).map((d) => ({ id: d.id, label: `${d.icon} ${d.label}`, hint: `Plus de charge (${d.weekly_eur} €/semaine), plus de recettes.`, blocked: null })),
+        ...C.ORDER_OFFERS.filter((o) => !cancelBlocker(v, o.id)).map((o) => ({ id: o.id, label: `${o.icon} Commande : ${o.client}`, hint: `Plus de livraisons (${o.per_night} par nuit à ${o.unit_eur} €).`, blocked: null })),
+      ],
     };
   }
   if (code === 'sign_order') {

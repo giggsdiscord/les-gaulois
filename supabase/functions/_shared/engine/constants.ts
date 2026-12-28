@@ -835,9 +835,9 @@ export const SKILL_LEVEL_BONUS = [0, 0.1, 0.2, 0.3] as const; // [GDD §2.3]
 export const TRADE_ACTIONS: Partial<Record<RoleCode, readonly string[]>> = {
   treasurer_physio: ['treat_muscular', 'preventive_strapping', 'financial_audit', 'andorra_fiscal_scheme'],
   priest_apoth: ['treat_infectious', 'brew_remedies', 'withdrawal_cure', 'therapy', 'mediation', 'sunday_mass'],
-  defense_sec: ['guard_rounds', 'build_watchtower', 'repel_boars'],
-  transport_customs: ['smuggling_run', 'inspect_cargo', 'vehicle_maintenance', 'border_control', 'repair_machinery', 'track_maintenance'],
-  legal_media: ['legal_defense', 'international_recognition', 'editorial', 'organize_banquet', 'bor_concert', 'counter_defamation'],
+  defense_sec: ['guard_rounds', 'build_watchtower'],
+  transport_customs: ['smuggling_run', 'border_control', 'repair_machinery', 'track_maintenance'],
+  legal_media: ['legal_defense', 'international_recognition', 'editorial', 'bor_concert'],
 }; // [GDD §2.3]
 /** Niveau 4 de Julio : chaque fournée de la forge compte double. */
 export const SKILL_FORGE_DOUBLE_LEVEL = 4; // [GDD §2.3]
@@ -848,14 +848,14 @@ export const MISSION_MORALE_REWARD = 1; // [GDD §2.3]
 export const MISSION_POOLS: Record<RoleCode, readonly string[]> = {
   mayor_agri: ['garden_tend', 'livestock_care', 'forest_patrol', 'make_preserves'],
   treasurer_physio: ['financial_audit', 'preventive_strapping', 'spanish_lesson'],
-  civil_eng: ['plu_inspection', 'clear_rubble', 'contribute_collective'],
+  civil_eng: ['clear_rubble', 'contribute_collective'],
   water_eng: ['repair_pipes', 'track_maintenance', 'repair_machinery'],
   smith_diplo: ['forge_tools', 'fish_hunt', 'recycle_scrap', 'negotiate_spain_andorra'],
   druid: ['brew_remedies', 'analyze_water', 'rd_progress'],
   priest_apoth: ['mediation', 'therapy', 'brew_remedies', 'sunday_mass'],
-  defense_sec: ['guard_rounds', 'repel_boars'],
-  transport_customs: ['inspect_cargo', 'vehicle_maintenance', 'track_maintenance'],
-  legal_media: ['editorial', 'counter_defamation'],
+  defense_sec: ['guard_rounds', 'contribute_collective'],
+  transport_customs: ['border_control', 'repair_machinery', 'track_maintenance'],
+  legal_media: ['editorial', 'international_recognition'],
 }; // [GDD §2.3]
 /** Repli si le tirage tombe sur une action indisponible (dimanche, Acte). */
 export const MISSION_FALLBACK = ['cut_wood', 'contribute_collective', 'spanish_lesson'] as const;

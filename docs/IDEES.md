@@ -157,7 +157,7 @@ L'utilisateur a demandé de **bien noter toutes ces idées** : rien ne doit êtr
 - Garder 5 onglets en bas et les anciennes adresses fonctionnelles (redirections).
 - Corriger au passage le tableau des paliers de l'Acte IV (GDD §5.18), qui cite encore le Luxembourg et Monaco au lieu des conditions de la V8.6.
 
-#### V8.9 — Actions en double ou presque inutiles (proposées à l'utilisateur, **aucune retirée sans son accord**)
+#### V8.9 — Actions en double ou presque inutiles (✅ **validées par l'utilisateur et appliquées en V9.0.1**, 28/12/2026)
 Établi en lisant les effets dans `actions.ts` (pas de statistiques d'usage réel).
 
 | Action | Raison | Proposition |

@@ -3,7 +3,8 @@
  * en cours, dernier bilan (habitant de la semaine, records), records du hameau, frise datée.
  * Pur (aucun DOM) : testé dans tests/app/chronicle.test.ts.
  */
-import { constants as C, getAction, lifeOf, weekRanking, type WeekRank } from '../engine.ts';
+import { constants as C, lifeOf, weekRanking, type WeekRank } from '../engine.ts';
+import { actionLabel } from './actionHints.ts';
 import type { GameData } from '../api/types.ts';
 
 export interface WeekLine {
@@ -59,7 +60,7 @@ function line(r: WeekRank, i: number, meId: string): WeekLine {
     missions: r.missions,
     helps: r.helps,
     score: r.score,
-    favorite: r.favorite ? getAction(r.favorite)?.label ?? r.favorite : null,
+    favorite: r.favorite ? actionLabel(r.favorite) : null,
   };
 }
 

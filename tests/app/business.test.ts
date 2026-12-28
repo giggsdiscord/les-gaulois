@@ -87,7 +87,7 @@ describe('Mes entreprises (interface + démo)', () => {
     expect(hire.param).toBe('reinvest');
     expect(hire.options.map((o) => o.id)).toEqual(['off', 'on']);
     expect(businessChoices('set_steward_reinvest', data)!.options[0]!.blocked).toMatch(/pas d’intendant/);
-    expect(businessChoices('cancel_order', data)!.options).toEqual([]);
+
     expect(businessChoices('plant_crop', data)).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('Mes entreprises (interface + démo)', () => {
 
   it('nouvelles actions classées, annonces d’Acte cohérentes', () => {
     for (const code of ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward']) expect(categoryOf(code)?.id).toBe('moi');
-    for (const code of ['cancel_order', 'market_sell_all']) expect(categoryOf(code)?.id).toBe('argent');
+    for (const code of ['stop_install', 'market_sell_all']) expect(categoryOf(code)?.id).toBe('argent');
     expect(unlockCodesConsistent()).toEqual([]);
   });
 });

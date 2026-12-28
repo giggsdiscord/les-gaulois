@@ -773,7 +773,6 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       actionCode: 'diplomacy_ayuntamiento',
       steps: [
         `Négocier à l'Ayuntamiento (${P.nameOf('mayor_agri')}, ${P.nameOf('smith_diplo')}) : −8 % si succès.`,
-        `Contrôle de conformité cadastrale (${P.nameOf('civil_eng')}) : −4 %.`,
         'Éviter contrebande et chantiers sans permis pendant ce temps.',
       ],
       gain: 'Jusqu\'à −8 % de pression',

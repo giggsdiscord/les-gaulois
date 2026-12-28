@@ -147,7 +147,7 @@ describe('Délégation temporaire de poste', () => {
     const s = seedSnapshot();
     s.players[2]!.delegated_to = ALEX;
     s.players[2]!.delegation_until = '2026-12-01T00:00:00Z';
-    const out = performAction(s, { action_code: 'plu_inspection', actor_id: ALEX, on_behalf_of_id: TIPH }, NOW);
+    const out = performAction(s, { action_code: 'spanish_lesson', actor_id: ALEX, on_behalf_of_id: TIPH }, NOW);
     expect(out.status).toBe('done');
     expect(out.snapshot.players[2]!.action_points).toBe(2);
     expect(out.snapshot.players[3]!.action_points).toBe(3);
@@ -155,7 +155,7 @@ describe('Délégation temporaire de poste', () => {
 
   it('refuse une délégation inexistante ou une action non délégable', () => {
     const s = seedSnapshot();
-    expect(performAction(s, { action_code: 'plu_inspection', actor_id: ALEX, on_behalf_of_id: TIPH }, NOW).status).toBe('refused');
+    expect(performAction(s, { action_code: 'spanish_lesson', actor_id: ALEX, on_behalf_of_id: TIPH }, NOW).status).toBe('refused');
     s.players[0]!.delegated_to = ALEX;
     s.players[0]!.delegation_until = '2026-12-01T00:00:00Z';
     const veto = performAction(s, { action_code: 'eco_veto', actor_id: ALEX, on_behalf_of_id: ELY, target_structure_id: structureId(s, 'borda_alta'), params: { reason: 'raison suffisante' } }, NOW);
