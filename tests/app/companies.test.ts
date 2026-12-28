@@ -71,6 +71,6 @@ describe('Grandes sociétés (interface + démo)', () => {
   });
 
   it('les trois actions sont rangées dans « Grandes sociétés »', () => {
-    for (const code of ['vote_company_offer', 'vote_corp_tax', 'install_internet']) expect(categoryOf(code)?.id).toBe('societes');
+    for (const code of ['vote_company_offer', 'vote_corp_tax', 'install_internet']) expect(categoryOf(code)?.id).toBe('argent');
   });
 });

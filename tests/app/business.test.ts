@@ -111,7 +111,7 @@ describe('Mes entreprises (interface + démo)', () => {
   });
 
   it('nouvelles actions classées, annonces d’Acte cohérentes', () => {
-    for (const code of ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward']) expect(categoryOf(code)?.id).toBe('entreprises');
+    for (const code of ['collect_business', 'open_business', 'upgrade_business', 'upgrade_vault', 'hire_steward', 'set_steward_reinvest', 'dismiss_steward']) expect(categoryOf(code)?.id).toBe('moi');
     for (const code of ['cancel_order', 'market_sell_all']) expect(categoryOf(code)?.id).toBe('argent');
     expect(unlockCodesConsistent()).toEqual([]);
   });

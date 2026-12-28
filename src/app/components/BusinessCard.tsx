@@ -8,7 +8,7 @@ import { businessTaxPct, constants as C, dailyBonusQuote, dayKey } from '../engi
 import { countdown, eur } from '../lib/format.ts';
 import { bestOpening, bestUpgrade, businessBoard, businessView, type CatalogRow, type OwnedRow } from '../lib/business.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Badge, Button, ConfirmButton, cx } from './ui.tsx';
+import { Badge, Button, ConfirmButton, Help, More, cx } from './ui.tsx';
 
 const euro2 = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 
@@ -166,9 +166,7 @@ export function BusinessCard() {
         <h3 className="text-sm font-semibold">🧑‍💼 Intendant</h3>
         {!bv.steward.on ? (
           <>
-            <p className="text-xs text-ink-soft">
-              Chaque nuit à minuit : il relève votre coffre, ramasse votre champ et ressème la même culture, vend le grenier quand le cours est bon, et peut réinvestir vos gains. {C.STEWARD_HIRE_EUR} € puis {C.STEWARD_WEEKLY_EUR} € chaque lundi.
-            </p>
+            <Help small text={`Il fait tout pour vous chaque nuit : ${C.STEWARD_HIRE_EUR} € puis ${C.STEWARD_WEEKLY_EUR} € chaque lundi. Il relève votre coffre, ramasse votre champ et ressème la même culture, vend le grenier quand le cours est bon, et peut réinvestir vos gains.`} />
             {bv.steward.hireBlocked && <p className="text-xs text-ember-600">{bv.steward.hireBlocked}</p>}
             <div className="grid grid-cols-2 gap-2">
               <Button size="sm" disabled={busy || bv.steward.hireBlocked !== null} onClick={() => void run('hire_steward', { reinvest: 'off' })}>
@@ -202,8 +200,7 @@ export function BusinessCard() {
       </section>
 
       {board.length > 0 && (
-        <section aria-label="Les entrepreneurs du hameau" className="border-t border-parchment-200 pt-3">
-          <h3 className="mb-1 text-sm font-semibold">Les entrepreneurs du hameau</h3>
+        <More label="Les entrepreneurs du hameau">
           <ol className="space-y-0.5 text-sm">
             {board.slice(0, 5).map((r, i) => (
               <li key={r.player_id} className={cx('flex justify-between', r.player_id === data.me.id && 'font-semibold')}>
@@ -214,7 +211,7 @@ export function BusinessCard() {
               </li>
             ))}
           </ol>
-        </section>
+        </More>
       )}
     </div>
   );

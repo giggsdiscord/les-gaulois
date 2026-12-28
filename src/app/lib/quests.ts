@@ -66,7 +66,7 @@ export const ACT_UNLOCKS: Record<2 | 3 | 4, readonly { label: string; codes: rea
   ],
   // Acte IV « Puissance souveraine » (V6.8) : atteint par le PIB (life.sovereign), pas par l'autonomie
   4: [
-    { label: 'S’y hisser : à l’Acte III, un PIB par habitant devant Saint-Marin (Économie → PIB & rang mondial)', codes: [] },
+    { label: 'S’y hisser : à l’Acte III, un PIB par habitant devant Saint-Marin (Économie → Monde)', codes: [] },
     { label: 'Entreprises jusqu’au niveau 100, 16 parcelles par domaine', codes: [] },
     { label: 'Primes de souveraineté : micro-État reconnu, paradis fiscal, puissance régionale', codes: [] },
   ],

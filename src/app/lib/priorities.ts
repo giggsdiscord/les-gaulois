@@ -369,7 +369,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         ban
           ? `${P.nameOf('mayor_agri')} a interdit les coupes jusqu'à lundi (« ${ban.reason} ») : il faut acheter du bois, ou lui demander de rouvrir la forêt.`
           : `Couper du bois : environ ${C.WOOD_CUT_BASE} stères par séance, gratuit — au-delà de ${C.WOOD_CUT_SUSTAINABLE} coupes par semaine, la forêt souffre.`,
-        `Mettre un résident en forêt (Économie → Résidents au travail) : environ ${C.RESIDENT_FOREST_WOOD} stères chaque nuit.`,
+        `Mettre un résident en forêt (Hameau → Villageois) : environ ${C.RESIDENT_FOREST_WOOD} stères chaque nuit.`,
         'Ou louer une tronçonneuse chez Kiloutou (60 €, +10 bois).',
       ],
       gain: ban ? '+10 stères par location' : `+${C.WOOD_CUT_BASE} stères par séance`,
@@ -385,7 +385,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         ? 'Votre champ privé : une récolte mûre attend au grenier ; trop tard, elle s’abîme (moitié perdue) puis se perd. Ensuite, vendez-la (argent privé) ou donnez-la au hameau.'
         : 'Votre champ privé : les cultures poussent en temps réel selon la météo ; une parcelle vide ne rapporte rien.',
       actionCode: dtodo.actionCode, ...(dtodo.params ? { preset: { params: dtodo.params } } : {}),
-      steps: ['Sans énergie (⚡).', 'Tout votre domaine : onglet Économie → Mon domaine, ou votre champ sur la carte du hameau.'],
+      steps: ['Sans énergie (⚡).', 'Tout votre domaine : onglet Économie → Moi, ou votre champ sur la carte du hameau.'],
       gain: dtodo.key === 'domain:harvest' ? 'récolte au grenier' : 'une récolte à venir',
     });
     const item = P.items.find((x) => x.key === dtodo.key);
@@ -415,7 +415,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         ? `Vos entreprises remplissent votre coffre chaque heure, même pendant votre absence, mais seulement jusqu’à son plafond : au-delà, la recette est perdue. Relevez-le (la taxe communale votée va à la caisse commune), agrandissez-le, ou embauchez un intendant qui le relève chaque nuit.`
         : 'Une entreprise privée rapporte chaque heure sans rien faire : un revenu de plus pour vous, et une taxe pour la caisse commune.',
       actionCode: btodo.actionCode, ...(btodo.params ? { preset: { params: btodo.params } } : {}),
-      steps: ['Sans énergie (⚡).', 'Onglet Économie → Mes entreprises.'],
+      steps: ['Sans énergie (⚡).', 'Onglet Économie → Moi → Mes entreprises.'],
       gain: btodo.key === 'business:collect' ? 'argent privé' : 'une recette à l’heure',
     });
     const item = P.items.find((x) => x.key === btodo.key);
@@ -429,7 +429,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
       short: `Série de ${bonus.streak} jour${bonus.streak > 1 ? 's' : ''} ; demain ${eur(bonus.tomorrowEur)}.`,
       why: `Chaque jour où vous passez, une prime tombe sur votre épargne : ${C.DAILY_BONUS_BASE_EUR} € le premier jour, +${C.DAILY_BONUS_STEP_EUR} € par jour d’affilée (jusqu’à ${C.DAILY_BONUS_MAX_STREAK} jours), multipliée par l’Acte. Un jour manqué remet la série à zéro.`,
       actionCode: 'claim_daily_bonus',
-      steps: ['Sans énergie (⚡).', 'Onglet Économie → Mes entreprises.'],
+      steps: ['Sans énergie (⚡).', 'Onglet Économie → Moi → Mes entreprises.'],
       gain: 'argent privé',
     });
     const item = P.items.find((x) => x.key === 'bonus:daily');
@@ -459,7 +459,7 @@ export function priorityPlan(data: PriorityData, now: Date): PriorityPlan {
         ? `Un joueur vous a payé d’avance : rendez le service pour toucher le prix (${C.SERVICE_TAX_PCT} % de taxe communale). Passé ${C.SERVICE_DUE_HOURS} h, il est remboursé et votre réputation en pâtit.`
         : 'Une note de 1 à 5 étoiles : elle fait la réputation du prestataire au marché des services.',
       actionCode: stodo.actionCode, ...(stodo.params ? { preset: { params: stodo.params } } : {}),
-      steps: [stodo.key === 'service:perform' ? '1 ⚡ d’énergie.' : 'Sans énergie (⚡).', 'Onglet Économie → Services entre joueurs.'],
+      steps: [stodo.key === 'service:perform' ? '1 ⚡ d’énergie.' : 'Sans énergie (⚡).', 'Onglet Économie → Moi → Services entre joueurs.'],
       gain: stodo.key === 'service:perform' ? 'argent privé' : 'réputation',
     });
     const item = P.items.find((x) => x.key === stodo.key);

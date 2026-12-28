@@ -9,12 +9,13 @@ import { ActionRow, ActionSheet } from '../components/ActionSheet.tsx';
 import { HiddenIndicators } from '../components/HiddenIndicators.tsx';
 import { JobLevelCard } from '../components/JobLevelCard.tsx';
 import { ChangePinModal } from '../components/Modals.tsx';
-import { Avatar, Badge, Button, Card, Empty, Field, Gauge, Input, SectionTitle, Select, cx } from '../components/ui.tsx';
+import { Avatar, Badge, Button, Card, Empty, Field, Gauge, Input, More, SectionTitle, Select, cx } from '../components/ui.tsx';
 import { ACTION_CATEGORIES, FREE_ACTION_CODE, groupByCategory } from '../lib/actionCategories.ts';
-import { actionBlockReason, actionLabel, matchesQuery, pushRecent, situationFor } from '../lib/actionHints.ts';
+import { actionLabel, matchesQuery, pushRecent, situationFor } from '../lib/actionHints.ts';
 import { availableActions, delegatorsOf, isDetained, playerName } from '../lib/game.ts';
 import { dateTime, eur, relative } from '../lib/format.ts';
 import { APPROVAL_KIND, APPROVAL_STATUS, INJURY_LABEL, PORTFOLIO_LABEL } from '../lib/labels.ts';
+import { playableReason, splitPlayable } from '../lib/playable.ts';
 import { navigate, useRoute } from '../lib/router.ts';
 import { approvalsToDecide } from '../lib/todo.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
@@ -204,7 +205,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
   const recentDefs = recent.map((c) => actions.find((a) => a.code === c)).filter((a): a is ActionDef => a !== undefined && a.code !== FREE_ACTION_CODE);
   const results = query.trim() ? actions.filter((a) => a.code !== FREE_ACTION_CODE && matchesQuery(a, query)) : null;
 
-  const reason = (a: ActionDef) => actionBlockReason(a, situation);
+  const reason = (a: ActionDef) => playableReason(a, data, situation);
   useEffect(() => {
     if (!categoryId) openedFromMenu = false;
   }, [categoryId]);
@@ -223,13 +224,32 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
     setRecent(next);
     writeRecent(me.id, next);
   };
-  const list = (defs: ActionDef[]) => (
-    <Card flush className="divide-y divide-parchment-200">
-      {defs.map((a) => (
-        <ActionRow key={a.code} def={a} reason={reason(a)} onClick={() => setAction(a)} />
-      ))}
-    </Card>
-  );
+  // V8.9 : jouables d'abord, les autres repliées avec leur raison
+  const list = (defs: ActionDef[]) => {
+    const { now: ready, later } = splitPlayable(defs, reason);
+    return (
+      <div className="space-y-3">
+        {ready.length > 0 ? (
+          <Card flush className="divide-y divide-parchment-200">
+            {ready.map((a) => (
+              <ActionRow key={a.code} def={a} reason={null} onClick={() => setAction(a)} />
+            ))}
+          </Card>
+        ) : (
+          <Empty>Rien de jouable ici pour l’instant.</Empty>
+        )}
+        {later.length > 0 && (
+          <More label={`Pas maintenant (${later.length}) : voir pourquoi`}>
+            <Card flush className="divide-y divide-parchment-200">
+              {later.map((x) => (
+                <ActionRow key={x.def.code} def={x.def} reason={x.reason} onClick={() => setAction(x.def)} />
+              ))}
+            </Card>
+          </More>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -339,8 +359,7 @@ function ActPanel({ categoryId }: { categoryId: string | null }) {
                         <span>
                           <span className="block font-semibold leading-tight text-ink">{g.category.label}</span>
                           <span className={cx('block text-xs', playable === 0 ? 'text-ember-600' : 'text-ink-soft')}>
-                            {g.actions.length} action{g.actions.length > 1 ? 's' : ''}
-                            {playable < g.actions.length ? ` · ${playable === 0 ? 'aucune jouable' : `${playable} jouable${playable > 1 ? 's' : ''}`}` : ''}
+                            {playable === 0 ? 'rien maintenant' : `${playable} jouable${playable > 1 ? 's' : ''} maintenant`}
                           </span>
                         </span>
                       </button>

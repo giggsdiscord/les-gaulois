@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AGORA_TAB_ACT, TABS, agoraTabOfParam, agoraTabs, parseRoute, redirectOf, resolveRoute, tabOf } from '../../src/app/lib/navigation.ts';
+import { AGORA_TAB_ACT, TABS, agoraTabOfParam, agoraTabs, ecoTabOfParam, parseRoute, redirectOf, resolveRoute, tabOf } from '../../src/app/lib/navigation.ts';
 
 import { shouldShowTour, tourKey, tourSteps } from '../../src/app/lib/tour.ts';
 
@@ -49,8 +49,18 @@ describe('Anciennes adresses redirigées (liens des notifications)', () => {
     expect(r('#/compte')).toEqual({ name: 'compte', param: 'fiche' });
   });
 
+  it('catégories d’actions et Économie regroupées (V8.9)', () => {
+    expect(r('#/agir/domaine')).toEqual({ name: 'agir', param: 'moi' });
+    expect(r('#/metier/reseaux')).toEqual({ name: 'agir', param: 'chantiers' });
+    expect(r('#/agir/candidats')).toEqual({ name: 'agir', param: 'village' });
+    expect(r('#/economie/village')).toEqual({ name: 'economie', param: null });
+    expect(r('#/economie/nimporte')).toEqual({ name: 'economie', param: null });
+    expect(ecoTabOfParam('monde')).toBe('monde');
+    expect(ecoTabOfParam(null)).toBe('village');
+  });
+
   it('une adresse nouvelle ne bouge pas', () => {
-    for (const h of ['#/aujourdhui', '#/hameau', '#/economie', '#/agora/duels', '#/taverne/agora', '#/compte/journal', '#/agir/vivres', '#/admin/sauvegardes']) {
+    for (const h of ['#/aujourdhui', '#/hameau', '#/economie', '#/economie/moi', '#/economie/monde', '#/agir', '#/agora/duels', '#/taverne/agora', '#/compte/journal', '#/agir/vivres', '#/admin/sauvegardes']) {
       expect(redirectOf(parseRoute(h))).toBeNull();
     }
   });

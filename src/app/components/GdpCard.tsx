@@ -8,7 +8,7 @@ import { compactEur, gdpView, ladderWindow } from '../lib/gdp.ts';
 import { sparkPoints } from '../lib/funds.ts';
 import { eur } from '../lib/format.ts';
 import { useData } from '../state/GameContext.tsx';
-import { Badge, Button, Segmented, cx } from './ui.tsx';
+import { Badge, Button, More, Segmented, cx } from './ui.tsx';
 
 type Mode = 'pc' | 'total';
 const MODE_KEY = 'les-gaulois-gdp-mode';
@@ -97,8 +97,7 @@ export function GdpCard() {
         </div>
       )}
 
-      <div>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">D’où vient le PIB</p>
+      <More label="D’où vient le PIB">
         <ul className="space-y-1">
           {g.parts.map((p) => (
             <li key={p.key} className="flex items-center gap-2 text-sm">
@@ -109,7 +108,7 @@ export function GdpCard() {
             </li>
           ))}
         </ul>
-      </div>
+      </More>
 
       <div>
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
@@ -139,9 +138,8 @@ export function GdpCard() {
       </div>
 
       <div data-gdp-sovereign>
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-          Acte IV — Puissance souveraine {g.sovereign.tier > 0 && <Badge tone="gold">{g.sovereign.name}</Badge>}
-        </p>
+        {g.sovereign.tier > 0 && <Badge tone="gold">{g.sovereign.name}</Badge>}
+        <More label="Acte IV : les paliers de puissance">
         <ul className="space-y-2">
           {g.sovereign.tiers.map((t) => (
             <li key={t.def.tier} className={cx('rounded-xl border p-2', t.reached ? 'border-moss-500/50 bg-moss-100/60' : 'border-parchment-200 bg-white')}>
@@ -161,6 +159,7 @@ export function GdpCard() {
             </li>
           ))}
         </ul>
+        </More>
       </div>
     </div>
   );

@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { parcelChoices } from '../lib/buildings.ts';
 import { useData, useGame } from '../state/GameContext.tsx';
-import { Badge, Button, Card, Sheet, cx } from './ui.tsx';
+import { Badge, Button, Card, Sheet, cx, Help } from './ui.tsx';
 
 export function ParcelSheet({ parcelId, onClose }: { parcelId: string; onClose: () => void }) {
   const data = useData();
@@ -35,9 +35,7 @@ export function ParcelSheet({ parcelId, onClose }: { parcelId: string; onClose: 
           <Badge tone="moss">{view.free ? 'Libre' : 'Occupée'}</Badge>
           {parcel.river && <Badge tone="neutral">🌊 Bord de rivière</Badge>}
         </div>
-        <p className="text-sm text-ink-soft">
-          Choisissez ce que le hameau bâtit ici : la caisse paie le plan (1 ⚡), puis le chantier avance par « Rénover / construire » (300 €, 5 pierres, 5 bois par séance, accord PLU de Tiphaine). Un seul bâtiment de chaque sorte, deux projets à la fois.
-        </p>
+        <Help text="Choisissez ce que le hameau bâtit ici. La caisse paie le plan (1 ⚡), puis le chantier avance par « Rénover / construire » (300 €, 5 pierres, 5 bois par séance, accord PLU de Tiphaine). Un seul bâtiment de chaque sorte, deux projets à la fois." />
         <Card flush className="divide-y divide-parchment-200">
           {choices.map(({ type, blocker, needsBudget }) => {
             const expanded = open === type.id;

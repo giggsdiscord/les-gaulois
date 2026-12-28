@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, type TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackToClose } from '../lib/backClose.ts';
+import { splitHelp } from '../lib/helpText.ts';
 import { useGame, type Toast } from '../state/GameContext.tsx';
 import { CloseIcon } from './icons.tsx';
 
@@ -327,6 +328,39 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
     <div className="mb-2 mt-6 flex items-baseline justify-between gap-2 first:mt-0">
       <h3 className="font-serif text-base text-wood-700">{children}</h3>
       {aside}
+    </div>
+  );
+}
+
+/** Texte d'aide (V8.9) : une phrase visible, la suite derrière « En savoir plus ». */
+export function Help({ text, small, className }: { text: string; small?: boolean; className?: string }) {
+  const { short, more } = splitHelp(text);
+  const [open, setOpen] = useState(false);
+  return (
+    <p className={cx(small ? 'text-xs' : 'text-sm', 'text-ink-soft', className)}>
+      {short}
+      {more && open && <span className="mt-1 block">{more}</span>}
+      {more && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-1 inline-flex min-h-8 items-center font-semibold text-wood-700 underline">
+          {open ? 'Réduire' : 'En savoir plus'}
+        </button>
+      )}
+    </p>
+  );
+}
+
+/** Partie secondaire d'une carte, repliée à chaque ouverture (V8.9). */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="border-t border-parchment-200">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-sm font-semibold text-wood-700">
+        {label}
+        <span className={cx('text-lg text-wood-500 transition-transform', open && 'rotate-90')} aria-hidden="true">
+          ›
+        </span>
+      </button>
+      {open && <div className="space-y-3 pb-1">{children}</div>}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { countdown, eur, num } from '../lib/format.ts';
 import { guestView, housePerks } from '../lib/services.ts';
 import { bestCrop, domainBoard, domainView, giftText, hoursText, ofName, sowPlanText, sowQuote, type DomainView, type PlotView, type SowAssignment } from '../lib/domain.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Badge, Button, ConfirmButton, Sheet, cx } from './ui.tsx';
+import { Badge, Button, ConfirmButton, Help, More, Sheet, cx } from './ui.tsx';
 
 const TONE: Record<PlotView['tone'], string> = {
   empty: 'border-dashed border-parchment-300 bg-parchment-50',
@@ -70,7 +70,7 @@ function SowPicker({ dv, busy, focus, onSow }: { dv: DomainView; busy: boolean; 
   const cropOf = (id: string | undefined) => dv.crops.find((c) => c.def.id === id);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-soft">1. Choisissez une culture. 2. Touchez les parcelles où la semer (retouchez pour retirer). Recommencez avec une autre culture : chaque parcelle peut avoir la sienne.</p>
+      <Help text="Choisissez une culture, puis touchez les parcelles où la semer. Retouchez une parcelle pour la retirer. Recommencez avec une autre culture : chaque parcelle peut avoir la sienne." />
       <ul className="space-y-1.5" aria-label="Cultures">
         {dv.crops.map((c) => {
           const n = quote.byCrop.find((x) => x.def.id === c.def.id)?.plots ?? 0;
@@ -182,6 +182,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
 
   const house = dv.house.def;
   const next = dv.house.next;
+  const canImprove = !!(next && !next.blocked) || !!(dv.field.next && !dv.field.next.blocked) || !dv.expand.blocked;
   return (
     <div className="space-y-4" data-domain={id}>
       <div className="flex items-center gap-3">
@@ -261,12 +262,17 @@ export function DomainCard({ playerId }: { playerId?: string }) {
       </section>
 
       {/* Avantages de la maison (V7.0) */}
-      {mine && <HousePerks level={dv.domain.house_level} busy={busy} onInvite={(pid) => void run('invite_guest', {}, pid)} />}
+      {mine && (
+        <More label="Avantages de ma maison">
+          <HousePerks level={dv.domain.house_level} busy={busy} onInvite={(pid) => void run('invite_guest', {}, pid)} />
+        </More>
+      )}
 
       {/* Améliorations */}
       {mine && (
-        <section aria-label="Améliorer" className="space-y-2 border-t border-parchment-200 pt-3">
-          <h3 className="text-sm font-semibold">Améliorer <span className="font-normal text-ink-soft">· votre épargne : {eur(data.me.private_wealth_eur)}</span></h3>
+        <More label={`Agrandir mon champ ou ma maison${canImprove ? ' · possible !' : ''}`}>
+        <section aria-label="Améliorer" className="space-y-2">
+          <p className="text-xs text-ink-soft">Votre épargne : {eur(data.me.private_wealth_eur)}</p>
           <UpgradeRow
             icon="🚜"
             title={dv.field.next ? `Champ niveau ${dv.field.next.level} : ${dv.field.next.name}` : 'Champ au niveau maximal'}
@@ -312,11 +318,11 @@ export function DomainCard({ playerId }: { playerId?: string }) {
             </p>
           )}
         </section>
+        </More>
       )}
 
       {/* Les plus beaux domaines */}
-      <section aria-label="Les plus beaux domaines" className="border-t border-parchment-200 pt-3">
-        <h3 className="mb-1 text-sm font-semibold">Les plus beaux domaines</h3>
+      <More label="Les plus beaux domaines">
         <ol className="space-y-0.5 text-sm">
           {board.slice(0, 7).map((b, i) => (
             <li key={b.player_id} className={cx('flex justify-between', b.player_id === id && 'font-semibold')}>
@@ -327,7 +333,7 @@ export function DomainCard({ playerId }: { playerId?: string }) {
             </li>
           ))}
         </ol>
-      </section>
+      </More>
 
       {mine && (
         <Sheet open={picking} onClose={() => setPicking(false)} title={`Semer (${dv.free} parcelle${dv.free > 1 ? 's' : ''} libre${dv.free > 1 ? 's' : ''})`}>
@@ -355,8 +361,7 @@ function HousePerks({ level, busy, onInvite }: { level: number; busy: boolean; o
   const perks = housePerks(level);
   const guest = useMemo(() => guestView(data, now), [data, now]);
   return (
-    <section aria-label="Avantages de la maison" className="border-t border-parchment-200 pt-3">
-      <h3 className="mb-1 text-sm font-semibold">Avantages de la maison</h3>
+    <section aria-label="Avantages de la maison">
       <ul className="space-y-0.5 text-sm">
         {perks.map((p) => (
           <li key={p.icon} className={cx('flex gap-2', !p.on && 'text-ink-soft opacity-70')}>

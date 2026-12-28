@@ -8,7 +8,7 @@ import { constants as C } from '../engine.ts';
 import { eur } from '../lib/format.ts';
 import { providerNet, servicesView, starsText, type ContractRow, type OfferRow } from '../lib/services.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Badge, Button, ConfirmButton, cx } from './ui.tsx';
+import { Badge, Button, ConfirmButton, cx, Help } from './ui.tsx';
 
 const euro2 = (n: number) => `${n.toFixed(2).replace('.', ',')} €`;
 
@@ -81,9 +81,7 @@ export function ServicesCard() {
   const mr = sv.myRating;
   return (
     <div className="space-y-4" data-services>
-      <p className="text-sm text-ink-soft">
-        Vendez vos talents aux autres joueurs, achetez les leurs sur votre épargne. Le prix est payé d’avance et versé quand le service est rendu ({C.SERVICE_TAX_PCT} % de taxe communale) ; sans service sous {C.SERVICE_DUE_HOURS} h, l’acheteur est remboursé.
-      </p>
+      <Help text={`Vendez vos talents aux autres joueurs, achetez les leurs sur votre épargne. Le prix est payé d’avance et versé quand le service est rendu (${C.SERVICE_TAX_PCT} % de taxe communale) ; sans service sous ${C.SERVICE_DUE_HOURS} h, l’acheteur est remboursé.`} />
       <div className="grid grid-cols-2 gap-2 text-center">
         <div className="rounded-lg bg-parchment-100 p-2">
           <p className="text-xs text-ink-soft">Votre réputation</p>

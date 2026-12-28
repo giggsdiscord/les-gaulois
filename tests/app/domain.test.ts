@@ -137,7 +137,7 @@ describe('Mon domaine (interface + démo)', () => {
   });
 
   it('les actions du domaine sont classées dans « Mon domaine »', () => {
-    for (const code of ['plant_crop', 'harvest_field', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house']) expect(categoryOf(code)?.id).toBe('domaine');
+    for (const code of ['plant_crop', 'harvest_field', 'sell_produce', 'give_produce', 'expand_field', 'upgrade_field', 'build_house']) expect(categoryOf(code)?.id).toBe('moi');
   });
 
   it('durées lisibles', () => {

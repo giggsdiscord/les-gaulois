@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { CATALOG, constants, currentVisitor, findCollectiveProject, freeParcels, lifeOf, planBlocker, marketQuote, marketStock, purchaseCost, type ActionDef, type VillageState } from '../engine.ts';
 import type { ActionInput, OpResponse } from '../api/types.ts';
 import { actionBlockReason, lockNotes, situationFor } from '../lib/actionHints.ts';
+import { splitHelp } from '../lib/helpText.ts';
 import { AMOUNT_ACTIONS, QUANTITY_ACTIONS, STRUCTURE_ACTION_KINDS } from '../lib/game.ts';
 import { eur } from '../lib/format.ts';
 import { defaultChoice, incomeChoices } from '../lib/income.ts';
@@ -19,7 +20,7 @@ import { hazardChoices } from '../lib/hazards.ts';
 import { commonsChoices } from '../lib/commons.ts';
 import { MIGRANT_STATUS, STRUCTURE_STATUS, jobText } from '../lib/labels.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Avatar, Badge, Button, Field, Input, Segmented, Select, Sheet, Stepper, TextArea, cx } from './ui.tsx';
+import { Avatar, Badge, Button, Field, Help, Input, Segmented, Select, Sheet, Stepper, TextArea, cx } from './ui.tsx';
 
 const LANDSCAPE = ['forest', 'river', 'square', 'track'];
 
@@ -52,7 +53,7 @@ export function ActionRow({ def, reason, onClick }: { def: ActionDef; reason: st
     <button onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-parchment-100">
       <span className={cx('min-w-0 flex-1', reason && 'opacity-60')}>
         <span className="block font-semibold leading-snug text-ink">{def.label}</span>
-        <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-ink-soft">{def.description}</span>
+        <span className="mt-0.5 line-clamp-2 block text-sm leading-snug text-ink-soft">{splitHelp(def.description).short}</span>
         {reason ? (
           <span className="mt-1 block text-xs font-semibold text-ember-600">⛔ {reason}</span>
         ) : (
@@ -295,7 +296,7 @@ export function ActionSheet({
         </Button>
       }
     >
-      <p className="mb-2 text-sm text-ink-soft">{def.description}</p>
+      <Help text={def.description} className="mb-2" />
       <div className="mb-3">
         <LockBadges def={def} />
       </div>

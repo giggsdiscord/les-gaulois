@@ -17,9 +17,9 @@ export interface TabDef {
 }
 
 export const TABS: readonly TabDef[] = [
-  { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Votre énergie, les 4 réserves du hameau, les 3 à 5 choses à faire maintenant (bouton « Faire ») et vos quêtes du jour, de la semaine et de l’Acte.' },
+  { id: 'aujourdhui', label: "Aujourd'hui", emoji: '🏠', summary: 'Commencez ici : « Tout récolter » ramasse vos gains en un geste. Puis votre énergie, les 4 réserves du hameau, les 3 à 5 choses à faire maintenant (bouton « Faire ») et vos quêtes du jour, de la semaine et de l’Acte.' },
   { id: 'hameau', label: 'Hameau', emoji: '🗺️', summary: 'La carte : touchez un bâtiment pour voir sa prochaine étape et agir dessus. Dessous : les événements (visiteurs, voisins), vos villageois (postes, humeur, ordres gratuits : prime, grâce, pilori, bannissement, exécution) et la gestion automatique (résidents, chauffage, entretien).' },
-  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'Tout ce qui rapporte : caisse, marché, installations automatiques, commandes et fonds souverain.' },
+  { id: 'economie', label: 'Économie', emoji: '💰', summary: 'L’argent, en trois pages : Village (caisse commune, marché, installations), Moi (votre champ, vos entreprises) et Monde (le rang du hameau face aux vrais pays).' },
   { id: 'agora', label: 'Agora', emoji: '🏛️', summary: 'La politique : scrutins, élections, immigration, tribunal, Constitution et duels.' },
   { id: 'taverne', label: 'Taverne', emoji: '🍻', summary: 'Le chat du hameau, la salle de l’Agora et les chuchotements, avec la Gazette du jour et le bilan de la semaine épinglés.' },
 ];
@@ -41,6 +41,19 @@ export type AccountPage = (typeof ACCOUNT_PAGES)[number];
 /** Canaux de la Taverne dans l'adresse (#/taverne/agora). */
 export const TAVERN_PARAMS = ['place', 'agora', 'chuchotements'] as const;
 
+/** Anciennes catégories d'actions (V4.4 → V8.8) regroupées en V8.9. */
+export const CATEGORY_ALIAS: Readonly<Record<string, string>> = {
+  domaine: 'moi',
+  entreprises: 'moi',
+  services: 'moi',
+  societes: 'argent',
+  reseaux: 'chantiers',
+  atelier: 'chantiers',
+  diplomatie: 'ordre',
+  candidats: 'village',
+};
+const category = (p: string | null) => (p ? CATEGORY_ALIAS[p] ?? p : null);
+
 const same = (a: Route, b: Route) => a.name === b.name && (a.param ?? null) === (b.param ?? null);
 
 /**
@@ -60,7 +73,14 @@ export function redirectOf(route: Route): Route | null {
       break;
     case 'metier':
       // Fiche et journal vont au menu du compte ; une catégorie d'actions reste une catégorie
-      to = p === 'fiche' || p === 'journal' ? { name: 'compte', param: p } : { name: 'agir', param: p && p !== 'agir' ? p : null };
+      to = p === 'fiche' || p === 'journal' ? { name: 'compte', param: p } : { name: 'agir', param: p !== 'agir' ? category(p) : null };
+      break;
+    case 'agir':
+      to = { name: 'agir', param: category(p) };
+      break;
+    case 'economie':
+      // « Village » est l'onglet par défaut : une seule adresse
+      to = { name: 'economie', param: p === 'moi' || p === 'monde' ? p : null };
       break;
     case 'tresor':
       to = p === 'fournisseurs' || p === 'registre' ? { name: 'compte', param: p } : { name: 'economie', param: null };
@@ -111,7 +131,20 @@ export function tabOf(name: string): TabId | null {
   }
 }
 
-// ── Sous-onglets de l'Agora, débloqués par Acte ──────────────────────────────
+// ── Sous-onglets de l'Économie, puis de l'Agora (débloqués par Acte) ──────────────────────────────
+
+export type EcoTab = 'village' | 'moi' | 'monde';
+
+/** Sous-onglets de l'Économie (V8.9) : #/economie = « Village », #/economie/moi, #/economie/monde. */
+export const ECO_TABS: readonly { id: EcoTab; label: string }[] = [
+  { id: 'village', label: '🏘️ Village' },
+  { id: 'moi', label: '🏡 Moi' },
+  { id: 'monde', label: '🌍 Monde' },
+];
+
+export function ecoTabOfParam(param: string | null): EcoTab {
+  return ECO_TABS.find((t) => t.id === param)?.id ?? 'village';
+}
 
 export type AgoraTab = 'votes' | 'immigration' | 'societes' | 'tribunal' | 'constitution' | 'duels';
 

@@ -134,6 +134,108 @@ L'utilisateur a demandé de **bien noter toutes ces idées** : rien ne doit êtr
 - Confessions quotidiennes & pénitences [✅ V7.1 `6087a96`] : s'appuyer sur la confession de Brunel et les tentations déjà existantes (lendemain de tentation, scandales de la Gazette).
 - Événements extérieurs réalistes [✅ V7.2 `39ef4e2`] : comme les visiteurs (V5.9) et les voisins (V5.8), mais déclenchés par la météo réelle (Open-Meteo) et la saison, avec des choix de solution.
 
+## Troisième série (28/12/2026) : simplifier, lever une armée, conquérir le monde
+
+**Objectif demandé par l'utilisateur** : rendre le jeu plus simple et plus agréable sur téléphone, puis permettre au village de lever une armée avec la caisse commune et de conquérir le monde petit à petit, de façon réaliste : d'abord les territoires frontaliers, puis département par département.
+
+| Version | Contenu | État |
+|---|---|---|
+| V8.9 | **Simplification & interface** : « Tout récolter », Économie en 3 sous-onglets, « Toutes mes actions » allégé, aides repliées, liste des actions en double | À faire |
+| V9.0 | **L'armée du village** : unités, caserne, recrutement, entraînement, solde payée par la caisse | À faire |
+| V9.1 | **Premières conquêtes** : l'Alt Urgell, la province de Lleida, l'Andorre | À faire |
+| V9.2 | **Espagne et France**, département par département, avec une vraie carte | À faire |
+| V9.3 | **L'Europe puis le monde** | À faire |
+
+**Méthode** : ne réaliser que la première « À faire », la cocher avec son commit, puis lancer la session suivante avec cette même consigne. Commit local ; **demander avant de pousser ou d'appliquer quoi que ce soit en production**.
+
+### V8.9 — Simplification & interface
+- Bouton « Tout récolter » en tête d'Aujourd'hui : prime du jour, coffre du village, coffre privé et récoltes mûres en un geste, avec le détail des gains. Il réutilise les actions existantes ; si l'une échoue, les autres passent quand même. La confession reste à part.
+- Économie en 3 sous-onglets : « Village », « Moi », « Monde » (PIB aujourd'hui, armée et conquêtes ensuite). Un seul pli ouvert par défaut par sous-onglet. Objectif : au plus 2 hauteurs d'écran en 375 × 812 à l'ouverture (environ 3 450 px avant).
+- « Toutes mes actions » : montrer d'abord les actions jouables maintenant, replier les autres avec leur raison. Regrouper les tuiles proches (14 catégories, viser 8 au plus).
+- Repérer parmi les 144 actions celles qui font doublon ou ne servent presque jamais. Donner la liste à l'utilisateur avec une raison pour chacune et **attendre son accord avant d'en retirer**.
+- Textes d'aide longs : une phrase visible, le reste derrière « En savoir plus ».
+- Garder 5 onglets en bas et les anciennes adresses fonctionnelles (redirections).
+- Corriger au passage le tableau des paliers de l'Acte IV (GDD §5.18), qui cite encore le Luxembourg et Monaco au lieu des conditions de la V8.6.
+
+#### V8.9 — Actions en double ou presque inutiles (proposées à l'utilisateur, **aucune retirée sans son accord**)
+Établi en lisant les effets dans `actions.ts` (pas de statistiques d'usage réel).
+
+| Action | Raison | Proposition |
+|---|---|---|
+| `repel_boars` Repousser les sangliers | 1 ⚡ pour 3 rations ; menace −3 contre −8 pour les tours de garde | Retirer |
+| `vehicle_maintenance` Entretien de la flotte | Même effet que `repair_machinery` (usure −15), sans l'usure des outils | Fondre dans `repair_machinery` (+5 % de piste s'il neige) |
+| `inspect_cargo` Contrôler les cargaisons | Stupéfiants −2 seulement ; `dismantle_lab` fait −6 | Fondre dans `border_control` |
+| `plu_inspection` Contrôle cadastral | Pression −4 ; la négociation à l'Ayuntamiento fait −8 | Retirer |
+| `counter_defamation` Contre-campagne | Même portefeuille et presque mêmes jauges que l'éditorial | Fondre dans `editorial` |
+| `organize_banquet` Banquet dominical | 250 € et 10 rations pour moral +5 ; la soirée banjo donne +4 gratuitement | Retirer |
+| `close_gite` Fermer le gîte | Coupe une recette ; ne sert presque jamais | Un seul bouton ouvrir / fermer |
+| `stop_install` et `cancel_order` | Deux façons d'arrêter un revenu | Une seule action « Arrêter » |
+| `forest_ban` / `lift_forest_ban` | Deux actions pour un interrupteur | Un seul bouton |
+| `eco_veto` / `lift_eco_veto` | Idem | Un seul bouton |
+| `set_steward_reinvest` / `dismiss_steward` | Réglages déjà dans la carte Mes entreprises | Masquer du menu, garder dans la carte |
+
+### V9.0 — L'armée du village
+- Nouveau module `src/engine/army.ts`, état dans `village_state.life.army` (aucune migration).
+- Tout est payé par la **caisse du village**, jamais par l'argent privé.
+- Unités (valeurs de départ) :
+
+| Unité | Acte | Prix | Puissance | Solde par nuit |
+|---|---|---|---|---|
+| Milice | I | 200 € | 1 | 2 € |
+| Gardes montagne | II | 900 € | 5 | 8 € |
+| Drones | II | 3 000 € | 18 | 20 € |
+| Blindés | III | 12 000 € | 80 | 70 € |
+| Aviation | III | 40 000 € | 300 | 200 € |
+
+- Caserne à 5 niveaux : plafond de troupes et vitesse d'entraînement.
+- Recrutement : petit achat libre pour chacun, dans une limite quotidienne commune ; au-delà, vote à la majorité sur le modèle de `vote_company_offer`.
+- Action « Entraîner les troupes » (1 énergie, à plusieurs) : augmente l'expérience.
+- Puissance = unités × expérience × moral, plus un bonus de la dissuasion et des sociétés de défense installées. Chaque terme est affiché.
+- Solde payée chaque nuit. Si la caisse passe sous un plancher, une partie des troupes déserte : l'armée ne met jamais la caisse en négatif.
+- Utilité immédiate : l'armée fait baisser la menace sur le périmètre.
+- Interface : Économie → Monde → carte « Armée » (puissance, solde par nuit, nombre de nuits que la caisse peut tenir, boutons Recruter et Entraîner).
+
+### V9.1 — Premières conquêtes : la vallée et l'Andorre
+- Modules `src/engine/conquest.ts` et `src/engine/territories.ts` ; état dans `life.conquest`, où l'on n'enregistre que les territoires conquis ou en guerre. Invasions dès l'Acte III.
+- **Règle centrale : on n'attaque qu'un territoire qui touche un territoire déjà tenu.** Le hameau, situé dans l'Alt Urgell, est le point de départ.
+- Chaque territoire a : code officiel, nom, pays, voisins, population réelle, relief, capitale ou non. Vérifier noms, voisins et populations dans des sources officielles (INE, Idescat, INSEE, Andorre), noter la source, ne rien inventer de mémoire.
+- Ordre de départ : Alt Urgell → comarques voisines → le reste de la province de Lleida. L'Andorre, paroisse par paroisse, s'ouvre dès que l'Alt Urgell est tenu.
+- Défense = population réelle fortement compressée (racine ou logarithme) × relief × bonus de capitale. Plus un pays perd de territoires, plus il renforce ceux qui restent.
+- Ravitaillement : plus la cible est loin du hameau, plus la campagne coûte cher. Carburant et rations sont consommés, et la neige réelle ralentit les attaques en montagne.
+- Déroulé : choisir un territoire voisin → vote → préparation où chacun aide (1 énergie) en choisissant renseignement, ravitaillement ou assaut → bataille la nuit. Durée : 24 h pour une comarque ou une paroisse, 48 h pour une province ou un département.
+- Chance de victoire = P² / (P² + D²), bornée entre 5 % et 95 %, affichée **avant** le vote avec les pertes et le coût. Tirage déterministe par `createRng`, avec une graine propre à la campagne.
+- Victoire : petit butin + tribut chaque nuit selon la population. Défaite : pertes et repos de 3 jours, jamais de perte de maison, de champ ou d'argent privé.
+- Ne jamais ajouter le PIB réel d'un territoire au hameau ou à la caisse : seulement le tribut × 365, nouvelle part « Empire » de `gdpParts`, sans valider à soi seul les paliers de l'Acte IV.
+- Interface : Économie → Monde → « Conquêtes » (territoires attaquables, campagne en cours, territoires tenus). La Gazette raconte chaque bataille, victoire ou défaite.
+
+### V9.2 — Espagne et France, département par département
+- Espagne par provinces, France métropolitaine par départements. Depuis Lleida, on passe vers les provinces voisines, ou en France par l'Ariège et la Haute-Garonne. Îles, Ceuta, Melilla et Corse : seulement avec un port conquis et des bateaux.
+- Vraie carte tactile avec les vrais contours : zoom, déplacement, couleurs libre / attaquable / en guerre / conquis, fiche au toucher. Contours simplifiés issus d'une source à licence libre (Natural Earth par exemple), source citée, chargés seulement à l'ouverture de la carte. Prévoir aussi la liste des territoires attaquables.
+- Ligne de front : un territoire conquis au contact de l'ennemi demande une garnison ; à l'intérieur, une petite suffit. Sans garnison : agitation, puis révolte annoncée 2 jours à l'avance.
+- L'ennemi peut contre-attaquer un territoire du front, jamais le hameau.
+- Un territoire coupé du hameau n'est plus ravitaillé : tribut suspendu, défense réduite.
+- Capitulation : capitale prise + 60 % des territoires d'un pays = le reste se rend.
+- Fronts simultanés : 1 au départ, 2 après l'Andorre, 3 après le premier grand pays.
+- Barre de progression par pays (« France : 12 / 96 ») et titre de Gazette à chaque prise.
+
+### V9.3 — L'Europe puis le monde
+- Même règle de frontière : Portugal, Italie, Suisse, Monaco, Luxembourg, Belgique, Allemagne… avec leur vrai découpage (cantons, provinces, Länder). Ailleurs, grandes régions ou pays entiers. Au-delà des mers : port conquis et flotte.
+- Tension mondiale : chaque prise l'augmente, le temps et la diplomatie la baissent. Trop haute, les pays voisins s'allient et contre-attaquent ensemble.
+- Pays vaincu, au choix : annexer (gros tribut, agitation), protectorat (tribut moyen, calme) ou alliance (petit tribut, renfort de puissance).
+- Barre « Contrôle du monde » pondérée par la population, titres à 10, 25, 50, 75 et 100 %. À 100 % : « Maîtres du monde », grande édition de la Gazette, et la partie continue.
+- Les 21 pays du classement PIB restent pour le PIB ; ils ne sont pas la liste des cibles.
+
+### Contraintes de la troisième série
+- Moteur déterministe : ni `Math.random` ni `Date.now`. Constantes dans `constants.ts`, annotées `[GDD §x]`. Pas de nouvel appel à l'IA.
+- Toute valeur écrite dans une colonne INT est entière. Ajouter une nuit avec armée, bataille et tribut au test `commitRoundtrip`.
+- Tout doit marcher en démo ET avec Supabase. Actions classées dans `actionCategories`, coups de main dans `helpingHands`, conseils utiles dans le fil Aujourd'hui.
+- `life` est public : ne rien y mettre de secret.
+- Réalisme : géographie, frontières, populations et météo vraies ; seule la force des armées est réduite pour rester jouable.
+- Ton humoristique : aucun dirigeant réel, aucune violence réaliste, aucun civil visé.
+- Équilibrage : simuler 60 nuits pour un village pauvre, moyen et riche. La solde ne doit pas dépasser environ 30 % des recettes d'un village moyen. Rythme visé à 7 joueurs : Alt Urgell la première semaine, Andorre en 3 semaines environ, Espagne et France en 4 à 6 mois, le monde ensuite sans date de fin. Montrer les résultats en tableau.
+
+**Fini quand (à chaque version)** : `npm run check` et `npm run functions:check` passent ; l'interface est vérifiée en démo à 375 × 812, captures à l'appui ; un nouveau joueur comprend quoi faire en moins d'une minute ; dire à l'utilisateur en quelques lignes ce qui change et ce qu'il faut redéployer.
+
 ## Méthode pour chaque session
 1. Lire `CLAUDE.md` (protocole de documentation continue, conventions, section « Série vie du village ») puis ce fichier ; prendre la **première ligne « À faire »**.
 2. Travailler dans `C:\dev\les-gaulois` (dépôt Git, branche `main`), jamais dans l'ancien dossier OneDrive.

@@ -1,5 +1,14 @@
 # Historique des versions du GDD
 
+### V8.9 — 28/12/2026 — Simplification & interface
+- **« Tout récolter »** en tête d'Aujourd'hui : prime du jour, coffre du village, coffre privé et récoltes mûres en un geste, avec le détail des gains ; une étape refusée n'arrête pas les autres. La confession reste à part.
+- **Économie en 3 sous-onglets** : Village, Moi, Monde. Un seul pli ouvert par défaut ; chaque page tient dans deux hauteurs d'écran (environ 3 450 px avant).
+- **Toutes mes actions** : 7 tuiles au lieu de 14 ; actions jouables d'abord, les autres repliées avec leur raison.
+- Aides longues : une phrase visible, le reste derrière « En savoir plus ».
+- Corrections : tableau des paliers de l'Acte IV (GDD §5.18) aligné sur la V8.6 ; « Tout vendre » au marché n'affiche plus 1 ⚡ (gratuit depuis la V7.6) et reste possible sans énergie ; durée « 11 h 60 » du coffre.
+- Feuille de route : troisième série V8.9 → V9.3 (armée et conquêtes) inscrite dans `docs/IDEES.md`.
+- Interface seulement : aucune migration, aucune fonction à redéployer.
+
 ### V8.8 — 22/12/2026 — Correctif « Erreur interne du moteur » (R&D des sociétés)
 - Cause (journaux Supabase) : `engine_commit : invalid input syntax for type integer: "6.1"`. `processCompanies` écrivait des décimales dans `village_state.rd_progress_pct` (INT) ; la maintenance de nuit et le cron échouaient en 500.
 - Moteur : la fraction de R&D s'accumule dans `life.companies_rd_acc`, la jauge reste entière. Test de non-régression (`tests/companies.test.ts`, 30 nuits).

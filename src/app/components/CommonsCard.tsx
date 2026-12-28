@@ -7,7 +7,7 @@ import { constants as C } from '../engine.ts';
 import { commonsView } from '../lib/commons.ts';
 import { eur } from '../lib/format.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
-import { Badge, Button, Select } from './ui.tsx';
+import { Badge, Button, More, Select } from './ui.tsx';
 
 export function CommonsCard() {
   const data = useData();
@@ -28,8 +28,9 @@ export function CommonsCard() {
 
   const v = view.vault;
   const k = view.contract;
-  const hours = Math.floor(v.hoursToFull);
-  const mins = Math.round((v.hoursToFull - hours) * 60);
+  const minutes = Math.round(v.hoursToFull * 60);
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
   const vote = rate || String(view.tax.myVote ?? view.tax.pct);
   return (
     <div className="space-y-3" data-commons>
@@ -54,15 +55,6 @@ export function CommonsCard() {
           🏦 Relever le coffre du village
         </Button>
         {view.collectBlocked && <p className="mt-1 text-xs text-ink-soft">{view.collectBlocked}</p>}
-        <ul className="mt-2 space-y-0.5 text-xs text-ink-soft">
-          {v.lines.map((l) => (
-            <li key={l.label} className="flex justify-between">
-              <span>{l.label}</span>
-              <span className="tabular-nums">+{eur(l.eur_h)} / h</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-1 text-[11px] text-ink-soft">Chaque installation, le gîte, internet et chaque grande société remplissent le coffre plus vite.</p>
       </section>
 
       <section>
@@ -117,6 +109,16 @@ export function CommonsCard() {
         {view.lastContract && <p className="mt-1 text-xs text-ink-soft">Dernier contrat — {view.lastContract}</p>}
       </section>
 
+      <More label="Ce qui remplit le coffre, et la taxe communale">
+        <ul className="space-y-0.5 text-xs text-ink-soft">
+          {v.lines.map((l) => (
+            <li key={l.label} className="flex justify-between">
+              <span>{l.label}</span>
+              <span className="tabular-nums">+{eur(l.eur_h)} / h</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-ink-soft">Chaque installation, le gîte, internet et chaque grande société remplissent le coffre plus vite.</p>
       <section>
         <h3 className="font-display text-base text-ink">🗳️ Taxe communale sur les coffres</h3>
         <p className="mt-1 text-sm text-ink">
@@ -137,6 +139,7 @@ export function CommonsCard() {
         </div>
         <p className="mt-1 text-xs text-ink-soft">Décompte le lundi : le taux le plus voté s’applique.</p>
       </section>
+      </More>
       {view.weekEur > 0 && <p className="text-xs text-ink-soft">Cette semaine, la caisse du village a déjà rapporté {eur(view.weekEur)}.</p>}
     </div>
   );

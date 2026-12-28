@@ -84,12 +84,13 @@ function fromPriority(p: PriorityItem, energy: number): FeedItem | null {
  * Construit le fil : réponses urgentes d'abord (proposition discrète, validations, votes), puis les
  * priorités que le joueur peut faire lui-même (dans l'ordre du plan), puis, s'il reste de la place
  * et de l'énergie, « Dépenser votre énergie » ; les simples rappels ferment la marche.
+ * `hidden` : clés déjà couvertes par « Tout récolter » (V8.9), pour ne pas les demander deux fois.
  */
-export function todayFeed(todo: TodoItem[], priorities: PriorityItem[], energy: number, blocked = false): TodayFeed {
+export function todayFeed(todo: TodoItem[], priorities: PriorityItem[], energy: number, blocked = false, hidden: readonly string[] = []): TodayFeed {
   const kept = todo.filter((t) => TODO_KEPT.has(t.key)).map(fromTodo);
   const urgentTodo = kept.filter((i) => i.tone !== 'info');
   const info = kept.filter((i) => i.tone === 'info');
-  const fromPlan = blocked ? [] : priorities.map((p) => fromPriority(p, energy)).filter((x): x is FeedItem => x !== null);
+  const fromPlan = blocked ? [] : priorities.map((p) => fromPriority(p, energy)).filter((x): x is FeedItem => x !== null && !hidden.includes(x.key));
   // Urgences du plan avant le reste, ordre du plan conservé sinon
   const plan = [...fromPlan.filter((i) => i.tone === 'urgent'), ...fromPlan.filter((i) => i.tone !== 'urgent')];
   const items: FeedItem[] = [...urgentTodo, ...plan].slice(0, FEED_MAX);

@@ -4,6 +4,7 @@
  * visiteur, voisins, élection, chantier collectif, priorités du hameau) avec un bouton « Faire » ;
  * « Journée bouclée ✅ » quand plus rien n'attend votre action. Dessous, les quêtes (V6.4) :
  * jour / semaine / Acte. (V7.4) Entre les deux : « Coup de main du jour » (HelpHandsCard).
+ * (V8.9) Tout en haut : « Tout récolter » (HarvestAllCard).
  */
 import { useMemo, useState } from 'react';
 import { getAction, type ActionDef } from '../engine.ts';
@@ -11,11 +12,13 @@ import type { ActionInput } from '../api/types.ts';
 import { ActionSheet } from '../components/ActionSheet.tsx';
 import { TEMPTATION_REOPEN_EVENT } from '../components/Modals.tsx';
 import { ActProgress, ItemSheet, ProgressSheet } from '../components/PriorityCard.tsx';
+import { HarvestAllCard } from '../components/HarvestAllCard.tsx';
 import { HelpHandsCard } from '../components/HelpHandsCard.tsx';
 import { QuestsCard } from '../components/QuestsCard.tsx';
 import { ReservesCard } from '../components/ReservesCard.tsx';
 import { Badge, Button, Card, cx } from '../components/ui.tsx';
 import { countdown } from '../lib/format.ts';
+import { HARVEST_FEED_KEYS, harvestPlan } from '../lib/harvestAll.ts';
 import { isDetained } from '../lib/game.ts';
 import { priorityPlan, type PriorityItem } from '../lib/priorities.ts';
 import { navigate } from '../lib/router.ts';
@@ -57,7 +60,8 @@ export function TodayScreen() {
   const me = data.me;
   const plan = useMemo(() => priorityPlan(data, now), [data, now]);
   const blocked = isDetained(me, now) || me.status === 'banished' || me.status === 'executed' || data.village.is_defeated;
-  const feed = useMemo(() => todayFeed(todoItems(data, now, counts), plan.items, me.action_points, blocked), [data, now, counts, plan, me.action_points, blocked]);
+  const covered = useMemo(() => harvestPlan(data, now).steps.map((s) => HARVEST_FEED_KEYS[s.key]), [data, now]);
+  const feed = useMemo(() => todayFeed(todoItems(data, now, counts), plan.items, me.action_points, blocked, covered), [data, now, counts, plan, me.action_points, blocked, covered]);
   const [action, setAction] = useState<{ def: ActionDef; preset?: Partial<ActionInput> } | null>(null);
   const [why, setWhy] = useState<PriorityItem | null>(null);
   const [overview, setOverview] = useState(false);
@@ -75,6 +79,8 @@ export function TodayScreen() {
 
   return (
     <div className="space-y-3">
+      <HarvestAllCard blocked={blocked} />
+
       <Card flush>
         <div className="flex items-center justify-between gap-3 px-4 pt-3">
           <div>

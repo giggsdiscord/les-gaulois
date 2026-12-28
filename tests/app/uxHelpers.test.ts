@@ -52,7 +52,8 @@ describe('Menu des actions par type', () => {
     const lerme = { role_code: 'treasurer_physio', ministerial_portfolios: [] as string[] };
     const groups = groupByCategory(availableActions(lerme as never, 1));
     expect(groups[0]!.category.id).toBe('argent');
-    expect(groups.some((g) => g.category.id === 'ordre')).toBe(false); // aucune action de sécurité en Acte I
+    // V8.9 : « Diplomatie & sécurité » ; aucune action de sécurité en Acte I
+    expect(groups.find((g) => g.category.id === 'ordre')?.actions.some((a) => ['guard_rounds', 'ruin_search', 'detain_cachot'].includes(a.code)) ?? false).toBe(false);
     expect(groups.every((g) => g.actions.length > 0)).toBe(true);
     const total = groups.reduce((n, g) => n + g.actions.length, 0);
     expect(total).toBe(availableActions(lerme as never, 1).filter((a) => a.code !== FREE_ACTION_CODE).length);

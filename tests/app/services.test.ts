@@ -52,8 +52,8 @@ describe('Avantages de la maison (interface)', () => {
 
 describe('Services entre joueurs (interface + démo)', () => {
   it('chaque action de service est rangée dans le menu', () => {
-    for (const code of ['offer_service', 'withdraw_service', 'buy_service', 'perform_service', 'rate_service']) expect(categoryOf(code)?.id).toBe('services');
-    expect(categoryOf('invite_guest')?.id).toBe('domaine');
+    for (const code of ['offer_service', 'withdraw_service', 'buy_service', 'perform_service', 'rate_service']) expect(categoryOf(code)?.id).toBe('moi');
+    expect(categoryOf('invite_guest')?.id).toBe('moi');
   });
 
   it('parcours complet à deux joueurs : offre, achat, conseil, service rendu, note', async () => {

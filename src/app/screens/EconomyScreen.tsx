@@ -1,8 +1,7 @@
 /**
- * Onglet Économie (V6.3) : tout ce qui rapporte au même endroit — caisse, marché d'Organyà,
- * installations automatiques, commandes et services, résidents au travail, fonds souverain, PIB & rang
- * mondial (V6.8).
- * Sections repliées par défaut. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
+ * Onglet Économie (V6.3), en 3 sous-onglets depuis la V8.9 : « Village » (caisse, marché,
+ * installations, fonds souverain), « Moi » (domaine, entreprises, services) et « Monde » (PIB & rang
+ * mondial). Un seul pli ouvert par défaut par sous-onglet. Les fournisseurs et les registres (ex-Trésor) s'ouvrent depuis
  * le menu du compte (#/compte/fournisseurs, #/compte/registre).
  */
 import { useMemo, useState } from 'react';
@@ -15,7 +14,7 @@ import { FundCard } from '../components/FundCard.tsx';
 import { GdpCard } from '../components/GdpCard.tsx';
 import { IncomeCard } from '../components/IncomeCard.tsx';
 import { ServicesCard } from '../components/ServicesCard.tsx';
-import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Stat, cx } from '../components/ui.tsx';
+import { Badge, Button, Card, Empty, Fold, Gauge, SectionTitle, Segmented, Stat, cx } from '../components/ui.tsx';
 import { eur, num, dateTime } from '../lib/format.ts';
 import { ACCOUNT_LABEL } from '../lib/labels.ts';
 import { playerName } from '../lib/game.ts';
@@ -26,6 +25,8 @@ import { fundView } from '../lib/funds.ts';
 import { gdpSummary, gdpView } from '../lib/gdp.ts';
 import { incomeView } from '../lib/income.ts';
 import { marketBoard, unitLabel } from '../lib/market.ts';
+import { ECO_TABS, ecoTabOfParam, type EcoTab } from '../lib/navigation.ts';
+import { navigate, useRoute } from '../lib/router.ts';
 import { servicesView } from '../lib/services.ts';
 import { useData, useGame, useNow } from '../state/GameContext.tsx';
 
@@ -49,8 +50,8 @@ function MarketCard() {
     <div className="space-y-2">
       {all.quotes.length > 0 && (
         <div className="rounded-xl border border-gold-500/50 bg-gold-100/60 p-2" data-sell-all>
-          <Button className="w-full" disabled={busy || data.me.action_points < 1} onClick={() => void sellAll()}>
-            Tout vendre +{eur(all.total)} · 1 ⚡
+          <Button className="w-full" disabled={busy} onClick={() => void sellAll()}>
+            Tout vendre +{eur(all.total)}
           </Button>
           <p className="mt-1 text-xs text-ink-soft">
             {all.text}. Le hameau garde {all.keepRations} rations ({constants.MARKET_SELL_ALL_FOOD_DAYS} jours) et {constants.MARKET_SELL_ALL_KEEP.wood} stères.
@@ -81,28 +82,21 @@ function MarketCard() {
   );
 }
 
-export function EconomyScreen() {
+/** Sous-onglet « Village » : l'argent de tous. */
+function VillageEconomy() {
   const data = useData();
   const v = data.village;
   const now = useNow(60_000);
   const fund = fundView(v, now);
   const income = useMemo(() => incomeView(data, now), [data, now]);
   const board = useMemo(() => marketBoard(v, now), [v, now]);
-  const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
-  const biz = useMemo(() => businessView(data, data.me.id, now), [data, now]);
-  const services = useMemo(() => servicesView(data, now), [data, now]);
-  const serviceBadge = services.toDeliver.length + services.toRate.length;
-  const gdp = useMemo(() => gdpView(data), [data]);
   const commons = useMemo(() => commonsView(data, now), [data, now]);
   return (
-    <div className="space-y-3">
+    <>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Caisse commune" value={eur(v.treasury_eur)} tone={v.treasury_eur < 0 ? 'ember' : 'moss'} />
         <Stat label="Dette foncière" value={eur(v.land_debt_eur)} sub={v.missed_loan_payments > 0 ? `${v.missed_loan_payments} échéance(s) manquée(s)` : 'échéances à jour'} tone={v.missed_loan_payments > 0 ? 'ember' : undefined} />
-        <Stat label="Fonds souverain" value={eur(fund.total)} sub={fund.invested > 0 ? `dont ${eur(fund.invested)} en ETF` : undefined} />
-        <Stat label="Vos économies" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
       </div>
-      {v.collectivization_active && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
       <Fold
         id="eco-commons"
         emoji="🏦"
@@ -112,38 +106,6 @@ export function EconomyScreen() {
         badge={!commons.collectBlocked && (commons.vault.full || !commons.daily.claimed) ? <Badge tone={commons.vault.full ? 'ember' : 'gold'}>🏦</Badge> : undefined}
       >
         <CommonsCard />
-      </Fold>
-      <Fold id="eco-gdp" emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
-        <GdpCard />
-      </Fold>
-      <Fold
-        id="eco-domain"
-        emoji={domain.house.def?.icon ?? '🌾'}
-        title="Mon domaine"
-        defaultOpen
-        summary={domain.ready > 0 ? `${domain.ready} parcelle${domain.ready > 1 ? 's' : ''} à ramasser` : domain.free > 0 ? `${domain.free} parcelle${domain.free > 1 ? 's' : ''} à semer` : `Tout pousse · grenier ${domain.granaryUsed}/${domain.granaryCap}`}
-        badge={domain.ready > 0 ? <Badge tone={domain.spoiling > 0 ? 'ember' : 'gold'}>{domain.ready}</Badge> : undefined}
-      >
-        <DomainCard />
-      </Fold>
-      <Fold
-        id="eco-business"
-        emoji="🏪"
-        title="Mes entreprises"
-        defaultOpen
-        summary={biz.owned.length === 0 ? 'Ouvrez une entreprise : elle rapporte même pendant votre absence' : biz.vault.full ? 'Coffre plein : relevez-le !' : `Coffre ${biz.vault.amount.toFixed(2).replace('.', ',')} € · ${eur(biz.perDay)} / jour`}
-        badge={biz.owned.length > 0 && biz.vault.pct >= 0.5 ? <Badge tone={biz.vault.full ? 'ember' : 'gold'}>💰</Badge> : undefined}
-      >
-        <BusinessCard />
-      </Fold>
-      <Fold
-        id="eco-services"
-        emoji="🤝"
-        title="Services entre joueurs"
-        summary={services.toDeliver.length > 0 ? `${services.toDeliver.length} service${services.toDeliver.length > 1 ? 's' : ''} à rendre` : services.market.length > 0 ? `${services.market.length} offre${services.market.length > 1 ? 's' : ''} au marché des services` : 'Proposez vos talents aux autres joueurs'}
-        badge={serviceBadge > 0 ? <Badge tone={services.toDeliver.some((c) => c.hoursLeft <= 12) ? 'ember' : 'gold'}>{serviceBadge}</Badge> : undefined}
-      >
-        <ServicesCard />
       </Fold>
       <Fold id="eco-market" emoji="🧺" title="Marché d'Organyà" summary={board.bestLot ? `Meilleur lot du jour : ${board.bestLot.item.label}, ${eur(board.bestLot.lotPrice)}` : 'Rien à vendre pour l’instant'}>
         <MarketCard />
@@ -168,6 +130,79 @@ export function EconomyScreen() {
           {v.rationing_active ? 'Rationnement en vigueur' : 'Pas de rationnement'}
         </p>
       </Fold>
+    </>
+  );
+}
+
+/** Sous-onglet « Moi » : mon argent privé. */
+function MyEconomy() {
+  const data = useData();
+  const now = useNow(60_000);
+  const domain = useMemo(() => domainView(data, data.me.id, now), [data, now]);
+  const biz = useMemo(() => businessView(data, data.me.id, now), [data, now]);
+  const services = useMemo(() => servicesView(data, now), [data, now]);
+  const serviceBadge = services.toDeliver.length + services.toRate.length;
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2">
+        <Stat label="Votre épargne" value={eur(data.me.private_wealth_eur)} sub="argent privé" />
+        <Stat label="Vos entreprises" value={biz.owned.length === 0 ? '—' : `${eur(biz.perDay)} / jour`} sub={biz.owned.length === 0 ? 'aucune pour l’instant' : `${biz.owned.length} ouverte${biz.owned.length > 1 ? 's' : ''}`} />
+      </div>
+      <Fold
+        id="eco-domain"
+        emoji={domain.house.def?.icon ?? '🌾'}
+        title="Mon domaine"
+        defaultOpen
+        summary={domain.ready > 0 ? `${domain.ready} parcelle${domain.ready > 1 ? 's' : ''} à ramasser` : domain.free > 0 ? `${domain.free} parcelle${domain.free > 1 ? 's' : ''} à semer` : `Tout pousse · grenier ${domain.granaryUsed}/${domain.granaryCap}`}
+        badge={domain.ready > 0 ? <Badge tone={domain.spoiling > 0 ? 'ember' : 'gold'}>{domain.ready}</Badge> : undefined}
+      >
+        <DomainCard />
+      </Fold>
+      <Fold
+        id="eco-business"
+        emoji="🏪"
+        title="Mes entreprises"
+        summary={biz.owned.length === 0 ? 'Ouvrez une entreprise : elle rapporte même pendant votre absence' : biz.vault.full ? 'Coffre plein : relevez-le !' : `Coffre ${biz.vault.amount.toFixed(2).replace('.', ',')} € · ${eur(biz.perDay)} / jour`}
+        badge={biz.owned.length > 0 && biz.vault.pct >= 0.5 ? <Badge tone={biz.vault.full ? 'ember' : 'gold'}>💰</Badge> : undefined}
+      >
+        <BusinessCard />
+      </Fold>
+      <Fold
+        id="eco-services"
+        emoji="🤝"
+        title="Services entre joueurs"
+        summary={services.toDeliver.length > 0 ? `${services.toDeliver.length} service${services.toDeliver.length > 1 ? 's' : ''} à rendre` : services.market.length > 0 ? `${services.market.length} offre${services.market.length > 1 ? 's' : ''} au marché des services` : 'Proposez vos talents aux autres joueurs'}
+        badge={serviceBadge > 0 ? <Badge tone={services.toDeliver.some((c) => c.hoursLeft <= 12) ? 'ember' : 'gold'}>{serviceBadge}</Badge> : undefined}
+      >
+        <ServicesCard />
+      </Fold>
+    </>
+  );
+}
+
+/** Sous-onglet « Monde » : le hameau face aux vrais pays. */
+function WorldEconomy() {
+  const data = useData();
+  const gdp = useMemo(() => gdpView(data), [data]);
+  return (
+    <>
+      <Fold id="eco-gdp" defaultOpen emoji="🌍" title="PIB & rang mondial" summary={gdpSummary(gdp)} badge={gdp.sovereign.tier > 0 ? <Badge tone="gold">IV</Badge> : undefined}>
+        <GdpCard />
+      </Fold>
+    </>
+  );
+}
+
+export function EconomyScreen() {
+  const tab = ecoTabOfParam(useRoute().param);
+  const collectivized = useData().village.collectivization_active;
+  return (
+    <div className="space-y-3">
+      <Segmented<EcoTab> value={tab} onChange={(id) => navigate('economie', id === 'village' ? null : id, { replace: true })} options={ECO_TABS.map((t) => ({ id: t.id, label: t.label }))} />
+      {collectivized && <Card tone="danger">Collectivisation en vigueur : les comptes privés sont réquisitionnés au profit de la caisse commune.</Card>}
+      {tab === 'village' && <VillageEconomy />}
+      {tab === 'moi' && <MyEconomy />}
+      {tab === 'monde' && <WorldEconomy />}
     </div>
   );
 }
