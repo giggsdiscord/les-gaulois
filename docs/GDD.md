@@ -1,5 +1,5 @@
 ---
-version: 9.2
+version: 9.4
 date: 2026-12-28
 title: Les Gaulois — Game Design Document & Architecture Technique
 ---
@@ -692,7 +692,7 @@ Demandé par l'utilisateur le 04/12/2026, après qu'un joueur a payé 1 500 € 
 
 > **Précisions V7.4.** Actions `improve_own_housing`, `hire_resident`, `fire_resident`, `private_work` supprimées d'`ACTIONS` (un appel renvoie « Action inconnue ») ; constante `PRIVATE_WORK_BASE_EUR` et écart `fire_resident` de `SIN_ACTIONS` retirés. Les colonnes `village_migrants.private_employer_id` / `private_wage_eur_week` restent (aucune migration, aucune ligne en production) et les règles qui les lisent (collectivisation, justice, productivité) restent sans effet. Interface : `lib/helpingHands.ts` (pur, testé dans `tests/app/helpingHands.test.ts`) → `components/HelpHandsCard.tsx` sous le fil « À faire aujourd'hui ». Remboursement du 04/12/2026 : +1 500 € privés et ligne `Remboursement : ancienne action « Améliorer mon logement » retirée` au grand livre.
 
-### 5.24 L'armée du village (V9.0)
+### 5.24 L'armée du village (V9.0) et les pôles personnels (V9.4)
 
 Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commune, pour préparer les conquêtes (V9.1 et suivantes). Tout est payé par la **caisse du village**, jamais par l'argent privé.
 
@@ -703,7 +703,7 @@ Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commu
 | 🛸 Drones | II | 3 000 € | 18 | 20 € |
 | 🚜 Blindés | III | 12 000 € | 80 | 70 € |
 | ✈️ Aviation | III | 40 000 € | 300 | 200 € |
-| ⛵ Bateau (V9.2, avec un port conquis) | III | 20 000 € | 140 | 110 € |
+| ⛵ Bateau (V9.2, avec un port conquis ; V9.3 : 6 au plus, sans place de caserne) | III | 20 000 € | 140 | 110 € |
 
 | Caserne | Acte | Prix | Places | Expérience par entraînement |
 |---|---|---|---|---|
@@ -720,30 +720,52 @@ Demandé par l'utilisateur le 28/12/2026 : lever une armée avec la caisse commu
 5. **Chaque nuit**, la solde est payée après les recettes, sans jamais faire passer la caisse sous 1 000 €. Payée : le moral des troupes se rapproche de celui du village (3 par nuit). Première nuit impayée : moral −15 et avertissement. À partir de la deuxième d'affilée, **un quart des troupes déserte** (au moins une).
 6. **Utilité immédiate** : l'armée fait baisser la menace sur le périmètre chaque nuit (0,25 × racine de la puissance, 5 % au plus), donc moins de sangliers au potager.
 
-**À l'écran.** Économie → Monde → pli « Armée », ouvert par défaut (le PIB est replié dessous) : puissance, solde, nuits que la caisse peut tenir sans recette, une phrase « quoi faire maintenant », vote en cours, « Entraîner », « Recruter » (×1, ×5, ×10 ; « Proposer » quand il faut un vote), caserne, détail du calcul. Aujourd'hui : conseil (premier milicien, vote, solde en danger) et coup de main « Entraîner les troupes ». La Gazette a une section « L'armée du village ».
+7. **Un pôle pour chacun (V9.4).** Cinq joueurs ont leur pôle, qu'ils développent seuls, **sans vote** et sans énergie, **une fois par jour**. La caisse du village paie le versement, jamais l'argent privé, et seulement s'il lui reste 5 000 € ensuite. Il faut au moins une troupe. Ces versements ne comptent pas dans les 500 € d'achats libres.
+
+| Joueur | Pôle | Effet par niveau | Au niveau 5 |
+|---|---|---|---|
+| Tanguy | 🚑 Infirmerie de campagne | pertes en bataille −6 % | −30 % |
+| Tiphaine | 🏗️ Génie & fortifications | garnisons +6 % en défense | +30 % |
+| Guillem | 📦 Intendance | solde des troupes −3 % | −15 % |
+| Julio | ⚒️ Forge & arsenal | puissance des troupes +2 % | +10 % |
+| Alex | 📡 Transmissions & drones | défense adverse −2 % | −10 % |
+
+| Niveau du pôle | Versements quotidiens | Prix du versement | Acte |
+|---|---|---|---|
+| 1 | 3 | 100 € | I |
+| 2 | 5 | 200 € | I |
+| 3 | 7 | 300 € | II |
+| 4 | 10 | 400 € | III |
+| 5 | 15 | 500 € | III |
+
+Un pôle complet demande 40 jours de versements et 14 900 €.
+
+**À l'écran.** Économie → Monde → pli « Armée », ouvert par défaut (le PIB est replié dessous) : puissance, solde, nuits que la caisse peut tenir sans recette, une phrase « quoi faire maintenant », vote en cours, « Entraîner », « Recruter » (×1, ×5, ×10 ; « Proposer » quand il faut un vote), caserne, « Mon pôle » avec son bouton, puis les pôles de chacun et le détail du calcul. Aujourd'hui : conseil (premier milicien, vote, solde en danger, pôle à développer) et coup de main « Entraîner les troupes ». La Gazette a une section « L'armée du village ».
 
 **Équilibrage** (`node scripts/simulate-army.mjs` : 60 nuits jouées par le vrai moteur, à Acte constant, le village recrutant dès qu'il le peut) :
 
-| Village (60 nuits) | Recettes / jour | Solde / nuit (fin) | Solde ÷ recettes (14 derniers jours) | Achats militaires | Troupes | Puissance J7 / J30 / J60 | Caisse la plus basse → fin | Nuits impayées | Désertions |
+| Village (60 nuits) | Recettes / jour | Solde / nuit (fin) | Solde ÷ recettes (14 derniers jours) | Achats militaires et pôles | Troupes | Puissance J7 / J30 / J60 | Caisse la plus basse → fin | Nuits impayées | Désertions |
 |---|---|---|---|---|---|---|---|---|---|
-| Pauvre (Acte I) | 454 € | 50 € | 13 % | 6 500 € | 25 🪖, caserne 2 | 25 / 43 / 35 | 1 415 → 16 123 € | 0 | 0 |
-| Moyen (Acte II) | 3 608 € | 1 000 € | 28 % | 157 500 € | 50 🛸, caserne 3 | 209 / 1 378 / 2 070 | 8 717 → 31 976 € | 0 | 0 |
-| Riche (Acte III) | 7 970 € | 2 620 € | 32 % | 441 500 € | 82 🛸 14 🚜, caserne 4 | 1 127 / 4 336 / 6 155 | 16 868 → 19 001 € | 0 | 0 |
+| Pauvre (Acte I) | 454 € | 50 € | 12 % | 7 800 € | 25 🪖, caserne 2 | 25 / 49 / 49 | 1 415 → 14 933 € | 0 | 0 |
+| Moyen (Acte II) | 3 611 € | 964 € | 25 % | 161 400 € | 3 ⛷️ 47 🛸, caserne 3 | 209 / 1 286 / 2 032 | 8 436 → 32 975 € | 0 | 0 |
+| Riche (Acte III) | 7 972 € | 2 290 € | 23 % | 462 000 € | 76 🛸 11 🚜, caserne 4 | 1 149 / 4 091 / 5 864 | 7 941 → 20 323 € | 0 | 0 |
 
 La solde d'un village moyen reste sous 30 % de ses recettes même caserne pleine de drones : ce sont les places, limitées par Acte, qui la bornent.
 
 > **Précisions V9.0.** Moteur `src/engine/army.ts` (`armyOf` normalisé, `armyPower`, `recruitTroops` / `upgradeBarracks` → `spendOrVote`, `voteArmyOrder`, `drillTroops`, `processArmy` dans `closeDay` après `processCompanies`). Constantes `ARMY_*`, `BARRACKS_LEVELS`. État `village_state.life.army` (`units`, `barracks`, `xp`, `morale`, `spent`, `order`, `drills`, `unpaid_nights`, `last`, `founded`). Actions `recruit_troops` (0 ⚡, `params.unit`, `quantity`), `upgrade_barracks` (0 ⚡), `vote_army_order` (0 ⚡, `params.answer`), `train_troops` (1 ⚡, geste d'entraide du bilan). Grand livre : catégorie `army`. Événements titrés « Armée : … ». **Aucune migration.**
 
-### 5.25 Conquêtes : la vallée et l'Andorre (V9.1), l'Espagne et la France (V9.2)
+> **Précisions V9.4.** Moteur `src/engine/poles.ts` (`poleStatus`, `polePct`) et `army.ts` (`developPole`, `poleBlocker`, `armyPayDue` = solde après Intendance). Le pôle suit le **métier** du joueur. État `life.army.poles` = `{ métier: { steps, day } }`. Action `develop_pole` (0 ⚡, non délégable). Constantes `ARMY_POLES`, `ARMY_POLE_LEVELS`, `ARMY_POLE_RESERVE_EUR`. « Jules », dans la demande de l'utilisateur, a été compris comme Julio. **Aucune migration.**
+
+### 5.25 Conquêtes : la vallée et l'Andorre (V9.1), l'Espagne et la France (V9.2), l'Europe et le monde (V9.3)
 
 Demandé par l'utilisateur le 28/12/2026 : conquérir petit à petit, de façon réaliste, en commençant par les voisins. Les invasions s'ouvrent à l'**Acte III**. Géographie, frontières, populations et météo sont vraies ; seule la force des armées est réduite pour rester jouable. Ton humoristique : aucun dirigeant réel, aucun civil visé.
 
-**168 territoires** : 14 comarques de la province de Lleida, 7 paroisses d'Andorre, les 49 autres provinces d'Espagne avec Ceuta et Melilla, et les 96 départements de France métropolitaine.
+**496 territoires**, dont 328 en Europe et dans le monde (V9.3, plus bas). Les 168 premiers : 14 comarques de la province de Lleida, 7 paroisses d'Andorre, les 49 autres provinces d'Espagne avec Ceuta et Melilla, et les 96 départements de France métropolitaine.
 
 1. **On n'attaque qu'un territoire qui touche un territoire tenu**, à partir du hameau. Le premier est donc l'**Alt Urgell**. Une fois tenu, il ouvre ses voisins de la province, Barcelona et quatre paroisses d'Andorre.
 2. **Îles, Ceuta et Melilla** : seulement par la mer, depuis un port tenu et avec des bateaux (1 pour les Baléares, Ceuta, Melilla et la Corse ; 2 pour les Canaries). Le **bateau** (⛵ 20 000 €, puissance 140, solde 110 € par nuit) s'achète dans la carte Armée dès qu'un port est tenu ; la traversée ne le consomme pas.
 3. **Proposer (0 ⚡), puis voter.** Celui qui propose vote oui d'office ; la majorité des joueurs actifs décide aussitôt. Sinon, à la fin du lendemain, il suffit de plus de oui que de non.
-4. **Fronts simultanés** : 1 campagne au départ, 2 après l'Andorre, 3 après l'Espagne ou la France. Les troupes se partagent : puissance × 1 sur le premier front, × 0,75 sur le deuxième, × 0,6 sur le troisième, avec des pertes réduites d'autant.
+4. **Fronts simultanés** : 1 campagne au départ, 2 après l'Andorre, 3 après l'Espagne ou la France, 4 à 5 % du monde, 5 à 25 % (V9.3). Les troupes se partagent : puissance × 1 sur le premier front, puis × 0,75, × 0,6, × 0,5 et × 0,45, avec des pertes réduites d'autant.
 5. **La caisse paie au départ** : 300 €, 10 rations et 20 L de gasoil **par frontière à franchir depuis le hameau** (6 au plus : au-delà, les dépôts des territoires conquis prennent le relais), plus 1 ration pour 5 troupes. La réserve de 1 000 € n'est jamais entamée. S'il manque quelque chose, la campagne attend jusqu'à l'échéance du vote, puis tombe.
 6. **Aider (1 ⚡, une fois par jour, par joueur et par campagne)**, 5 coups de main utiles par rôle : 🔭 *renseignement* (défense en face −5 % chacun), 🥖 *ravitaillement* (pertes −10 % chacun ; 3 effacent la neige), 🎺 *assaut* (puissance +5 % chacun).
 7. **Bataille la nuit** du lendemain (comarque, paroisse) ou du surlendemain (province, département). Chance de victoire = **P² ÷ (P² + D²)**, entre 5 % et 95 %, affichée avant le vote avec les pertes et le coût. P = puissance de l'armée (§5.24) × assaut × neige (−25 % en montagne dès 5 cm de neige réelle) × front. D = 2 × racine(population) × relief (plaine 1 ; collines 1,1 ; montagne 1,25) × capitale (1,3) × résistance, diminuée par le renseignement. Au-delà de 120 000 habitants, la défense ne suit plus que la racine quatrième, pour que Madrid ou Paris restent prenables.
@@ -757,27 +779,84 @@ Demandé par l'utilisateur le 28/12/2026 : conquérir petit à petit, de façon 
 15. **Ensembles complets**, prime unique : Andorre 5 000 €, province de Lleida 10 000 €, Espagne 50 000 €, France 60 000 € ; moral +5 ou +10.
 16. **PIB** : part « Empire » = tribut × 365, jamais le PIB réel des territoires. Elle compte dans le classement mais **pas dans les paliers de l'Acte IV** (§5.18).
 
-**À l'écran.** Économie → Monde → pli « Conquêtes », replié (un lien d'Aujourd'hui l'ouvre directement, `#/economie/conquetes`) : quatre étapes numérotées (Choisir, Voter, Aider, Bataille), une phrase « quoi faire maintenant », puis le bouton **Ouvrir la carte**, la contre-attaque, les territoires en difficulté, les campagnes et les deux meilleures cibles. La **carte tactile** plein écran montre les vrais contours : glisser, pincer ou utiliser les boutons pour zoomer, quatre couleurs (à nous, attaquable, en guerre, libre), les liaisons en bateau en pointillés, la progression par pays (« France : 12 / 96 », un appui y mène). Toucher un territoire ouvre sa fiche avec ce qu'on peut y faire. Le bouton « Liste » donne les territoires tenus, attaquables et en guerre sans la carte. Aujourd'hui : un seul conseil à la fois (révolte, défense, vote, coup de main, cible) et un coup de main par front. La Gazette titre chaque prise, avec la progression du pays ; capitulations et victoires entrent dans la frise.
+17. **Le monde (V9.3).** Même règle : on n'attaque que ce qui touche un territoire tenu, ou ce qu'un port tenu atteint. Depuis l'Espagne : Portugal, Gibraltar, Maroc, Algérie. Depuis la France : Belgique, Luxembourg, Allemagne, Suisse, Monaco, Italie, Angleterre. Une traversée demande de 1 à 6 bateaux selon la distance. Le village en garde 6 au plus, et ils n'occupent plus de place à la caserne : une caserne pleine ne bloque donc jamais les îles.
+18. **Plus loin, plus dur et plus cher.** La défense et le coût en euros sont multipliés selon la partie du monde (tableau ci-dessous). Une grande région ou un pays entier paie 0,3 × la racine de sa population, et la bataille se joue le surlendemain. Un pays où l'on n'a encore rien pris n'attaque jamais tout seul.
+19. **Pays vaincu : trois choix.** Quand tout un pays est tombé, un vote gratuit s'ouvre pour 2 jours. La majorité signe aussitôt ; sinon la réponse la plus donnée l'emporte. Égalité ou aucun vote : protectorat. Le choix est définitif.
 
-**Équilibrage** (`node scripts/simulate-army.mjs 60 --conquest`, puis `200` : nuits jouées par le vrai moteur à l'Acte III, 15 tirages par village sur 60 nuits et 7 sur 200, médianes et étendue). Sur 60 nuits :
+| Régime | Tribut | Garde | Tension | En plus |
+|---|---|---|---|---|
+| 👑 Annexion | × 1,4 | garnisons à payer, révoltes possibles | +5 | **grève** : 15 % de risque par nuit ; un pays annexé suspend son tribut cette nuit-là, agitation +20 |
+| 🛡️ Protectorat | × 0,9 | se garde tout seul | 0 | tranquille |
+| 🤝 Alliance | × 0,45 | se garde tout seul, défense × 1,4 | −3 | puissance de l'armée + 0,15 × racine de la population |
+
+20. **Tension mondiale**, de 0 à 100. Une prise l'augmente : comarque 0,3 ; paroisse 0,5 ; province, département ou ville 1,5 ; région 3 ; pays entier 4 ; une capitale et une capitulation, 3 de plus chacune. Elle baisse de 1 par nuit. **Calmer les ambassades** (1 ⚡, une fois par jour et par joueur, 3 appels par jour pour le village) : −1,5 par appel.
+21. **Coalition.** À 70 de tension, 2 à 4 pays voisins annoncent, **3 jours à l'avance**, une attaque commune sur autant de territoires, **jamais sur le hameau ni l'Alt Urgell**. Un même coup de main (1 ⚡, 5 au plus) défend toutes les cibles. Si la tension repasse sous 55, ou si l'on conquiert les agresseurs, chacun rentre chez soi. Après la bataille, la tension tombe de 35. Chaque territoire tenu rapporte 3 nuits de tribut ; un territoire perdu peut être reconquis.
+22. **Contrôle du monde** : part de la population mondiale qui vit dans les territoires tenus.
+
+| Part du monde | Titre | À la caisse | À chaque joueur |
+|---|---|---|---|
+| 10 % | 🥉 Voisins bruyants | 100 000 € | 1 000 € |
+| 25 % | 🥈 Grande puissance | 250 000 € | 2 500 € |
+| 50 % | 🥇 Moitié du monde | 500 000 € | 5 000 € |
+| 75 % | 🏆 Presque partout chez nous | 750 000 € | 7 500 € |
+| 100 % | 🌍 Maîtres du monde | 1 000 000 € | 10 000 € |
+
+Chaque titre donne aussi +10 de moral. À 100 %, La Gazette sort une **édition spéciale**, et la partie continue : garnisons, grèves et tension restent à gérer. Compléter une partie du monde rapporte une prime unique de 80 000 à 250 000 €. Les 21 pays du classement du PIB (§5.18) ne changent pas.
+
+**Le monde, par parties** (populations 2025) :
+
+| Partie du monde | Pays | Territoires | Population | Part du monde | Pays découpés | Défense | Coût |
+|---|---|---|---|---|---|---|---|
+| Espagne, Andorre, France | 3 | 168 | 115 383 170 | 1,4 % | les trois, plus bas | × 1 | × 1 |
+| Europe de l'Ouest | 12 | 111 | 218 767 962 | 2,7 % | Suisse (26), Portugal (20), Allemagne (16), Pays-Bas (12), Royaume-Uni (12), Belgique (11), Autriche (9) | × 2,5 | × 2 |
+| Europe du Sud | 16 | 35 | 119 142 270 | 1,4 % | Italie (20) | × 4 | × 3 |
+| Europe du Nord et de l'Est | 16 | 23 | 293 160 537 | 3,6 % | Russie (8) | × 6 | × 4 |
+| Maghreb et Moyen-Orient | 24 | 24 | 629 984 266 | 7,7 % | — | × 8 | × 5 |
+| Afrique | 47 | 47 | 1 325 222 279 | 16,1 % | — | × 10 | × 6 |
+| Asie | 30 | 40 | 4 428 605 148 | 53,8 % | Chine (6), Inde (6) | × 14 | × 12 |
+| Amérique du Nord | 19 | 22 | 611 750 502 | 7,4 % | États-Unis (4) | × 16 | × 12 |
+| Amérique du Sud | 13 | 17 | 438 710 538 | 5,3 % | Brésil (5) | × 14 | × 10 |
+| Océanie | 9 | 9 | 46 609 643 | 0,6 % | — | × 12 | × 10 |
+
+**Sources du monde.** Pays entiers : ONU, *World Population Prospects 2024* (CC BY 3.0 IGO), au 1ᵉʳ juillet 2025. Régions d'Italie, de Suisse, de Belgique, d'Allemagne, d'Autriche et des Pays-Bas : Eurostat, au 1ᵉʳ janvier 2025. Portugal : INE, repris par Wikipédia (en). Royaume-Uni : ONS. États-Unis : Census Bureau. Brésil : IBGE. Pour la Chine, l'Inde et la Russie, la part de chaque région (recensements, Rosstat) est appliquée au total de l'ONU : ce sont des **estimations**. Frontières, traversées et contours : **Natural Earth, domaine public**, simplifiés pour le jeu. Relief : altitudes réelles (Terrain Tiles).
+
+**À l'écran.** Économie → Monde → pli « Conquêtes », replié (un lien d'Aujourd'hui l'ouvre directement, `#/economie/conquetes`) : quatre étapes numérotées (Choisir, Voter, Aider, Bataille), une phrase « quoi faire maintenant », puis le bouton **Ouvrir la carte**, la contre-attaque, les territoires en difficulté, les campagnes et les deux meilleures cibles. La **carte tactile** plein écran montre les vrais contours : glisser, pincer ou utiliser les boutons pour zoomer, quatre couleurs (à nous, attaquable, en guerre, libre), les liaisons en bateau en pointillés, la progression par pays et par partie du monde (« France : 12 / 96 », rangée à faire glisser, un appui y mène). Toucher un territoire ouvre sa fiche avec ce qu'on peut y faire. Le pli montre aussi la coalition et ses cibles, le traité à voter, le contrôle du monde et la tension. Si l'armée est trop faible (moins de 50 % de chances), le conseil est de recruter avant d'attaquer. Le bouton « Liste » donne les territoires tenus, attaquables et en guerre sans la carte. Aujourd'hui : un seul conseil à la fois (révolte, défense, vote, coup de main, cible) et un coup de main par front. La Gazette titre chaque prise, avec la progression du pays ; capitulations et victoires entrent dans la frise.
+
+**Équilibrage, pôles de la V9.4 compris** (`node scripts/simulate-army.mjs 60 --conquest`, puis `200` et `550` : nuits jouées par le vrai moteur à l'Acte III ; 15 tirages par village sur 60 nuits, 7 sur 200, 3 sur 550 ; médianes et étendue). Sur 60 nuits :
 
 | Village (60 nuits, Acte III) | Puissance J7 / J30 / J60 | Alt Urgell | Andorre | Province de Lleida | Espagne | France | Territoires | Gagnées / perdues | Repris ou révoltés | Tribut net / nuit | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Pauvre | 30 / 78 / 106 | nuit 43 (32–54) | — | — | — | — | 2/168 | 2 / 2 | 0 | 156 € | 14 % | 899 → 2 733 € |
-| Moyen | 363 / 1 569 / 2 863 | nuit 4 (4–14) | nuit 24 (18–33) | 4 tirages sur 15 | — | — | 28/168 | 28 / 4 | 1 | 4 019 € | 10 % | 17 107 → 29 533 € |
-| Moyen, 7 joueurs | 380 / 1 615 / 2 937 | nuit 4 (4–14) | nuit 23 (18–33) | 4 tirages sur 15 | — | — | 30/168 | 30 / 3 | 0 | 4 683 € | 10 % | 16 677 → 35 070 € |
-| Riche | 1 189 / 4 720 / 9 694 | nuit 2 (2–7) | nuit 12 (12–22) | — | — | — | 34/168 | 32 / 2 | 0 | 11 643 € | 12 % | 35 313 → 74 523 € |
+| Pauvre | 30 / 82 / 108 | nuit 43 (32–54) | — | — | — | — | 2/496 | 2 / 2 | 0 | 156 € | 15 % | 916 → 3 215 € |
+| Moyen | 363 / 1 297 / 2 165 | nuit 4 (4–14) | nuit 24 (18–30) | 2 tirages sur 15 | — | — | 26/496 | 26 / 5 | 1 | 3 870 € | 8 % | 7 306 → 32 468 € |
+| Moyen, 7 joueurs | 370 / 1 313 / 2 394 | nuit 4 (4–14) | nuit 23 (18–30) | 2 tirages sur 15 | — | — | 26/496 | 27 / 5 | 0 | 4 157 € | 7 % | 4 808 → 31 957 € |
+| Riche | 1 212 / 4 531 / 10 363 | nuit 2 (2–7) | nuit 12 (12–22) | — | — | — | 34/496 | 32 / 2 | 0 | 12 221 € | 9 % | 26 146 → 87 099 € |
 
 Sur 200 nuits :
 
 | Village (200 nuits, Acte III) | Puissance J7 / J30 / J90 / J200 | Alt Urgell | Andorre | Province de Lleida | Espagne | France | Territoires | Gagnées / perdues | Repris ou révoltés | Tribut net / nuit | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Pauvre | 30 / 78 / 141 / 254 | nuit 43 (32–54) | — | — | — | — | 7/168 | 7 / 8 | 0 | 431 € | 20 % | 889 → 5 037 € |
-| Moyen | 363 / 1 615 / 5 819 / 48 011 | nuit 4 (4–9) | nuit 23 (20–33) | nuit 76 (38–156) | nuit 109 (86–156) | nuit 182 (158–200) | 168/168 | 113 / 9 | 2 | 87 674 € | 20 % | 17 388 → 316 647 € |
-| Moyen, 7 joueurs | 374 / 1 661 / 5 806 / 48 129 | nuit 4 (4–9) | nuit 23 (18–33) | nuit 76 (38–156) | nuit 107 (89–156) | nuit 183 (166–191) | 168/168 | 113 / 8 | 2 | 87 674 € | 20 % | 16 677 → 318 711 € |
-| Riche | 1 189 / 4 720 / 19 363 / 54 646 | nuit 2 (2–7) | nuit 12 (12–17) | nuit 77 (68–85) | nuit 77 (68–85) | nuit 155 (141–166) | 168/168 | 101 / 7 | 1 | 87 674 € | 29 % | 29 151 → 335 195 € |
+| Pauvre | 30 / 83 / 131 / 177 | nuit 43 (32–54) | — | — | — | — | 5/496 | 5 / 6 | 0 | 318 € | 17 % | 899 → 4 654 € |
+| Moyen | 363 / 1 300 / 3 989 / 49 936 | nuit 4 (4–9) | nuit 23 (20–30) | nuit 108 (58–151) | nuit 130 (101–187) | 3 tirages sur 7 | 121/496 | 109 / 14 | 3 | 70 965 € | 16 % | 6 462 → 320 600 € |
+| Moyen, 7 joueurs | 363 / 1 313 / 5 157 / 89 140 | nuit 4 (4–9) | nuit 23 (19–30) | nuit 81 (50–129) | nuit 110 (94–130) | nuit 180 (162–200) | 182/496 | 127 / 10 | 2 | 103 953 € | 18 % | 4 808 → 462 055 € |
+| Riche | 1 212 / 4 531 / 25 632 / 114 339 | nuit 2 (2–7) | nuit 12 (12–17) | nuit 73 (70–91) | nuit 73 (70–91) | nuit 143 (133–167) | 221/496 | 141 / 9 | 1 | 112 000 € | 20 % | 26 223 → 2 691 166 € |
 
-À 7 joueurs, l'Alt Urgell tombe la première semaine, l'Andorre en trois semaines, l'Espagne en trois mois et demi et la France en six mois : le rythme visé était de 4 à 6 mois pour les deux. Un village pauvre, à 2 joueurs actifs, prend l'Alt Urgell au bout de six semaines et quelques voisins ensuite.
+Sur 550 nuits (les villages appellent les ambassades dès que la tension monte) :
+
+| Village (550 nuits, Acte III) | Puissance J7 / J30 / J90 / J550 | Alt Urgell | Andorre | Province de Lleida | Espagne | France | Territoires | Gagnées / perdues | Repris ou révoltés | Tribut net / nuit | Solde ÷ recettes (14 derniers jours) | Caisse la plus basse → fin |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Pauvre | 31 / 69 / 131 / 622 | nuit 43 (43–54) | 1 tirages sur 3 | — | — | — | 15/496 | 32 / 27 | 15 | 1 012 € | 19 % | 899 → 11 725 € |
+| Moyen | 363 / 1 385 / 4 203 / 203 308 | nuit 4 (4–4) | nuit 23 (20–24) | nuit 115 (101–135) | nuit 130 (101–147) | nuit 210 (166–223) | 496/496 | 399 / 33 | 11 | 265 319 € | 12 % | 8 669 → 35 591 474 € |
+| Moyen, 7 joueurs | 363 / 1 354 / 7 435 / 187 000 | nuit 4 (4–4) | nuit 23 (20–28) | nuit 84 (81–129) | nuit 100 (94–130) | nuit 171 (162–205) | 496/496 | 393 / 27 | 6 | 269 049 € | 12 % | 5 045 → 46 317 890 € |
+| Riche | 1 212 / 4 747 / 28 936 / 174 724 | nuit 2 (2–7) | nuit 12 (12–17) | nuit 71 (70–79) | nuit 71 (70–79) | nuit 142 (133–154) | 496/496 | 382 / 20 | 9 | 269 419 € | 11 % | 26 223 → 59 719 377 € |
+
+| Village | Europe de l’Ouest | du Sud | du Nord et de l’Est | 10 % | 25 % | 50 % | 75 % | 100 % | Monde à la fin | Tension moyenne / max | Coalitions (territoires perdus) | Grèves | Annexions / protectorats / alliances | Puissance (dont alliés) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Pauvre | — | — | — | — | — | — | — | — | 0 % | 0 / 0 | 0 (0) | 0 | 0 / 0 / 0 | 622 (0) |
+| Moyen | nuit 322 (265–326) | nuit 380 (325–401) | nuit 366 (311–391) | nuit 362 (314–379) | nuit 435 (373–447) | nuit 460 (399–481) | nuit 474 (418–499) | nuit 515 (487–546) | 100 % | 30 / 68 | 0 (0) | 79 | 2 / 23 / 164 | 203 308 (109 694) |
+| Moyen, 7 joueurs | nuit 275 (272–300) | nuit 341 (334–357) | nuit 328 (328–347) | nuit 328 (321–347) | nuit 391 (384–391) | nuit 417 (411–424) | nuit 428 (428–452) | nuit 487 (460–512) | 100 % | 31 / 70 | 0 (0) | 79 | 2 / 22 / 165 | 187 000 (110 302) |
+| Riche | nuit 241 (228–256) | nuit 288 (288–321) | nuit 282 (281–306) | nuit 281 (279–299) | nuit 339 (334–370) | nuit 368 (354–398) | nuit 387 (376–417) | nuit 436 (423–475) | 100 % | 31 / 70 | 1 (1) | 79 | 2 / 24 / 163 | 174 724 (110 548) |
+
+À 7 joueurs, le rythme de la V9.2 est conservé : l'Alt Urgell la première semaine, l'Andorre en trois semaines, l'Espagne en trois mois et demi et la France en six mois. L'Europe de l'Ouest tombe ensuite vers la nuit 275, 10 % du monde vers la nuit 328 et le monde entier vers la nuit 487. Un village pauvre, à 2 joueurs actifs, prend l'Alt Urgell au bout de six semaines et quelques voisins ensuite. Limite connue : en fin de partie, la caisse s'accumule, car il n'y a plus rien à conquérir.
 
 **La vallée et l'Andorre** (défense de départ, avant résistance) :
 
@@ -976,6 +1055,8 @@ Sur 200 nuits :
 > **Précisions V9.1.** Moteur `src/engine/territories.ts` (données et sources, `supplyMap`) et `src/engine/conquest.ts` (`conquestOf` normalisé, `attackableTerritories`, `territoryDefense`, `battleOdds`, `launchCampaign` / `voteCampaign` / `prepareCampaign`, `processConquest` dans `closeDay` juste avant `processArmy`). Constantes `CONQUEST_*`, `CAMPAIGN_*`. Graine de la bataille : village, cible, jour. Actions `launch_campaign` (0 ⚡, `params.territory`), `vote_campaign` (0 ⚡, `params.answer`), `prepare_campaign` (1 ⚡, `params.role` = intel | supply | assault). Grand livre : catégorie `conquest`. Événements titrés « Conquêtes : … ». **Aucune migration.**
 
 > **Précisions V9.2.** État `village_state.life.conquest` = `{ held: { id: { since, guard?, unrest?, revolt_day? } }, campaigns[], counter, counter_next, last_defense, fallen, sets, rest_until, last, wins, defeats }` ; l'ancien champ `campaign` de la V9.1 est relu puis vidé, et les primes d'ensemble déjà touchées ne sont pas versées une seconde fois. Ordre de la nuit : tribut et garnisons, agitation et révoltes, contre-attaque échue, votes et batailles front par front, capitulations, primes, annonce d'une contre-attaque. `vote_campaign` et `prepare_campaign` acceptent `params.territory` (sinon : la première campagne où le joueur peut agir). Nouvelles actions `defend_territory` (1 ⚡, geste d'entraide du bilan) et `set_garrison` (0 ⚡, `params.territory`, `params.guard` = auto | 0 | 1 | 2, réglée depuis la carte seulement). Force d'une contre-attaque : moyenne géométrique des défenses de base des deux territoires × 0,8 × résistance du pays. Contours : `src/app/map/contours.json`, produits par `scripts/build-conquest-map.mjs` et téléchargés (62 Ko compressés avec la carte) seulement à son ouverture. **Aucune migration.**
+
+> **Précisions V9.3.** Données : `src/engine/worldTerritories.ts`, **généré** par `scripts/build-world-territories.mjs` (découpage : `scripts/world-groups.mjs`), assemblé dans `territories.ts` (`ZONES`, `zoneOf`, `worldShare`). Régimes : `src/engine/regimes.ts`. Clés facultatives de `life.conquest` : `regimes`, `treaties[]`, `tension`, `embassy`, `coalition`, `last_coalition`, `titles`, `strike`. Une partie de la V9.1 ou de la V9.2 est reprise telle quelle : les pays déjà tombés ouvrent leur vote la première nuit, et les primes déjà touchées ne sont pas reversées. Actions `vote_treaty` (0 ⚡, `params.country`, `params.regime` = annex | protect | ally) et `ease_tension` (1 ⚡, geste d'entraide du bilan) ; `defend_territory` défend aussi contre une coalition. Pas de contre-attaque ordinaire pendant une coalition. Constantes `CONQUEST_ZONE`, `CONQUEST_FRONT_WORLD_PCT`, `TREATY_DAYS`, `REGIMES`, `STRIKE_*`, `TENSION_*`, `EMBASSY_*`, `COALITION_*`, `WORLD_TITLES`, `ARMY_SHIP_MAX`. Frise : `conquest_coalition`, `world_title`, `world_master`. Les contours (118 Ko compressés) sont téléchargés seulement à l'ouverture de la carte. **Aucune migration.**
 
 ## 6. Duels (Carlage 2 × 2 & Épreuve de la cible), La Taverne, Tentations & Écrans Mobile-First
 

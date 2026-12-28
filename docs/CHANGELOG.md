@@ -1,5 +1,21 @@
 # Historique des versions du GDD
 
+### V9.4 — 28/12/2026 — Un pôle d'armée pour chacun
+- **Cinq pôles personnels** : Infirmerie (Tanguy), Fortifications (Tiphaine), Intendance (Guillem), Forge (Julio), Transmissions (Alex). Chacun a son effet et 5 niveaux.
+- Chacun développe le sien **une fois par jour, sans vote ni énergie**. La caisse du village paie de 100 à 500 €, si elle garde 5 000 € ensuite.
+- Interface : « Mon pôle » dans la carte Armée, pôles des autres repliés, conseil dans Aujourd'hui.
+- Équilibrage : rythme des conquêtes conservé, village pauvre protégé par la réserve.
+- Aucune migration ; site et Edge Functions à redéployer (push).
+
+### V9.3 — 28/12/2026 — L'Europe puis le monde
+- **328 nouveaux territoires réels** (496 en tout) : Portugal, Suisse, Allemagne, Belgique, Pays-Bas, Autriche, Royaume-Uni et Italie avec leur vrai découpage ; Russie, Chine, Inde, États-Unis et Brésil par grandes régions ; les autres pays entiers. Sources et licences au GDD §5.25.
+- **Pays vaincu** : le village vote une annexion (gros tribut, garnisons, grèves), un protectorat (tribut moyen, calme) ou une alliance (petit tribut, renfort de puissance).
+- **Tension mondiale** : chaque prise la fait monter, le temps et les appels aux ambassades (1 ⚡) la font baisser. À 70, une **coalition** annonce une attaque commune 3 jours à l'avance, jamais sur le hameau.
+- **Contrôle du monde**, en part de la population, avec cinq titres et leurs primes. À 100 %, « Maîtres du monde » : édition spéciale de La Gazette, et la partie continue.
+- 4ᵉ et 5ᵉ front à 5 % et 25 % du monde ; bateaux hors caserne, 6 au plus.
+- Armée trop faible : le jeu conseille de recruter avant d'attaquer.
+- Une partie commencée en V9.1 ou V9.2 continue sans rien perdre. Aucune migration ; site et Edge Functions à redéployer (push).
+
 ### V9.2 — 28/12/2026 — L'Espagne et la France, avec une vraie carte
 - **147 nouveaux territoires réels** : 49 provinces, Ceuta, Melilla et les 96 départements métropolitains (INE 2025, INSEE 2023), voisinages vérifiés sur les contours officiels.
 - **Carte tactile** plein écran avec les vrais contours : zoom, déplacement, quatre couleurs, fiche au toucher, progression par pays, et une vue en liste. Contours à licence libre, téléchargés seulement à l'ouverture.

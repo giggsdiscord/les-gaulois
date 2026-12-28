@@ -144,7 +144,8 @@ L'utilisateur a demandé de **bien noter toutes ces idées** : rien ne doit êtr
 | V9.0 | **L'armée du village** : unités, caserne, recrutement, entraînement, solde payée par la caisse | ✅ `04b9efb` |
 | V9.1 | **Premières conquêtes** : l'Alt Urgell, la province de Lleida, l'Andorre | ✅ `2b6484a` |
 | V9.2 | **Espagne et France**, département par département, avec une vraie carte | ✅ `bf1b4da` |
-| V9.3 | **L'Europe puis le monde** | À faire |
+| V9.3 | **L'Europe puis le monde** | ✅ `bb362b0` |
+| V9.4 | **Un pôle d'armée pour chacun**, sans vote (Tanguy, Tiphaine, Guillem, Julio, Alex) | ✅ `b89c224` |
 
 **Méthode** : ne réaliser que la première « À faire », la cocher avec son commit, puis lancer la session suivante avec cette même consigne. Commit local ; **demander avant de pousser ou d'appliquer quoi que ce soit en production**.
 
